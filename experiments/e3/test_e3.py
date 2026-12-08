@@ -162,3 +162,25 @@ def test_single_turn_repair(tmp_path):
     last = convs[0][-1]["content"]
     assert "previous attempt" in last and last.count("previous attempt") == 1 and "unknown identifier" in last
     assert read(tmp_path / "repair.jsonl")[0]["model"] == "qwen3-8b+repair-single"
+
+
+def test_diagnose_build_and_summary():
+    from experiments.e2.generate import load_problems
+    from experiments.e3 import diagnose_repair as dg
+
+    p = load_problems("data/proofnet_verified/proofnet-verified-4.28.jsonl", 1)[0]
+    chk = {"ok": False, "reason": "ill_typed", "statement": "theorem t : Foo := by sorry",
+           "errors": [{"line": 1, "col": 12, "msg": "unknown identifier 'Foo'"}]}
+    att = {"id": p.name, "sample_idx": 0, "check": chk,
+           "turn": {"prediction": "theorem t : Foo :=", "raw_output": "```lean4\ntheorem t : Foo := by sorry\n```"}}
+    cfg = CONFIGS["kimina-7b"]
+    chat = dg.build("chat", cfg, p, att)
+    assert [m["role"] for m in chat] == ["system", "user", "assistant", "user"] and "unknown identifier" in chat[-1]["content"]
+    assert "unknown identifier" not in dg.build("chat-noerr", cfg, p, att)[-1]["content"]
+    assert len(dg.build("fresh", cfg, p, att)) == 2 and "previous attempt" in dg.build("single", cfg, p, att)[-1]["content"]
+    assert dg.norm("theorem X : Foo := by sorry") == dg.norm("theorem  t :\n Foo :=")
+    rows = [{"model": "m", "format": "chat", "temperature": 0.6,
+             "samples": [{"prediction": "a", "copy": True, "raw_identical": True, "typecheck": False},
+                         {"prediction": "b", "copy": False, "raw_identical": False, "typecheck": True}]}]
+    s = dg.summarize(rows)[0]
+    assert s["copy_rate"] == 0.5 and s["fixed_attempts"] == 1.0
