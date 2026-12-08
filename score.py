@@ -1,0 +1,195 @@
+"""Score autoformalization predictions on ProofNet-Verified (Lean 4.28) with typecheck and BEq+.
+
+Input: JSONL, one row per sample, with at least
+    id          ProofNet-Verified problem name, e.g. "Artin_exercise_2_2_9"
+    prediction  a single Lean `theorem` statement (proof optional, header-free) or null
+Optional grouping fields used by the summary: model, seed, sample_idx. All other fields are passed through.
+
+Output: the same rows plus
+    typecheck           bool   prediction elaborates in the ProofNet-Verified header + helper
+    beq_plus            bool   BEq+ equivalence with the ProofNet-Verified reference
+    error               str|null  why scoring stopped early (no_prediction, no_theorem, ill_typed, ...)
+    typecheck_errors    list[str]  Lean error messages of the typecheck (useful as repair feedback)
+    beq_plus_<ref>      bool|null  with --references, BEq+ against the original ProofNet or ProofNet#
+                        statement; null when that reference itself does not typecheck on this Lean version
+    score_time_s        float
+
+Rows are appended as they finish (completion order), so an interrupted run can be resumed with the same command.
+
+Example:
+    python score.py --predictions preds.jsonl --out scored.jsonl --workers 4 --lean-project ~/lean428
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import time
+from collections import defaultdict
+
+from lean_interact import AutoLeanServer, Command
+from lean_interact.interface import CommandResponse, LeanError, Pos
+from lean_interact.utils import clean_last_theorem_string
+
+from beq_plus import beq_plus
+from lean_env import add_lean_args, make_repl_config
+from parallel import read_done_keys, run_parallel
+from pnv_data import REFERENCE_SETS, load_problems
+
+DEFAULT_TIMEOUT = 120  # seconds per Lean call; same value as the earlier ProofNetVerif reproduction
+MAX_ERROR_CHARS = 1000
+
+_problems = None
+_ref_ok_cache: dict[tuple[str, str], bool] = {}
+
+
+def row_key(row: dict) -> tuple:
+    return (row.get("id"), row.get("model"), row.get("seed"), row.get("sample_idx"))
+
+
+def normalize_prediction(pred: str) -> str:
+    """Strips markdown fences and `import` lines; leaves everything else to `clean_last_theorem_string`."""
+    pred = re.sub(r"^\s*```[a-zA-Z0-9]*\s*$", "", pred, flags=re.MULTILINE)
+    pred = re.sub(r"^\s*import\s+\S+.*$", "", pred, flags=re.MULTILINE)
+    return pred.strip()
+
+
+def typecheck(server: AutoLeanServer, header: str, statement: str, timeout: int) -> tuple[bool, list[str], str | None]:
+    """Elaborates `statement` (with its proof replaced by `sorry`) after `header`.
+
+    Returns (ok, error messages, failure reason)."""
+    try:
+        theorem = clean_last_theorem_string(statement, "candidate", add_sorry=True)
+    except ValueError:
+        return False, [], "no_theorem"
+    prefix = header.rstrip() + "\n\n"
+    start = Pos(line=prefix.count("\n") + 1, column=0)
+    try:
+        res = server.run(Command(cmd=prefix + theorem), timeout=timeout)
+    except TimeoutError:
+        return False, [], "typecheck_timeout"
+    if isinstance(res, LeanError):
+        return False, [res.message[:MAX_ERROR_CHARS]], "lean_error"
+    assert isinstance(res, CommandResponse)
+    errors = [m.data[:MAX_ERROR_CHARS] for m in res.messages if m.severity == "error"]
+    if res.lean_code_is_valid(start_pos=start):
+        return True, errors, None
+    return False, errors, "ill_typed"
+
+
+def reference_ok(server: AutoLeanServer, problem, ref_set: str, timeout: int) -> bool:
+    key = (problem.name, ref_set)
+    if key not in _ref_ok_cache:
+        ok, _, _ = typecheck(server, problem.ref_headers[ref_set], problem.references[ref_set], timeout)
+        _ref_ok_cache[key] = ok
+    return _ref_ok_cache[key]
+
+
+def score_row(server: AutoLeanServer, task: dict) -> dict:
+    global _problems
+    if _problems is None:
+        _problems = load_problems()
+    row, extra_refs, timeout = task["row"], task["extra_refs"], task["timeout"]
+    t0 = time.time()
+    out = dict(row)
+    out.update(typecheck=False, beq_plus=False, error=None, typecheck_errors=[])
+    for ref in extra_refs:
+        out[f"beq_plus_{ref}"] = False
+
+    problem = _problems.get(row.get("id"))
+    if problem is None:
+        out["error"] = "unknown_id"
+        out["beq_plus"] = None
+        return out
+    pred = row.get("prediction")
+    if not pred or not str(pred).strip():
+        out["error"] = "no_prediction"
+        out["score_time_s"] = round(time.time() - t0, 2)
+        return out
+    pred = normalize_prediction(str(pred))
+
+    ok, errors, reason = typecheck(server, problem.src_header, pred, timeout)
+    out["typecheck"], out["typecheck_errors"], out["error"] = ok, errors, reason
+    if ok:
+        out["beq_plus"] = bool(beq_plus(problem.references["pnv"], pred, problem.src_header, server, timeout))
+
+    for ref in extra_refs:
+        if not reference_ok(server, problem, ref, timeout):
+            out[f"beq_plus_{ref}"] = None
+        elif ok:
+            # beq_plus returns False if the prediction does not typecheck in this reference's header.
+            out[f"beq_plus_{ref}"] = bool(
+                beq_plus(problem.references[ref], pred, problem.ref_headers[ref], server, timeout)
+            )
+    out["score_time_s"] = round(time.time() - t0, 2)
+    return out
+
+
+def summarize(rows: list[dict], extra_refs: list[str]) -> str:
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for r in rows:
+        groups[(r.get("model"), r.get("seed"))].append(r)
+    metrics = ["typecheck", "beq_plus"] + [f"beq_plus_{r}" for r in extra_refs]
+    lines = []
+    head = f"{'model':40s} {'seed':>5s} {'n_prob':>6s} {'k':>3s} " + " ".join(f"{m + '@1':>22s} {m + '@k':>22s}" for m in metrics)
+    lines.append(head)
+    for (model, seed), rs in sorted(groups.items(), key=lambda kv: (str(kv[0][0]), str(kv[0][1]))):
+        by_id: dict[str, list[dict]] = defaultdict(list)
+        for r in rs:
+            by_id[r.get("id")].append(r)
+        k = max(len(v) for v in by_id.values())
+        cells = []
+        for m in metrics:
+            # @1: mean over all samples (unbiased pass@1); @k: problem solved by any sample.
+            # Rows with a null value (reference ill-typed) are excluded from that metric.
+            vals = [r.get(m) for r in rs if r.get(m) is not None]
+            ids = [i for i, v in by_id.items() if any(r.get(m) is not None for r in v)]
+            at1 = sum(bool(v) for v in vals) / len(vals) if vals else float("nan")
+            atk_n = sum(any(bool(r.get(m)) for r in by_id[i]) for i in ids)
+            cells.append(f"{at1:22.2%} {f'{atk_n}/{len(ids)}':>22s}")
+        lines.append(f"{str(model):40s} {str(seed):>5s} {len(by_id):6d} {k:3d} " + " ".join(cells))
+    return "\n".join(lines)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--predictions", required=True, help="Input JSONL")
+    parser.add_argument("--out", required=True, help="Output JSONL (appended to; finished rows are skipped)")
+    parser.add_argument("--workers", type=int, default=1, help="Parallel Lean REPL processes")
+    parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help="Seconds per Lean call")
+    parser.add_argument(
+        "--references",
+        default="",
+        help=f"Comma-separated extra reference sets to score against, from {REFERENCE_SETS[1:]}",
+    )
+    parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
+    parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
+    add_lean_args(parser)
+    args = parser.parse_args()
+
+    extra_refs = [r for r in args.references.split(",") if r]
+    for r in extra_refs:
+        if r not in REFERENCE_SETS[1:]:
+            parser.error(f"unknown reference set {r!r}")
+
+    if not args.summary_only:
+        with open(args.predictions, encoding="utf-8") as f:
+            rows = [json.loads(line) for line in f if line.strip()]
+        if args.limit:
+            rows = rows[: args.limit]
+        done = read_done_keys(args.out, row_key)
+        todo = [r for r in rows if row_key(r) not in done]
+        print(f"{len(rows)} rows, {len(rows) - len(todo)} already scored, {len(todo)} to score")
+        if todo:
+            config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
+            tasks = [{"row": r, "extra_refs": extra_refs, "timeout": args.timeout} for r in todo]
+            run_parallel(config, score_row, tasks, args.out, args.workers, desc="scoring")
+
+    with open(args.out, encoding="utf-8") as f:
+        scored = [json.loads(line) for line in f if line.strip()]
+    print(summarize(scored, extra_refs))
+
+
+if __name__ == "__main__":
+    main()
