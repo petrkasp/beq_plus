@@ -1,0 +1,154 @@
+"""E3 tests that need no GPU and no Lean (fake Lean pool / server, scripted formalizer).
+
+Run from the repo root:  python -m pytest experiments/e3/test_e3.py
+"""
+
+import argparse
+import json
+
+from experiments.e2.models import CONFIGS
+from experiments.e3 import analyze, loop
+from experiments.e3.feedback import answer_for_history, check_statement, feedback_message
+from experiments.e3.formalizers import Completion
+
+NAMES = ["Artin_exercise_2_2_9", "Artin_exercise_2_4_19"]
+
+
+def args_for(tmp_path, strategy="repair", **kw):
+    a = dict(model="qwen3-8b", strategy=strategy, seed=0, n=2, max_turns=3,
+             dataset="data/proofnet_verified/proofnet-verified-4.28.jsonl", out=str(tmp_path / f"{strategy}.jsonl"),
+             limit=2, ids=None, with_context=False, feedback_context="auto", init_from=None, init_model=None,
+             backend="scripted", timeout=10)
+    a.update(kw)
+    return argparse.Namespace(**a)
+
+
+class FakeFormalizer:
+    """Answers `theorem X ... OK<turn>`; records every conversation it was given."""
+
+    cfg = CONFIGS["qwen3-8b"]
+
+    def __init__(self):
+        self.calls = []
+
+    def chat(self, convs, seeds):
+        self.calls.append((convs, seeds))
+        out = []
+        for c in convs:
+            turn = sum(m["role"] == "user" for m in c) - 1
+            out.append(Completion(f"<think>t</think>```lean4\ntheorem x : True{turn} := by sorry\n```", "stop", 10, 5))
+        return out
+
+
+class FakePool:
+    """ok iff the statement mentions True<k> with k >= ok_from; `timeouts` keys always time out."""
+
+    def __init__(self, ok_from=1, timeouts=()):
+        self.ok_from, self.timeouts, self.n_calls = ok_from, set(timeouts), 0
+
+    def __call__(self, args):
+        return self
+
+    def check(self, tasks):
+        self.n_calls += 1
+        res = {}
+        for t in tasks:
+            if t["key"] in self.timeouts:
+                res[t["key"]] = {"ok": False, "reason": "typecheck_timeout", "statement": None, "errors": []}
+                continue
+            ok = any(f"True{k}" in (t["prediction"] or "") for k in range(self.ok_from, 9))
+            res[t["key"]] = {"ok": ok, "reason": None if ok else "ill_typed", "statement": t["prediction"],
+                             "errors": [] if ok else [{"line": 1, "col": 4, "msg": "unknown identifier"}]}
+        return res
+
+    def close(self):
+        pass
+
+
+def read(path):
+    return [json.loads(l) for l in open(path) if l.strip()]
+
+
+def test_repair_appends_feedback_and_stops(tmp_path):
+    f = FakeFormalizer()
+    loop.run(args_for(tmp_path), pool_factory=FakePool(ok_from=1), formalizer=f)
+    rows = read(tmp_path / "repair.jsonl")
+    assert len(rows) == 4 and all(r["stop_turn"] == 1 and r["n_turns"] == 2 for r in rows)
+    convs, _ = f.calls[1]
+    assert [m["role"] for m in convs[0]][-2:] == ["assistant", "user"]
+    assert "<think>" not in convs[0][-2]["content"] and "unknown identifier" in convs[0][-1]["content"]
+    assert rows[0]["completion_tokens"] == 10 and rows[0]["model"] == "qwen3-8b+repair"
+
+
+def test_resample_uses_fresh_prompt_and_same_turn0_seeds(tmp_path):
+    fr, fs = FakeFormalizer(), FakeFormalizer()
+    loop.run(args_for(tmp_path, "repair"), pool_factory=FakePool(ok_from=5), formalizer=fr)
+    loop.run(args_for(tmp_path, "resample"), pool_factory=FakePool(ok_from=5), formalizer=fs)
+    assert fr.calls[0][1] == fs.calls[0][1]  # turn 0 identical
+    assert fr.calls[1][1] == fs.calls[1][1] and fr.calls[1][1] != fr.calls[0][1]
+    assert all(len(c) == 1 for c in fs.calls[2][0])  # no history
+    rows = read(tmp_path / "resample.jsonl")
+    assert all(r["stop_turn"] is None and r["n_turns"] == 3 for r in rows)
+
+
+def test_timeout_freezes_and_resume_rechecks(tmp_path):
+    key = (NAMES[0], 1)
+    pool = FakePool(ok_from=0, timeouts={key})
+    loop.run(args_for(tmp_path), pool_factory=pool, formalizer=FakeFormalizer())
+    rows = {(r["id"], r["sample_idx"]): r for r in read(tmp_path / "repair.jsonl")}
+    assert rows[key]["loop_error"] == "typecheck_timeout" and rows[key]["stop_turn"] is None
+    assert rows[key]["n_turns"] == 1  # no feedback was generated from a timeout
+    assert analyze.flagged(rows[key])
+    # resume: the Lean problem is gone, the frozen trajectory is re-checked, nothing regenerated
+    f2 = FakeFormalizer()
+    loop.run(args_for(tmp_path), pool_factory=FakePool(ok_from=0), formalizer=f2)
+    rows = {(r["id"], r["sample_idx"]): r for r in read(tmp_path / "repair.jsonl")}
+    assert rows[key]["loop_error"] is None and rows[key]["stop_turn"] == 0 and not f2.calls
+
+
+def test_init_from_e2(tmp_path):
+    init = tmp_path / "e2.jsonl"
+    with init.open("w") as f:
+        for name in NAMES:
+            for j in range(2):
+                f.write(json.dumps({"id": name, "model": "qwen3-8b", "seed": 0, "sample_idx": j,
+                                    "prediction": "theorem x : True0 := by sorry", "raw_output": "e2",
+                                    "completion_tokens": 7}) + "\n")
+    f = FakeFormalizer()
+    loop.run(args_for(tmp_path, init_from=str(init)), pool_factory=FakePool(ok_from=1), formalizer=f)
+    rows = read(tmp_path / "repair.jsonl")
+    assert rows[0]["turns"][0]["source"] == "init" and rows[0]["stop_turn"] == 1
+    assert len(f.calls) == 1  # only the repair turn was generated
+
+
+class TimeoutServer:
+    def run(self, *a, **k):
+        raise TimeoutError
+
+
+def test_check_timeout_is_infra():
+    c = check_statement(TimeoutServer(), "import Mathlib", "theorem t : True := by trivial", "t", 1)
+    assert c.reason == "typecheck_timeout" and c.infra and not c.ok
+    assert check_statement(TimeoutServer(), "", None, "t", 1).reason == "no_prediction"
+
+
+def test_feedback_message():
+    msg = feedback_message({"reason": "ill_typed", "statement": "theorem t :\n  Foo := by sorry",
+                            "errors": [{"line": 2, "col": 2, "msg": "unknown identifier 'Foo'"}]}, "import Mathlib")
+    assert "  2 |   Foo" in msg and "line 2, column 2: unknown identifier" in msg and "import Mathlib" in msg
+    assert "import Mathlib" not in feedback_message({"reason": "no_theorem", "statement": "x"}, None)
+
+
+def test_history_and_context_rules():
+    assert answer_for_history("<think>a</think> B ") == "B"
+    assert "cut off" in answer_for_history("<think>never finished")
+    assert loop.show_context("auto", CONFIGS["kimina-7b"], False)
+    assert not loop.show_context("auto", CONFIGS["kimina-7b"], True)
+    assert not loop.show_context("auto", CONFIGS["qwen3-8b"], False)
+
+
+def test_budget_metrics():
+    r = {"typecheck": True, "beq_plus": True, "stop_turn": 1, "turns": [{"completion_tokens": 3}, {"completion_tokens": 4}]}
+    assert not analyze.correct_at(r, 1, "beq_plus") and analyze.correct_at(r, 2, "beq_plus")
+    assert analyze.tokens_at(r, 1, "completion_tokens") == 3
+    assert analyze.flagged({"error": "beq_timeout"}) and not analyze.flagged({"error": "ill_typed"})
