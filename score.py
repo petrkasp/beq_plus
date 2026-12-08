@@ -51,6 +51,8 @@ MAX_ERROR_CHARS = 1000
 # Bumped when a scorer fix changes results. Rows carry it as `scorer_rev`; see --rescore-stale.
 #   1: first E1/E2 runs.  2: typed `let` in statements no longer cut (lean_fixes.py).
 SCORER_REV = 2
+# Named --rescore-stale patterns, so job scripts need no backslashes (PBS `qsub -v` mangles them).
+RESCORE_PRESETS = {"lets": r"\b(let|have|haveI|letI)\b|Munkres_exercise_13_3b"}
 
 _problems = None
 _ref_ok_cache: dict[tuple[str, str], bool] = {}
@@ -264,7 +266,8 @@ def main() -> None:
         default=None,
         metavar="REGEX",
         help="Also re-score rows scored by an older scorer revision (scorer_rev < %d) whose id or prediction "
-        "matches REGEX, e.g. '\\b(let|have)\\b' after the typed-let fix. Not limited by --max-attempts." % SCORER_REV,
+        "matches REGEX, or a preset name: 'lets' (rows affected by the rev-2 typed-let fix). "
+        "Not limited by --max-attempts." % SCORER_REV,
     )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
@@ -294,7 +297,7 @@ def main() -> None:
             max_attempts=args.max_attempts,
         )
         if args.rescore_stale and done:
-            pat = re.compile(args.rescore_stale)
+            pat = re.compile(RESCORE_PRESETS.get(args.rescore_stale, args.rescore_stale))
             stale = {
                 row_key(r)
                 for r in latest_rows(args.out, row_key)
