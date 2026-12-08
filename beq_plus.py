@@ -94,7 +94,12 @@ SIMP_ALL_ARITH_NEW = "simp_all! +arith +decide"
 def configure_tactics(server: AutoLeanServer, timeout: int = 600) -> str:
     """Probes the server once and sets `SIMP_ALL_ARITH` for this process. Returns the chosen tactic."""
     global SIMP_ALL_ARITH
-    res = server.run(Command(cmd="example (n : Nat) (h : n + 1 = 3) : n = 2 := by simp_all_arith!"), timeout=timeout)
+    try:
+        res = server.run(Command(cmd="example (n : Nat) (h : n + 1 = 3) : n = 2 := by simp_all_arith!"), timeout=timeout)
+    except Exception as e:  # never kill a worker over the probe; recent Lean (the main target) needs the new spelling
+        console.log(f"configure_tactics: probe failed ({type(e).__name__}: {e}); assuming {SIMP_ALL_ARITH_NEW!r}")
+        SIMP_ALL_ARITH = SIMP_ALL_ARITH_NEW
+        return SIMP_ALL_ARITH
     if isinstance(res, CommandResponse) and any(m.severity == "error" for m in res.messages):
         SIMP_ALL_ARITH = SIMP_ALL_ARITH_NEW
     return SIMP_ALL_ARITH
