@@ -18,6 +18,8 @@ from lean_interact import Command
 from lean_interact.interface import CommandResponse, LeanError, Pos
 from lean_interact.utils import clean_last_theorem_string
 
+import lean_fixes  # noqa: F401  (same typed-`let` proof-splitting fix as score.py)
+
 MAX_ERRORS_SHOWN = 5
 MAX_ERROR_CHARS = 600
 INFRA_REASONS = ("typecheck_timeout", "lean_error", "harness_exception")
