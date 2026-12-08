@@ -30,7 +30,8 @@ WORKERS="${WORKERS:-16}"
 # user's home (PBS_O_HOME, e.g. /storage/brno2/home/$USER), where elan and lean428 live.
 SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
 LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
-export PATH="${ELAN_HOME:-$SUBMIT_HOME/.elan}/bin:$PATH"
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"   # else nodes outside Brno download their own toolchains
+export PATH="$ELAN_HOME/bin:$PATH"
 export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 
