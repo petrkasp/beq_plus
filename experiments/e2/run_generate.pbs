@@ -26,8 +26,10 @@ export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 module add python/3.10.4-gcc-8.3.0-ovkjwzd || true
 
-# Keep downloaded weights between jobs (set HF_HOME to a storage dir with ~60 GB free).
-export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+# Keep downloaded weights in one place. Compute nodes set $HOME to their own site's
+# storage, so default to the submitting user's home (PBS_O_HOME) to avoid a ~16 GB
+# download per site. Needs ~60 GB free there.
+export HF_HOME="${HF_HOME:-${PBS_O_HOME:-$HOME}/.cache/huggingface}"
 cd "$REPO"
 # One-time setup: python3 -m venv .env-e2 && .env-e2/bin/pip install "vllm>=0.10" numpy pytest
 .env-e2/bin/python -m experiments.e2.generate \

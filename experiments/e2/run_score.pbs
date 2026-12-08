@@ -20,8 +20,11 @@
 set -euo pipefail
 : "${REPO:?set REPO}" "${IN:?set IN}"
 WORKERS="${WORKERS:-16}"
-LEAN_PROJECT="${LEAN_PROJECT:-$HOME/lean428}"
-export PATH="$HOME/.elan/bin:$PATH"
+# Compute nodes set $HOME to their own site's storage, so default to the submitting
+# user's home (PBS_O_HOME, e.g. /storage/brno2/home/$USER), where elan and lean428 live.
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
+export PATH="${ELAN_HOME:-$SUBMIT_HOME/.elan}/bin:$PATH"
 export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 
