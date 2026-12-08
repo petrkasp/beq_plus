@@ -49,3 +49,12 @@ per seed on one 40 GB A100. Measure on the smoke test before submitting all jobs
 - Diff the prompts in `models.py` against the current model cards (the run stores every prompt).
 - Kimina writes its own header; statements that rely on an `open` it wrote but ProofNet-Verified's header lacks will fail to typecheck. `model_opens` records these, so the size of the effect can be reported.
 - Fraction of thinking-model samples cut at the token limit (`truncated`); raise `max_tokens` if it is above a few percent.
+
+## Scoring failures
+
+Rows whose scoring failed for infrastructure reasons (`typecheck_timeout`, `beq_timeout`,
+`lean_error`, `harness_exception`) are never counted as wrong. They are re-scored on resume, at
+most `--max-attempts` times. Rows still flagged after two attempts at 120 s are re-scored once
+with `TIMEOUT=600`. Rows that only resolved at 600 s must be reported, since BEq+'s
+per-call timeout is part of the metric's definition. Rows that never resolve are left out
+(`aggregate.py --flagged exclude`), and the pessimistic bound is `--flagged fail`.
