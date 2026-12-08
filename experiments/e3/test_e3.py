@@ -18,7 +18,7 @@ def args_for(tmp_path, strategy="repair", **kw):
     a = dict(model="qwen3-8b", strategy=strategy, seed=0, n=2, max_turns=3,
              dataset="data/proofnet_verified/proofnet-verified-4.28.jsonl", out=str(tmp_path / f"{strategy}.jsonl"),
              limit=2, ids=None, with_context=False, feedback_context="auto", init_from=None, init_model=None,
-             backend="scripted", timeout=10)
+             backend="scripted", timeout=10, repair_format="chat")
     a.update(kw)
     return argparse.Namespace(**a)
 
@@ -152,3 +152,13 @@ def test_budget_metrics():
     assert not analyze.correct_at(r, 1, "beq_plus") and analyze.correct_at(r, 2, "beq_plus")
     assert analyze.tokens_at(r, 1, "completion_tokens") == 3
     assert analyze.flagged({"error": "beq_timeout"}) and not analyze.flagged({"error": "ill_typed"})
+
+
+def test_single_turn_repair(tmp_path):
+    f = FakeFormalizer()
+    loop.run(args_for(tmp_path, repair_format="single", max_turns=3), pool_factory=FakePool(ok_from=5), formalizer=f)
+    convs = f.calls[2][0]
+    assert all(sum(m["role"] == "user" for m in c) == 1 for c in convs)  # never a chat history
+    last = convs[0][-1]["content"]
+    assert "previous attempt" in last and last.count("previous attempt") == 1 and "unknown identifier" in last
+    assert read(tmp_path / "repair.jsonl")[0]["model"] == "qwen3-8b+repair-single"

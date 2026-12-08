@@ -33,6 +33,18 @@ is no longer counted as a failed typecheck; generation is batched across all
 problems per turn (vLLM) and typechecks run in a pool of Lean workers; there is a
 resampling baseline with the same budget; BEq+ is computed at every budget.
 
+## First GPU smoke (Kimina-7B, 40 problems x 2, 3 turns, 2026-12-08)
+
+- resample: 53 -> 60 -> 62 of 80 typecheck by budget 1/2/3.
+- repair (chat): 54 -> 54 -> 54. Kimina-Autoformalizer answers the feedback turn with
+  its previous output byte for byte (different seeds, T 0.6), so the chat history makes it
+  copy instead of fix. A single-turn formalizer does not follow a multi-turn conversation.
+- Hence `--repair-format single`: one fresh prompt = the native first prompt + the last
+  failed attempt + the Lean feedback (model tag `+repair-single`). The chat format stays
+  the default for instruction-following models (Qwen3-8B). Both are reported; the Kimina
+  chat result is itself a finding (trained single-turn formalizers cannot use feedback
+  through a chat).
+
 ## Files
 
 - `loop.py` driver (both strategies, resumable via `<out>.state.jsonl`)
