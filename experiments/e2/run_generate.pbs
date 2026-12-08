@@ -1,0 +1,34 @@
+#!/bin/bash
+# E2 generation job for MetaCentrum (PBS). One job = one (model, seed).
+#
+# Submit all 9 jobs (3 models x 3 seeds):
+#   for m in kimina-7b goedel-v2-8b qwen3-8b; do for s in 0 1 2; do
+#     qsub -v MODEL=$m,SEED=$s,REPO=$HOME/beq_plus \
+#          experiments/e2/run_generate.pbs
+#   done; done
+#
+# Kimina needs ~10 min per seed; the two thinking models a few hours (16k-token budget).
+#PBS -N e2_gen
+#PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:scratch_local=60gb:gpu_mem=40gb
+#PBS -l walltime=8:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${MODEL:?set MODEL}" "${SEED:?set SEED}" "${REPO:?set REPO}"
+DATASET="${DATASET:-data/proofnet_verified/proofnet-verified-4.28.jsonl}"
+N="${N:-8}"
+EXTRA="${EXTRA:-}"   # e.g. "--with-context" or "--limit 5"
+TAG="${TAG:-}"       # filename suffix, e.g. "_ctx" for the --with-context ablation
+
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+module add python/3.10.4-gcc-8.3.0-ovkjwzd || true
+
+# Keep downloaded weights between jobs (set HF_HOME to a storage dir with ~60 GB free).
+export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+cd "$REPO"
+# One-time setup: python3 -m venv .env-e2 && .env-e2/bin/pip install "vllm>=0.10" numpy pytest
+.env-e2/bin/python -m experiments.e2.generate \
+    --model "$MODEL" --seed "$SEED" --n "$N" \
+    --dataset "$DATASET" \
+    --out "results/e2/generated/${MODEL}${TAG}_s${SEED}.jsonl" $EXTRA

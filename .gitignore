@@ -2,3 +2,6 @@
 __pycache__
 .cache
 .vscode
+.env/
+results/
+__pycache__/
