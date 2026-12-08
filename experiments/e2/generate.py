@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -70,6 +71,15 @@ def postprocess(cfg: FormalizerConfig, text: str, finish_reason: str | None) -> 
         "used_fence": ex.used_fence,
         "truncated": truncated,
     }
+
+
+def _gpu_name() -> str | None:
+    try:
+        import torch
+
+        return torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    except Exception:
+        return None
 
 
 def main() -> None:
@@ -158,6 +168,10 @@ def main() -> None:
             **cfg.chat_template_kwargs,
         },
         "with_context": args.with_context,
+        # wall time depends on the GPU (2-3x between cards seen on MetaCentrum), so record it;
+        # generated tokens are the hardware-independent cost metric
+        "gpu": _gpu_name(),
+        "host": os.uname().nodename,
     }
     out.with_suffix(".meta.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta, indent=2))

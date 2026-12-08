@@ -1,0 +1,61 @@
+#!/bin/bash
+# E3 loop job for MetaCentrum (PBS): one job = one (model, strategy, seed). Needs a GPU
+# (vLLM) and CPUs + RAM for the Lean workers that typecheck every turn.
+#
+# One-time setup (frontend): the E2 env plus LeanInteract
+#   ~/beq_plus_e2/.env-e2/bin/pip install lean-interact==0.11.6 tqdm
+# and the Lean 4.28 project at $HOME/lean428 from setup_lean_project.sh (as for E2 scoring).
+#
+# Submit, turn 0 taken from the E2 generations (recommended: budget 1 == E2 exactly):
+#   for m in kimina-7b qwen3-8b; do for st in repair resample; do for s in 0 1 2; do
+#     qsub -v MODEL=$m,STRATEGY=$st,SEED=$s,REPO=$PWD,INIT=results/e2/generated/${m}_s${s}.jsonl \
+#          experiments/e3/run_loop.pbs
+#   done; done; done
+# Then score each output (sharded, as for E2):
+#   for f in results/e3/generated/*_s[0-9].jsonl; do
+#     qsub -J 0-7 -v REPO=$PWD,IN=$f,NSHARDS=8,OUT_DIR=results/e3/scored experiments/e2/run_score.pbs
+#   done
+# and aggregate:
+#   python -m experiments.e3.analyze results/e3/scored/*.jsonl --out results/e3/summary
+#
+# Resumable: re-submitting the same job continues from <out>.state.jsonl.
+# Env: PY (python with vLLM + lean-interact, default $PBS_O_HOME/beq_plus_e2/.env-e2/bin/python), N (8), MAX_TURNS (4), WORKERS (8), TIMEOUT (120), EXTRA (e.g. "--limit 5"), TAG, INIT, COPY_TO_SCRATCH (0).
+#PBS -N e3_loop
+#PBS -l select=1:ncpus=12:ngpus=1:mem=96gb:scratch_local=80gb:gpu_mem=40gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${MODEL:?set MODEL}" "${STRATEGY:?set STRATEGY}" "${SEED:?set SEED}" "${REPO:?set REPO}"
+N="${N:-8}"
+MAX_TURNS="${MAX_TURNS:-4}"
+WORKERS="${WORKERS:-8}"
+TIMEOUT="${TIMEOUT:-120}"
+EXTRA="${EXTRA:-}"
+TAG="${TAG:-}"
+PY="${PY:-${PBS_O_HOME:-$HOME}/beq_plus_e2/.env-e2/bin/python}"   # vLLM + lean-interact env (the E2 venv)
+INIT_ARGS=""
+if [ -n "${INIT:-}" ]; then INIT_ARGS="--init-from $INIT --init-model $MODEL"; fi
+
+# Compute nodes set $HOME to their own site's storage: use the submitter's home (brno2).
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
+# elan must use the brno home too: without ELAN_HOME it uses $HOME/.elan of the compute
+# site, and parallel workers there race to download a toolchain.
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+module add python/3.10.4-gcc-8.3.0-ovkjwzd || true
+
+# Copying lean428 to scratch took ~50 min over NFS (smoke job 26405709), while the per-worker
+# warm-up over NFS took ~20 s, so the copy is off by default.
+if [ "${COPY_TO_SCRATCH:-0}" = 1 ] && cp -a "$LEAN_PROJECT" "$SCRATCHDIR/lean428"; then LEAN_PROJECT="$SCRATCHDIR/lean428"; fi
+
+cd "$REPO"
+mkdir -p results/e3/generated
+"$PY" -m experiments.e3.loop \
+    --model "$MODEL" --strategy "$STRATEGY" --seed "$SEED" --n "$N" --max-turns "$MAX_TURNS" \
+    --out "results/e3/generated/${MODEL}+${STRATEGY}${TAG}_s${SEED}.jsonl" \
+    --workers "$WORKERS" --timeout "$TIMEOUT" --lean-project "$LEAN_PROJECT" $INIT_ARGS $EXTRA

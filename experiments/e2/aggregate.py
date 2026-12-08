@@ -8,6 +8,9 @@ Metrics per (model, seed), each over the 367 problems:
 - BEq+@1   unbiased pass@1, mean over problems of (#correct / n)
 - BEq+@k   unbiased pass@k (Chen et al. 2021) for k in --ks, k <= n
 - cost     generated tokens and GPU-seconds per BEq+-correct sample
+Samples whose scoring failed for infrastructure reasons (Lean timeouts, crashes; see
+INFRA_ERRORS) are never silently counted as wrong: by default they are left out and
+counted in a `flagged` column, with a warning at the top of the table.
 Reported as mean ± sd over seeds.
 
 Pairwise model comparison (paired over problems): the per-problem score is
@@ -38,23 +41,51 @@ def pass_at_k(n: int, c: int, k: int) -> float:
 
 
 def load_rows(paths: list[str]) -> list[dict]:
-    rows = []
+    """All scored rows; score.py may append a retry of a row, so the last row per sample wins."""
+    latest: dict = {}
     for p in paths:
         with open(p) as f:
-            rows.extend(json.loads(line) for line in f if line.strip())
-    return rows
+            for line in f:
+                if line.strip():
+                    r = json.loads(line)
+                    latest[(r["id"], r["model"], r["seed"], r["sample_idx"])] = r
+    return list(latest.values())
 
 
-def per_problem_counts(rows: list[dict]) -> dict:
-    """(model, seed) -> problem id -> dict(n, tc, ok, tokens)."""
-    out: dict = defaultdict(lambda: defaultdict(lambda: {"n": 0, "tc": 0, "ok": 0, "tokens": 0}))
+# Errors that come from the scoring infrastructure, not from the prediction. A sample with one of
+# these was not really scored, so by default it is left out (never counted as a failure) and
+# reported in the `flagged` column; re-run score.py to re-score it.
+INFRA_ERRORS = ("typecheck_timeout", "harness_exception", "beq_timeout", "lean_error", "unknown_id")
+
+
+def is_flagged(r: dict) -> bool:
+    return bool(r.get("error")) and str(r["error"]).startswith(INFRA_ERRORS)
+
+
+def per_problem_counts(rows: list[dict], flagged: str = "exclude") -> dict:
+    """(model, seed) -> problem id -> dict(n, tc, ok, tokens, flagged).
+
+    flagged="exclude": infrastructure-failed samples are dropped from n (default).
+    flagged="fail": they count as failed samples (the pessimistic bound)."""
+    out: dict = defaultdict(lambda: defaultdict(lambda: {"n": 0, "tc": 0, "ok": 0, "tokens": 0, "flagged": 0}))
     for r in rows:
         d = out[(r["model"], r["seed"])][r["id"]]
+        d["tokens"] += int(r.get("completion_tokens") or 0)
+        if is_flagged(r):
+            d["flagged"] += 1
+            if flagged == "exclude":
+                continue
         d["n"] += 1
         d["tc"] += bool(r.get("typecheck"))
         d["ok"] += bool(r.get("beq_plus"))
-        d["tokens"] += int(r.get("completion_tokens") or 0)
     return out
+
+
+def _pk(d: dict, k: int) -> float:
+    """pass@k for one problem; with fewer than k scored samples (flagged ones excluded) use them all."""
+    if d["n"] == 0:
+        return 0.0
+    return pass_at_k(d["n"], d["ok"], min(k, d["n"]))
 
 
 def problem_scores(counts: dict, model: str, seeds: list[int], ids: list[str], k: int) -> np.ndarray:
@@ -64,8 +95,8 @@ def problem_scores(counts: dict, model: str, seeds: list[int], ids: list[str], k
         c = counts.get((model, seed), {})
         for i, pid in enumerate(ids):
             d = c.get(pid)
-            if d and d["n"] >= k:
-                s[i] += pass_at_k(d["n"], d["ok"], k)
+            if d and d["n"]:
+                s[i] += _pk(d, k)
     return s / max(1, len(seeds))
 
 
@@ -95,8 +126,10 @@ def holm(pvals: list[float]) -> list[float]:
     return adj
 
 
-def summarize(rows: list[dict], ks: list[int], n_problems: int | None, meta: dict | None = None) -> dict:
-    counts = per_problem_counts(rows)
+def summarize(
+    rows: list[dict], ks: list[int], n_problems: int | None, meta: dict | None = None, flagged: str = "exclude"
+) -> dict:
+    counts = per_problem_counts(rows, flagged)
     ids = sorted({r["id"] for r in rows})
     n_prob = n_problems or len(ids)
     models = sorted({m for m, _ in counts})
@@ -105,13 +138,17 @@ def summarize(rows: list[dict], ks: list[int], n_problems: int | None, meta: dic
 
     per_seed = {}
     for (m, s), c in sorted(counts.items()):
+        # problems with no properly scored sample at all leave the denominator
+        n_eff = n_prob - sum(1 for d in c.values() if d["n"] == 0)
         rec = {
-            "TC@1": sum(d["tc"] / d["n"] for d in c.values()) / n_prob,
+            "n_problems_scored": n_eff,
+            "flagged_samples": sum(d["flagged"] for d in c.values()),
+            "TC@1": sum(d["tc"] / d["n"] for d in c.values() if d["n"]) / n_eff,
             "tokens": sum(d["tokens"] for d in c.values()),
             "n_correct_samples": sum(d["ok"] for d in c.values()),
         }
         for k in ks:
-            rec[f"BEq+@{k}"] = sum(pass_at_k(d["n"], d["ok"], k) for d in c.values() if d["n"] >= k) / n_prob
+            rec[f"BEq+@{k}"] = sum(_pk(d, k) for d in c.values() if d["n"]) / n_eff
         rec["tokens_per_correct"] = rec["tokens"] / rec["n_correct_samples"] if rec["n_correct_samples"] else None
         wall = meta.get((m, s), {}).get("wall_seconds")
         rec["gpu_seconds_per_correct"] = wall / rec["n_correct_samples"] if wall and rec["n_correct_samples"] else None
@@ -124,6 +161,7 @@ def summarize(rows: list[dict], ks: list[int], n_problems: int | None, meta: dic
         for key in ["TC@1"] + [f"BEq+@{k}" for k in ks]:
             v = np.array([r[key] for r in recs])
             table[m][key] = {"mean": float(v.mean()), "sd": float(v.std(ddof=1)) if len(v) > 1 else 0.0}
+        table[m]["flagged_samples"] = sum(r["flagged_samples"] for r in recs)
         tpc = [r["tokens_per_correct"] for r in recs if r["tokens_per_correct"]]
         table[m]["tokens_per_correct"] = float(np.mean(tpc)) if tpc else None
 
@@ -142,17 +180,24 @@ def summarize(rows: list[dict], ks: list[int], n_problems: int | None, meta: dic
             r["p_holm"] = padj
         comparisons.extend(res)
 
-    return {"n_problems": n_prob, "per_seed": per_seed, "table": table, "comparisons": comparisons}
+    return {"n_problems": n_prob, "flagged_policy": flagged, "per_seed": per_seed, "table": table,
+            "comparisons": comparisons}
 
 
 def to_markdown(summary: dict, ks: list[int]) -> str:
     cols = ["TC@1"] + [f"BEq+@{k}" for k in ks]
-    lines = ["| model | seeds | " + " | ".join(cols) + " | tokens / correct |",
-             "|---|---|" + "---|" * len(cols) + "---|"]
+    lines = []
+    n_flag = sum(t["flagged_samples"] for t in summary["table"].values())
+    if n_flag:
+        lines += [f"**WARNING: {n_flag} samples failed in the scoring infrastructure (timeouts, crashes) and are "
+                  f"{'left out' if summary['flagged_policy'] == 'exclude' else 'counted as failures'}. "
+                  "Re-run score.py on the same files to re-score them.**", ""]
+    lines += ["| model | seeds | " + " | ".join(cols) + " | tokens / correct | flagged |",
+              "|---|---|" + "---|" * len(cols) + "---|---|"]
     for m, t in summary["table"].items():
         cells = [f"{100*t[c]['mean']:.1f} ± {100*t[c]['sd']:.1f}" for c in cols]
         tpc = f"{t['tokens_per_correct']:.0f}" if t["tokens_per_correct"] else "–"
-        lines.append(f"| {m} | {len(t['seeds'])} | " + " | ".join(cells) + f" | {tpc} |")
+        lines.append(f"| {m} | {len(t['seeds'])} | " + " | ".join(cells) + f" | {tpc} | {t['flagged_samples']} |")
     lines += ["", "| metric | A | B | A − B (pp) | 95% CI | p (Holm) |", "|---|---|---|---|---|---|"]
     for c in summary["comparisons"]:
         lines.append(f"| {c['metric']} | {c['a']} | {c['b']} | {100*c['diff']:+.1f} | "
@@ -167,15 +212,23 @@ def main() -> None:
     ap.add_argument("--n-problems", type=int, default=367)
     ap.add_argument("--meta-dir", default=None, help="dir with generation *.meta.json (for GPU-seconds)")
     ap.add_argument("--out", required=True, help="output prefix")
+    ap.add_argument("--flagged", choices=["exclude", "fail"], default="exclude",
+                    help="samples with infrastructure errors: leave out (default) or count as failures")
     args = ap.parse_args()
 
+    # Smoke-test files reuse the real model and seed names, so they would overwrite real rows.
+    scored = [p for p in args.scored if "_smoke" not in Path(p).name]
+    if len(scored) < len(args.scored):
+        print(f"ignoring {len(args.scored) - len(scored)} smoke-test file(s)")
     meta = {}
     if args.meta_dir:
         for p in Path(args.meta_dir).glob("*.meta.json"):
+            if "_smoke" in p.name:
+                continue
             d = json.loads(p.read_text())
             meta[(d["model"], d["seed"])] = d
 
-    summary = summarize(load_rows(args.scored), args.ks, args.n_problems, meta)
+    summary = summarize(load_rows(scored), args.ks, args.n_problems, meta, args.flagged)
     Path(args.out + ".json").write_text(json.dumps(summary, indent=2))
     md = to_markdown(summary, args.ks)
     Path(args.out + ".md").write_text(md)

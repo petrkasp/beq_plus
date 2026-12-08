@@ -3,14 +3,16 @@
 #
 # Submit all 9 jobs (3 models x 3 seeds):
 #   for m in kimina-7b goedel-v2-8b qwen3-8b; do for s in 0 1 2; do
-#     qsub -v MODEL=$m,SEED=$s,REPO=$HOME/beq_plus \
+#     qsub -v MODEL=$m,SEED=$s,REPO=$HOME/beq_plus_e2 \
 #          experiments/e2/run_generate.pbs
 #   done; done
 #
-# Kimina needs ~10 min per seed; the two thinking models a few hours (16k-token budget).
+# GPU: requested by `ngpus=1` in the select line below; PBS routes it to a GPU queue.
+# Measured per seed (smoke test): Kimina ~5 min, Goedel ~30 min, Qwen3 ~80 min. The
+# walltime is generous on purpose: a job over it is killed, and short jobs gain little.
 #PBS -N e2_gen
 #PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:scratch_local=60gb:gpu_mem=40gb
-#PBS -l walltime=8:00:00
+#PBS -l walltime=12:00:00
 #PBS -j oe
 
 set -euo pipefail
@@ -24,8 +26,10 @@ export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 module add python/3.10.4-gcc-8.3.0-ovkjwzd || true
 
-# Keep downloaded weights between jobs (set HF_HOME to a storage dir with ~60 GB free).
-export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+# Keep downloaded weights in one place. Compute nodes set $HOME to their own site's
+# storage, so default to the submitting user's home (PBS_O_HOME) to avoid a ~16 GB
+# download per site. Needs ~60 GB free there.
+export HF_HOME="${HF_HOME:-${PBS_O_HOME:-$HOME}/.cache/huggingface}"
 cd "$REPO"
 # One-time setup: python3 -m venv .env-e2 && .env-e2/bin/pip install "vllm>=0.10" numpy pytest
 .env-e2/bin/python -m experiments.e2.generate \

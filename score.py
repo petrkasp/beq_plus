@@ -11,10 +11,18 @@ Output: the same rows plus
     error               str|null  why scoring stopped early (no_prediction, no_theorem, ill_typed, ...)
     typecheck_errors    list[str]  Lean error messages of the typecheck (useful as repair feedback)
     beq_plus_<ref>      bool|null  with --references, BEq+ against the original ProofNet or ProofNet#
-                        statement; null when that reference itself does not typecheck on this Lean version
+                        statement, checked in that reference's own header; null when that reference itself
+                        does not typecheck on this Lean version
+    lean_timeouts       int    Lean calls that timed out while scoring this row. A row that typechecks but is
+                        not proven equivalent with a timeout in its ProofNet-Verified check gets error="beq_timeout"
+    flagged_refs        list[str]  with --references: reference sets whose verdict may be a timeout artifact
+                        (their beq_plus_<ref> is then not a real 0); such rows get error="ref_timeout" if
+                        nothing else went wrong, and are re-scored on resume
     score_time_s        float
 
 Rows are appended as they finish (completion order), so an interrupted run can be resumed with the same command.
+Rows whose error is in --retry-errors (default: timeouts and harness exceptions) are scored again on resume;
+the newest row per (id, model, seed, sample_idx) wins, so readers should keep the last row per key.
 
 Example:
     python score.py --predictions preds.jsonl --out scored.jsonl --workers 4 --lean-project ~/lean428
@@ -34,7 +42,7 @@ from lean_interact.utils import clean_last_theorem_string
 
 from beq_plus import beq_plus
 from lean_env import add_lean_args, make_repl_config
-from parallel import read_done_keys, run_parallel
+from parallel import latest_rows, read_done_keys, run_parallel
 from pnv_data import REFERENCE_SETS, load_problems
 
 DEFAULT_TIMEOUT = 120  # seconds per Lean call; same value as the earlier ProofNetVerif reproduction
@@ -42,6 +50,29 @@ MAX_ERROR_CHARS = 1000
 
 _problems = None
 _ref_ok_cache: dict[tuple[str, str], bool] = {}
+
+
+class TimeoutCountingServer:
+    """Wraps a server and counts Lean calls that time out.
+
+    BEq+ treats a timed-out proof attempt as "not proven", which is the metric's definition when Lean
+    is warm, but would silently turn an infrastructure problem (e.g. a cold Mathlib load) into a 0.
+    Counting the timeouts lets such rows be flagged (`error="beq_timeout"`) and re-scored.
+    """
+
+    def __init__(self, server: AutoLeanServer):
+        self._server = server
+        self.timeouts = 0
+
+    def run(self, *args, **kwargs):
+        try:
+            return self._server.run(*args, **kwargs)
+        except TimeoutError:
+            self.timeouts += 1
+            raise
+
+    def __getattr__(self, name):
+        return getattr(self._server, name)
 
 
 def row_key(row: dict) -> tuple:
@@ -78,10 +109,13 @@ def typecheck(server: AutoLeanServer, header: str, statement: str, timeout: int)
     return False, errors, "ill_typed"
 
 
-def reference_ok(server: AutoLeanServer, problem, ref_set: str, timeout: int) -> bool:
+def reference_ok(server: AutoLeanServer, problem, ref_set: str, timeout: int) -> bool | None:
+    """Whether the reference typechecks in its own header; None if that check timed out (not cached)."""
     key = (problem.name, ref_set)
     if key not in _ref_ok_cache:
-        ok, _, _ = typecheck(server, problem.ref_headers[ref_set], problem.references[ref_set], timeout)
+        ok, _, reason = typecheck(server, problem.ref_headers[ref_set], problem.references[ref_set], timeout)
+        if reason == "typecheck_timeout":
+            return None
         _ref_ok_cache[key] = ok
     return _ref_ok_cache[key]
 
@@ -91,6 +125,7 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
     if _problems is None:
         _problems = load_problems()
     row, extra_refs, timeout = task["row"], task["extra_refs"], task["timeout"]
+    server = TimeoutCountingServer(server)
     t0 = time.time()
     out = dict(row)
     out.update(typecheck=False, beq_plus=False, error=None, typecheck_errors=[])
@@ -111,17 +146,40 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
 
     ok, errors, reason = typecheck(server, problem.src_header, pred, timeout)
     out["typecheck"], out["typecheck_errors"], out["error"] = ok, errors, reason
+    pnv_timeouts = 0
     if ok:
+        before = server.timeouts
         out["beq_plus"] = bool(beq_plus(problem.references["pnv"], pred, problem.src_header, server, timeout))
+        pnv_timeouts = server.timeouts - before
 
+    # Extra reference sets (E1). Each is scored in its own header, independently of the ProofNet-Verified
+    # typecheck: a prediction can be ill-typed in one header and fine in another (e.g. `noncomputable section`).
+    # A verdict that may be an artifact of a timeout is listed in `flagged_refs` and must not be read as a 0.
+    flagged_refs = []
     for ref in extra_refs:
-        if not reference_ok(server, problem, ref, timeout):
+        if ref not in problem.references:
             out[f"beq_plus_{ref}"] = None
-        elif ok:
-            # beq_plus returns False if the prediction does not typecheck in this reference's header.
-            out[f"beq_plus_{ref}"] = bool(
-                beq_plus(problem.references[ref], pred, problem.ref_headers[ref], server, timeout)
-            )
+            continue
+        ref_ok = reference_ok(server, problem, ref, timeout)
+        if ref_ok is None:
+            out[f"beq_plus_{ref}"] = None
+            flagged_refs.append(ref)
+        elif not ref_ok:
+            out[f"beq_plus_{ref}"] = None  # the reference itself is ill-typed on this Lean version
+        else:
+            before = server.timeouts
+            verdict = bool(beq_plus(problem.references[ref], pred, problem.ref_headers[ref], server, timeout))
+            out[f"beq_plus_{ref}"] = verdict
+            if not verdict and server.timeouts > before:
+                flagged_refs.append(ref)
+    if extra_refs:
+        out["flagged_refs"] = flagged_refs
+    out["lean_timeouts"] = server.timeouts
+    if ok and not out["beq_plus"] and pnv_timeouts:
+        # Not proven, but at least one proof attempt timed out: flag rather than report a clean 0.
+        out["error"] = "beq_timeout"
+    elif flagged_refs and out["error"] is None:
+        out["error"] = "ref_timeout"
     out["score_time_s"] = round(time.time() - t0, 2)
     return out
 
@@ -163,6 +221,29 @@ def main() -> None:
         default="",
         help=f"Comma-separated extra reference sets to score against, from {REFERENCE_SETS[1:]}",
     )
+    parser.add_argument(
+        "--warmup-timeout",
+        type=int,
+        default=3600,
+        help="Seconds for each worker's initial `import Mathlib` (slow on network storage); 0 disables the warm-up",
+    )
+    parser.add_argument(
+        "--retry-errors",
+        default="typecheck_timeout,harness_exception,beq_timeout,ref_timeout,lean_error",
+        help="Comma-separated error values whose rows in --out are scored again on resume ('' to disable)",
+    )
+    parser.add_argument(
+        "--max-attempts",
+        type=int,
+        default=2,
+        help="Total scoring attempts per sample before a flagged row is left as it is (default %(default)s)",
+    )
+    parser.add_argument(
+        "--shard",
+        default=None,
+        help="I/N: score only input rows with index %% N == I (for splitting one file over several jobs; "
+        "give each shard its own --out)",
+    )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
     add_lean_args(parser)
@@ -178,17 +259,35 @@ def main() -> None:
             rows = [json.loads(line) for line in f if line.strip()]
         if args.limit:
             rows = rows[: args.limit]
-        done = read_done_keys(args.out, row_key)
+        if args.shard:
+            i, n = (int(x) for x in args.shard.split("/"))
+            if not 0 <= i < n:
+                parser.error("--shard must be I/N with 0 <= I < N")
+            rows = rows[i::n]
+        retry_errors = tuple(e for e in args.retry_errors.split(",") if e)
+        done = read_done_keys(
+            args.out,
+            row_key,
+            retry=lambda r: bool(r.get("error")) and str(r["error"]).startswith(retry_errors),
+            max_attempts=args.max_attempts,
+        )
         todo = [r for r in rows if row_key(r) not in done]
         print(f"{len(rows)} rows, {len(rows) - len(todo)} already scored, {len(todo)} to score")
         if todo:
             config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
             tasks = [{"row": r, "extra_refs": extra_refs, "timeout": args.timeout} for r in todo]
-            run_parallel(config, score_row, tasks, args.out, args.workers, desc="scoring")
+            run_parallel(
+                config,
+                score_row,
+                tasks,
+                args.out,
+                args.workers,
+                desc="scoring",
+                warmup_cmd="import Mathlib" if args.warmup_timeout > 0 else None,
+                warmup_timeout=args.warmup_timeout,
+            )
 
-    with open(args.out, encoding="utf-8") as f:
-        scored = [json.loads(line) for line in f if line.strip()]
-    print(summarize(scored, extra_refs))
+    print(summarize(latest_rows(args.out, row_key), extra_refs))
 
 
 if __name__ == "__main__":

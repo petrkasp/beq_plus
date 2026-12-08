@@ -17,7 +17,7 @@ BEq+? This fixes the baselines that E3 (repair loop), E4 (playbook) and E5
 | Sampling | model-card recommendations: Kimina T 0.6 / top-p 0.95 / 2k tokens; Goedel T 0.9 / top-p 0.95 / top-k 20 / 16k tokens; Qwen3 T 0.6 / top-p 0.95 / top-k 20 / 16k tokens |
 | Post-processing | identical for all models (`extract.py`): last `lean4` block after `</think>`, last `theorem`, cut at the proof. Model-written imports, `open`s and auxiliary defs are dropped and counted |
 | Scoring | the Lean 4.28 harness (`score.py`): typecheck in header + helper, then BEq+ against the verified reference |
-| Metrics | TC@1, BEq+@1 (unbiased, over the 8 samples), BEq+@8, generated tokens and GPU-seconds per correct sample; mean ± sd over seeds |
+| Metrics | TC@1, BEq+@1 (unbiased, over the 8 samples), BEq+@8; mean ± sd over seeds. Cost: generated tokens per correct sample (primary, hardware-independent). GPU-seconds per correct sample is secondary only: jobs land on different GPUs (2-3x speed difference seen), and the GPU is recorded in each `.meta.json` |
 | Tests | pairwise, paired over problems: mean difference, 95% bootstrap CI, sign-flip permutation test, Holm over all pairs (`aggregate.py`) |
 
 Optional ablations: `--with-context` (show the header to the trained
