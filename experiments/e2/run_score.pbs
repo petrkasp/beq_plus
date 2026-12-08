@@ -19,7 +19,8 @@
 # cold took ~400 s per fresh Lean process, which made every 120 s call time out.
 # Re-score rows still flagged after 2 attempts with a longer timeout:
 #   qsub -J 0-7 -v REPO=$PWD,IN=$f,NSHARDS=8,TIMEOUT=600,MAX_ATTEMPTS=3 experiments/e2/run_score.pbs
-# Env: MAX_ATTEMPTS, OUT_DIR (default results/e2/scored), TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH (1/0).
+# After a scorer fix (SCORER_REV bump), re-score affected rows, e.g. RESCORE_STALE='\b(let|have|haveI|letI)\b|Munkres_exercise_13_3b'.
+# Env: RESCORE_STALE, MAX_ATTEMPTS, OUT_DIR (default results/e2/scored), TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH (1/0).
 #PBS -N e2_score
 #PBS -l select=1:ncpus=16:mem=72gb:scratch_local=40gb
 #PBS -l walltime=12:00:00
@@ -69,4 +70,5 @@ mkdir -p "$OUT_DIR"
 .env-score/bin/python score.py --predictions "$IN" \
     --out "$OUT" $SHARD_ARGS \
     --workers "$WORKERS" --timeout "$TIMEOUT" --warmup-timeout 3600 --max-attempts "${MAX_ATTEMPTS:-2}" \
+    ${RESCORE_STALE:+--rescore-stale "$RESCORE_STALE"} \
     --lean-project "$LEAN_PROJECT"
