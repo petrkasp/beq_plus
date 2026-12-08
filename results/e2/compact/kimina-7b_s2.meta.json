@@ -1,0 +1,19 @@
+{
+  "model": "kimina-7b",
+  "hf_id": "AI-MO/Kimina-Autoformalizer-7B",
+  "seed": 2,
+  "n": 8,
+  "n_problems": 367,
+  "n_rows": 2936,
+  "wall_seconds": 87.7602870464325,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": -1,
+    "max_tokens": 2048
+  },
+  "with_context": false,
+  "host": "fobos11",
+  "gpu": "NVIDIA L40S (sm_89, 48 GB)",
+  "gpu_note": "added by hand from PBS exec_vnode and node gpu_cap"
+}

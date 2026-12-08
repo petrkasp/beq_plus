@@ -1,0 +1,20 @@
+{
+  "model": "qwen3-8b",
+  "hf_id": "Qwen/Qwen3-8B",
+  "seed": 1,
+  "n": 8,
+  "n_problems": 367,
+  "n_rows": 2936,
+  "wall_seconds": 3749.874358177185,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "max_tokens": 16384,
+    "enable_thinking": true
+  },
+  "with_context": false,
+  "host": "grogu1",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell (sm_120, 96 GB; inferred from node attributes)",
+  "gpu_note": "added by hand from PBS exec_vnode and node gpu_cap"
+}

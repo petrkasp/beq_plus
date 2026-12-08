@@ -1,0 +1,19 @@
+{
+  "model": "kimina-7b",
+  "hf_id": "AI-MO/Kimina-Autoformalizer-7B",
+  "seed": 1,
+  "n": 8,
+  "n_problems": 367,
+  "n_rows": 2936,
+  "wall_seconds": 46.42881941795349,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": -1,
+    "max_tokens": 2048
+  },
+  "with_context": false,
+  "host": "grogu1",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell (sm_120, 96 GB; inferred from node attributes)",
+  "gpu_note": "added by hand from PBS exec_vnode and node gpu_cap"
+}

@@ -1,0 +1,19 @@
+{
+  "model": "goedel-v2-8b",
+  "hf_id": "Goedel-LM/Goedel-Formalizer-V2-8B",
+  "seed": 1,
+  "n": 8,
+  "n_problems": 367,
+  "n_rows": 2936,
+  "wall_seconds": 259.5448007583618,
+  "sampling": {
+    "temperature": 0.9,
+    "top_p": 0.95,
+    "top_k": 20,
+    "max_tokens": 16384
+  },
+  "with_context": false,
+  "host": "grogu1",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell (sm_120, 96 GB; inferred from node attributes)",
+  "gpu_note": "added by hand from PBS exec_vnode and node gpu_cap"
+}
