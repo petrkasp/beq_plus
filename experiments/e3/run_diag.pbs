@@ -1,0 +1,29 @@
+#!/bin/bash
+# Repair diagnostic (experiments/e3/diagnose_repair.py) on MetaCentrum: one job = one model.
+# All models repair the same failed attempts (SOURCE, an E3 loop output).
+#   for m in kimina-7b goedel-v2-8b qwen3-8b; do
+#     qsub -v MODEL=$m,REPO=$PWD,SOURCE=results/e3/generated/kimina-7b+repair_smoke40_s0.jsonl experiments/e3/run_diag.pbs
+#   done
+# Output: results/e3/diag/<MODEL><TAG>.{md,jsonl,prompts.txt}
+# Env: PY, TEMPS (default "0.6 1.0"), K (8), WORKERS (4), TAG, EXTRA.
+#PBS -N e3_diag
+#PBS -l select=1:ncpus=8:ngpus=1:mem=64gb:scratch_local=20gb:gpu_mem=40gb
+#PBS -l walltime=12:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${MODEL:?set MODEL}" "${REPO:?set REPO}" "${SOURCE:?set SOURCE}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+PY="${PY:-$SUBMIT_HOME/beq_plus_e2/.env-e2/bin/python}"
+LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+
+cd "$REPO"
+mkdir -p results/e3/diag
+"$PY" -m experiments.e3.diagnose_repair --model "$MODEL" --source "$SOURCE" \
+    --temps ${TEMPS:-0.6 1.0} --k "${K:-8}" --lean-project "$LEAN_PROJECT" --workers "${WORKERS:-4}" \
+    --out "results/e3/diag/${MODEL}${TAG:-}" ${EXTRA:-}
