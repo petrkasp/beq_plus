@@ -3,6 +3,8 @@
 Run from the repo root:  python -m pytest experiments/e2/test_e2.py
 """
 
+import json
+
 import numpy as np
 import pytest
 
@@ -153,3 +155,29 @@ def test_extract_keeps_set_option_in():
 def test_extract_ignores_words_containing_let():
     raw = "theorem t (complet : ℕ) : complet = complet := rfl"
     assert extract_statement(raw).prediction == "theorem t (complet : ℕ) : complet = complet :="
+
+
+def test_flagged_samples_not_counted_as_failures():
+    rows = []
+    for j in range(8):
+        # problem p0: 4 correct, 4 timed out in BEq+; problem p1: all typecheck timeouts
+        rows.append({"id": "p0", "model": "m", "seed": 0, "sample_idx": j, "typecheck": True,
+                     "beq_plus": j < 4, "error": None if j < 4 else "beq_timeout"})
+        rows.append({"id": "p1", "model": "m", "seed": 0, "sample_idx": j, "typecheck": False,
+                     "beq_plus": False, "error": "typecheck_timeout"})
+    s = summarize(rows, [1, 8], 2)
+    rec = s["per_seed"]["m|0"]
+    assert rec["flagged_samples"] == 12 and rec["n_problems_scored"] == 1
+    assert rec["BEq+@1"] == pytest.approx(1.0) and rec["BEq+@8"] == pytest.approx(1.0)
+    pess = summarize(rows, [1, 8], 2, flagged="fail")["per_seed"]["m|0"]
+    assert pess["BEq+@1"] == pytest.approx(0.25) and pess["BEq+@8"] == pytest.approx(0.5)
+    from experiments.e2.aggregate import to_markdown
+    assert "WARNING: 12 samples" in to_markdown(s, [1, 8])
+
+
+def test_load_rows_keeps_last_attempt(tmp_path):
+    from experiments.e2.aggregate import load_rows
+    f = tmp_path / "s.jsonl"
+    base = {"id": "p", "model": "m", "seed": 0, "sample_idx": 0}
+    f.write_text(json.dumps({**base, "error": "typecheck_timeout"}) + "\n" + json.dumps({**base, "error": None, "beq_plus": True}) + "\n")
+    assert load_rows([str(f)]) == [{**base, "error": None, "beq_plus": True}]

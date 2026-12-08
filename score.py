@@ -12,6 +12,8 @@ Output: the same rows plus
     typecheck_errors    list[str]  Lean error messages of the typecheck (useful as repair feedback)
     beq_plus_<ref>      bool|null  with --references, BEq+ against the original ProofNet or ProofNet#
                         statement; null when that reference itself does not typecheck on this Lean version
+    lean_timeouts       int    Lean calls that timed out while scoring this row. A row that typechecks but is
+                        not proven equivalent with lean_timeouts > 0 gets error="beq_timeout"
     score_time_s        float
 
 Rows are appended as they finish (completion order), so an interrupted run can be resumed with the same command.
@@ -44,6 +46,29 @@ MAX_ERROR_CHARS = 1000
 
 _problems = None
 _ref_ok_cache: dict[tuple[str, str], bool] = {}
+
+
+class TimeoutCountingServer:
+    """Wraps a server and counts Lean calls that time out.
+
+    BEq+ treats a timed-out proof attempt as "not proven", which is the metric's definition when Lean
+    is warm, but would silently turn an infrastructure problem (e.g. a cold Mathlib load) into a 0.
+    Counting the timeouts lets such rows be flagged (`error="beq_timeout"`) and re-scored.
+    """
+
+    def __init__(self, server: AutoLeanServer):
+        self._server = server
+        self.timeouts = 0
+
+    def run(self, *args, **kwargs):
+        try:
+            return self._server.run(*args, **kwargs)
+        except TimeoutError:
+            self.timeouts += 1
+            raise
+
+    def __getattr__(self, name):
+        return getattr(self._server, name)
 
 
 def row_key(row: dict) -> tuple:
@@ -93,6 +118,7 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
     if _problems is None:
         _problems = load_problems()
     row, extra_refs, timeout = task["row"], task["extra_refs"], task["timeout"]
+    server = TimeoutCountingServer(server)
     t0 = time.time()
     out = dict(row)
     out.update(typecheck=False, beq_plus=False, error=None, typecheck_errors=[])
@@ -124,6 +150,10 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
             out[f"beq_plus_{ref}"] = bool(
                 beq_plus(problem.references[ref], pred, problem.ref_headers[ref], server, timeout)
             )
+    out["lean_timeouts"] = server.timeouts
+    if ok and not out["beq_plus"] and server.timeouts:
+        # Not proven, but at least one proof attempt timed out: flag rather than report a clean 0.
+        out["error"] = "beq_timeout"
     out["score_time_s"] = round(time.time() - t0, 2)
     return out
 
@@ -168,12 +198,12 @@ def main() -> None:
     parser.add_argument(
         "--warmup-timeout",
         type=int,
-        default=900,
+        default=3600,
         help="Seconds for each worker's initial `import Mathlib` (slow on network storage); 0 disables the warm-up",
     )
     parser.add_argument(
         "--retry-errors",
-        default="typecheck_timeout,harness_exception",
+        default="typecheck_timeout,harness_exception,beq_timeout,lean_error",
         help="Comma-separated error values whose rows in --out are scored again on resume ('' to disable)",
     )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")

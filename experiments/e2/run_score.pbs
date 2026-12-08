@@ -47,5 +47,5 @@ cd "$REPO"
 mkdir -p results/e2/scored
 .env-score/bin/python score.py --predictions "$IN" \
     --out "results/e2/scored/$(basename "$IN")" \
-    --workers "$WORKERS" --timeout "$TIMEOUT" --warmup-timeout 900 \
+    --workers "$WORKERS" --timeout "$TIMEOUT" --warmup-timeout 3600 \
     --lean-project "$LEAN_PROJECT"
