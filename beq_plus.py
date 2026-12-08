@@ -84,6 +84,21 @@ from lean_interact.utils import (
 console = Console()
 DEFAULT_TIMEOUT = 120
 
+# `simp_all_arith!` is deprecated *as an error* on recent Lean (seen on v4.28.0): it was a shorthand for
+# `simp_all! +arith +decide`. Inside BEq+'s `try` blocks the error is swallowed, so the tactic silently never
+# closes a goal and BEq+ loses recall. `configure_tactics` picks the spelling the running Lean accepts.
+SIMP_ALL_ARITH = "simp_all_arith!"
+SIMP_ALL_ARITH_NEW = "simp_all! +arith +decide"
+
+
+def configure_tactics(server: AutoLeanServer, timeout: int = 600) -> str:
+    """Probes the server once and sets `SIMP_ALL_ARITH` for this process. Returns the chosen tactic."""
+    global SIMP_ALL_ARITH
+    res = server.run(Command(cmd="example (n : Nat) (h : n + 1 = 3) : n = 2 := by simp_all_arith!"), timeout=timeout)
+    if isinstance(res, CommandResponse) and any(m.severity == "error" for m in res.messages):
+        SIMP_ALL_ARITH = SIMP_ALL_ARITH_NEW
+    return SIMP_ALL_ARITH
+
 
 def extract_exact_proof(lean_output: CommandResponse, proof_start_line: int | None = None) -> str | None:
     # check only the messages intersecting the proof
@@ -235,8 +250,8 @@ def beq_plus(
         prove_combined = "all_goals (" + " ; ".join([f"(try {t})" for t in tactics]) + ")"
         return "all_goals intros\nfirst | (" + prove_independent + ") | (" + prove_combined + ")"
 
-    solver_tactics_apply = ["tauto", "simp_all_arith!", "noncomm_ring", "exact?"]
-    solver_tactics_have = ["tauto", "simp_all_arith!", "exact? using this"]
+    solver_tactics_apply = ["tauto", SIMP_ALL_ARITH, "noncomm_ring", "exact?"]
+    solver_tactics_have = ["tauto", SIMP_ALL_ARITH, "exact? using this"]
     proof_all_apply = prove_all(solver_tactics_apply)
     proof_all_have = prove_all(solver_tactics_have)
 

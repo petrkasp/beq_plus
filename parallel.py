@@ -28,6 +28,9 @@ def _init(config: LeanREPLConfig, fn: Callable, warmup_cmd: str | None = None, w
     global _server, _fn
     _server = AutoLeanServer(config=config)
     _fn = fn
+    from beq_plus import configure_tactics  # Lean-version-dependent tactic spelling (simp_all_arith!)
+
+    print(f"[worker {os.getpid()}] simp_all_arith tactic: {configure_tactics(_server)}", flush=True)
     if warmup_cmd:
         t0 = time.time()
         try:
