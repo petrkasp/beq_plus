@@ -11,9 +11,13 @@ Output: the same rows plus
     error               str|null  why scoring stopped early (no_prediction, no_theorem, ill_typed, ...)
     typecheck_errors    list[str]  Lean error messages of the typecheck (useful as repair feedback)
     beq_plus_<ref>      bool|null  with --references, BEq+ against the original ProofNet or ProofNet#
-                        statement; null when that reference itself does not typecheck on this Lean version
+                        statement, checked in that reference's own header; null when that reference itself
+                        does not typecheck on this Lean version
     lean_timeouts       int    Lean calls that timed out while scoring this row. A row that typechecks but is
-                        not proven equivalent with lean_timeouts > 0 gets error="beq_timeout"
+                        not proven equivalent with a timeout in its ProofNet-Verified check gets error="beq_timeout"
+    flagged_refs        list[str]  with --references: reference sets whose verdict may be a timeout artifact
+                        (their beq_plus_<ref> is then not a real 0); such rows get error="ref_timeout" if
+                        nothing else went wrong, and are re-scored on resume
     score_time_s        float
 
 Rows are appended as they finish (completion order), so an interrupted run can be resumed with the same command.
@@ -105,10 +109,13 @@ def typecheck(server: AutoLeanServer, header: str, statement: str, timeout: int)
     return False, errors, "ill_typed"
 
 
-def reference_ok(server: AutoLeanServer, problem, ref_set: str, timeout: int) -> bool:
+def reference_ok(server: AutoLeanServer, problem, ref_set: str, timeout: int) -> bool | None:
+    """Whether the reference typechecks in its own header; None if that check timed out (not cached)."""
     key = (problem.name, ref_set)
     if key not in _ref_ok_cache:
-        ok, _, _ = typecheck(server, problem.ref_headers[ref_set], problem.references[ref_set], timeout)
+        ok, _, reason = typecheck(server, problem.ref_headers[ref_set], problem.references[ref_set], timeout)
+        if reason == "typecheck_timeout":
+            return None
         _ref_ok_cache[key] = ok
     return _ref_ok_cache[key]
 
@@ -139,21 +146,40 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
 
     ok, errors, reason = typecheck(server, problem.src_header, pred, timeout)
     out["typecheck"], out["typecheck_errors"], out["error"] = ok, errors, reason
+    pnv_timeouts = 0
     if ok:
+        before = server.timeouts
         out["beq_plus"] = bool(beq_plus(problem.references["pnv"], pred, problem.src_header, server, timeout))
+        pnv_timeouts = server.timeouts - before
 
+    # Extra reference sets (E1). Each is scored in its own header, independently of the ProofNet-Verified
+    # typecheck: a prediction can be ill-typed in one header and fine in another (e.g. `noncomputable section`).
+    # A verdict that may be an artifact of a timeout is listed in `flagged_refs` and must not be read as a 0.
+    flagged_refs = []
     for ref in extra_refs:
-        if not reference_ok(server, problem, ref, timeout):
+        if ref not in problem.references:
             out[f"beq_plus_{ref}"] = None
-        elif ok:
-            # beq_plus returns False if the prediction does not typecheck in this reference's header.
-            out[f"beq_plus_{ref}"] = bool(
-                beq_plus(problem.references[ref], pred, problem.ref_headers[ref], server, timeout)
-            )
+            continue
+        ref_ok = reference_ok(server, problem, ref, timeout)
+        if ref_ok is None:
+            out[f"beq_plus_{ref}"] = None
+            flagged_refs.append(ref)
+        elif not ref_ok:
+            out[f"beq_plus_{ref}"] = None  # the reference itself is ill-typed on this Lean version
+        else:
+            before = server.timeouts
+            verdict = bool(beq_plus(problem.references[ref], pred, problem.ref_headers[ref], server, timeout))
+            out[f"beq_plus_{ref}"] = verdict
+            if not verdict and server.timeouts > before:
+                flagged_refs.append(ref)
+    if extra_refs:
+        out["flagged_refs"] = flagged_refs
     out["lean_timeouts"] = server.timeouts
-    if ok and not out["beq_plus"] and server.timeouts:
+    if ok and not out["beq_plus"] and pnv_timeouts:
         # Not proven, but at least one proof attempt timed out: flag rather than report a clean 0.
         out["error"] = "beq_timeout"
+    elif flagged_refs and out["error"] is None:
+        out["error"] = "ref_timeout"
     out["score_time_s"] = round(time.time() - t0, 2)
     return out
 
@@ -203,7 +229,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--retry-errors",
-        default="typecheck_timeout,harness_exception,beq_timeout,lean_error",
+        default="typecheck_timeout,harness_exception,beq_timeout,ref_timeout,lean_error",
         help="Comma-separated error values whose rows in --out are scored again on resume ('' to disable)",
     )
     parser.add_argument(
