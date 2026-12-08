@@ -1,0 +1,32 @@
+#!/bin/bash
+# E2 scoring job for MetaCentrum (PBS, CPU only). One job = one generated file.
+#
+# One-time setup on a frontend (as yourself, in $HOME):
+#   curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.28.0
+#   cd $REPO && ./setup_lean_project.sh $HOME/lean428     # Mathlib cache, a few minutes
+#   python3 -m venv .env-score && .env-score/bin/pip install -r requirements.txt
+#
+# Submit all 9 (resumable: re-submitting continues where a job stopped):
+#   for f in results/e2/generated/*_s[0-9].jsonl; do
+#     qsub -v REPO=$PWD,IN=$f experiments/e2/run_score.pbs
+#   done
+#
+# ~4 GB RAM per Lean worker; 16 workers -> 64 GB. Samples take 1-70 s each.
+#PBS -N e2_score
+#PBS -l select=1:ncpus=16:mem=72gb:scratch_local=20gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?set REPO}" "${IN:?set IN}"
+WORKERS="${WORKERS:-16}"
+LEAN_PROJECT="${LEAN_PROJECT:-$HOME/lean428}"
+export PATH="$HOME/.elan/bin:$PATH"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+
+cd "$REPO"
+mkdir -p results/e2/scored
+.env-score/bin/python score.py --predictions "$IN" \
+    --out "results/e2/scored/$(basename "$IN")" \
+    --workers "$WORKERS" --lean-project "$LEAN_PROJECT"
