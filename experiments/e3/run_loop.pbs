@@ -19,7 +19,7 @@
 #   python -m experiments.e3.analyze results/e3/scored/*.jsonl --out results/e3/summary
 #
 # Resumable: re-submitting the same job continues from <out>.state.jsonl.
-# Env: N (8), MAX_TURNS (4), WORKERS (8), TIMEOUT (120), EXTRA (e.g. "--limit 5"), TAG, INIT.
+# Env: PY (python with vLLM + lean-interact, default .env-e2/bin/python), N (8), MAX_TURNS (4), WORKERS (8), TIMEOUT (120), EXTRA (e.g. "--limit 5"), TAG, INIT.
 #PBS -N e3_loop
 #PBS -l select=1:ncpus=12:ngpus=1:mem=96gb:scratch_local=80gb:gpu_mem=40gb
 #PBS -l walltime=24:00:00
@@ -33,6 +33,7 @@ WORKERS="${WORKERS:-8}"
 TIMEOUT="${TIMEOUT:-120}"
 EXTRA="${EXTRA:-}"
 TAG="${TAG:-}"
+PY="${PY:-.env-e2/bin/python}"   # vLLM + lean-interact env
 INIT_ARGS=""
 if [ -n "${INIT:-}" ]; then INIT_ARGS="--init-from $INIT --init-model $MODEL"; fi
 
@@ -50,7 +51,7 @@ if cp -a "$LEAN_PROJECT" "$SCRATCHDIR/lean428"; then LEAN_PROJECT="$SCRATCHDIR/l
 
 cd "$REPO"
 mkdir -p results/e3/generated
-.env-e2/bin/python -m experiments.e3.loop \
+"$PY" -m experiments.e3.loop \
     --model "$MODEL" --strategy "$STRATEGY" --seed "$SEED" --n "$N" --max-turns "$MAX_TURNS" \
     --out "results/e3/generated/${MODEL}+${STRATEGY}${TAG}_s${SEED}.jsonl" \
     --workers "$WORKERS" --timeout "$TIMEOUT" --lean-project "$LEAN_PROJECT" $INIT_ARGS $EXTRA
