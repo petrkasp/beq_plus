@@ -38,11 +38,15 @@ def pass_at_k(n: int, c: int, k: int) -> float:
 
 
 def load_rows(paths: list[str]) -> list[dict]:
-    rows = []
+    """All scored rows; score.py may append a retry of a row, so the last row per sample wins."""
+    latest: dict = {}
     for p in paths:
         with open(p) as f:
-            rows.extend(json.loads(line) for line in f if line.strip())
-    return rows
+            for line in f:
+                if line.strip():
+                    r = json.loads(line)
+                    latest[(r["id"], r["model"], r["seed"], r["sample_idx"])] = r
+    return list(latest.values())
 
 
 def per_problem_counts(rows: list[dict]) -> dict:

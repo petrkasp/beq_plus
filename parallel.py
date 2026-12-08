@@ -8,17 +8,32 @@ import os
 import traceback
 from typing import Callable, Iterable
 
-from lean_interact import AutoLeanServer, LeanREPLConfig
+import time
+
+from lean_interact import AutoLeanServer, Command, LeanREPLConfig
 from tqdm import tqdm
 
 _server: AutoLeanServer | None = None
 _fn: Callable | None = None
 
 
-def _init(config: LeanREPLConfig, fn: Callable) -> None:
+def _init(config: LeanREPLConfig, fn: Callable, warmup_cmd: str | None = None, warmup_timeout: int = 900) -> None:
+    """Starts this worker's Lean server and, optionally, warms it up.
+
+    The first `import Mathlib` in a fresh process can take minutes when the oleans sit on network
+    storage (seen on MetaCentrum: 400 s cold vs. seconds warm). Running it once here, with its own
+    long timeout, keeps that cost out of the per-call timeout of the first real task.
+    """
     global _server, _fn
     _server = AutoLeanServer(config=config)
     _fn = fn
+    if warmup_cmd:
+        t0 = time.time()
+        try:
+            _server.run(Command(cmd=warmup_cmd), timeout=warmup_timeout)
+            print(f"[worker {os.getpid()}] warm-up done in {time.time() - t0:.0f} s", flush=True)
+        except Exception as e:  # a failed warm-up only costs time later
+            print(f"[worker {os.getpid()}] warm-up failed after {time.time() - t0:.0f} s: {e}", flush=True)
 
 
 def _call(task: dict) -> dict:
@@ -32,15 +47,29 @@ def _call(task: dict) -> dict:
         return out
 
 
-def read_done_keys(path: str, key: Callable[[dict], object]) -> set:
-    done = set()
+def read_done_keys(path: str, key: Callable[[dict], object], retry: Callable[[dict], bool] | None = None) -> set:
+    """Keys of rows already in `path`. With `retry`, a key whose latest row satisfies it is not done."""
+    latest: dict = {}
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if line:
-                    done.add(key(json.loads(line)))
-    return done
+                    row = json.loads(line)
+                    latest[key(row)] = row
+    return {k for k, row in latest.items() if not (retry and retry(row))}
+
+
+def latest_rows(path: str, key: Callable[[dict], object]) -> list[dict]:
+    """Rows of `path`, keeping only the last row per key (later retries replace earlier attempts)."""
+    latest: dict = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                row = json.loads(line)
+                latest[key(row)] = row
+    return list(latest.values())
 
 
 def run_parallel(
@@ -51,6 +80,8 @@ def run_parallel(
     workers: int,
     desc: str = "",
     total: int | None = None,
+    warmup_cmd: str | None = None,
+    warmup_timeout: int = 900,
 ) -> None:
     """Applies `fn(server, task)` to every task and appends each result to `out_path` as soon as it is ready.
 
@@ -64,13 +95,13 @@ def run_parallel(
     ctx = mp.get_context("spawn")
     with open(out_path, "a", encoding="utf-8") as out:
         if workers <= 1:
-            _init(config, fn)
+            _init(config, fn, warmup_cmd, warmup_timeout)
             it = map(_call, tasks)
             for res in tqdm(it, total=total or len(tasks), desc=desc):
                 out.write(json.dumps(res, ensure_ascii=False) + "\n")
                 out.flush()
             return
-        with ctx.Pool(processes=workers, initializer=_init, initargs=(config, fn), maxtasksperchild=None) as pool:
+        with ctx.Pool(processes=workers, initializer=_init, initargs=(config, fn, warmup_cmd, warmup_timeout), maxtasksperchild=None) as pool:
             for res in tqdm(pool.imap_unordered(_call, tasks), total=total or len(tasks), desc=desc):
                 out.write(json.dumps(res, ensure_ascii=False) + "\n")
                 out.flush()

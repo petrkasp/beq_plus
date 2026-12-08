@@ -15,6 +15,8 @@ Output: the same rows plus
     score_time_s        float
 
 Rows are appended as they finish (completion order), so an interrupted run can be resumed with the same command.
+Rows whose error is in --retry-errors (default: timeouts and harness exceptions) are scored again on resume;
+the newest row per (id, model, seed, sample_idx) wins, so readers should keep the last row per key.
 
 Example:
     python score.py --predictions preds.jsonl --out scored.jsonl --workers 4 --lean-project ~/lean428
@@ -34,7 +36,7 @@ from lean_interact.utils import clean_last_theorem_string
 
 from beq_plus import beq_plus
 from lean_env import add_lean_args, make_repl_config
-from parallel import read_done_keys, run_parallel
+from parallel import latest_rows, read_done_keys, run_parallel
 from pnv_data import REFERENCE_SETS, load_problems
 
 DEFAULT_TIMEOUT = 120  # seconds per Lean call; same value as the earlier ProofNetVerif reproduction
@@ -163,6 +165,17 @@ def main() -> None:
         default="",
         help=f"Comma-separated extra reference sets to score against, from {REFERENCE_SETS[1:]}",
     )
+    parser.add_argument(
+        "--warmup-timeout",
+        type=int,
+        default=900,
+        help="Seconds for each worker's initial `import Mathlib` (slow on network storage); 0 disables the warm-up",
+    )
+    parser.add_argument(
+        "--retry-errors",
+        default="typecheck_timeout,harness_exception",
+        help="Comma-separated error values whose rows in --out are scored again on resume ('' to disable)",
+    )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
     add_lean_args(parser)
@@ -178,17 +191,27 @@ def main() -> None:
             rows = [json.loads(line) for line in f if line.strip()]
         if args.limit:
             rows = rows[: args.limit]
-        done = read_done_keys(args.out, row_key)
+        retry_errors = tuple(e for e in args.retry_errors.split(",") if e)
+        done = read_done_keys(
+            args.out, row_key, retry=lambda r: bool(r.get("error")) and str(r["error"]).startswith(retry_errors)
+        )
         todo = [r for r in rows if row_key(r) not in done]
         print(f"{len(rows)} rows, {len(rows) - len(todo)} already scored, {len(todo)} to score")
         if todo:
             config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
             tasks = [{"row": r, "extra_refs": extra_refs, "timeout": args.timeout} for r in todo]
-            run_parallel(config, score_row, tasks, args.out, args.workers, desc="scoring")
+            run_parallel(
+                config,
+                score_row,
+                tasks,
+                args.out,
+                args.workers,
+                desc="scoring",
+                warmup_cmd="import Mathlib" if args.warmup_timeout > 0 else None,
+                warmup_timeout=args.warmup_timeout,
+            )
 
-    with open(args.out, encoding="utf-8") as f:
-        scored = [json.loads(line) for line in f if line.strip()]
-    print(summarize(scored, extra_refs))
+    print(summarize(latest_rows(args.out, row_key), extra_refs))
 
 
 if __name__ == "__main__":
