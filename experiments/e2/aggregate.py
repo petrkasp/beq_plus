@@ -216,13 +216,19 @@ def main() -> None:
                     help="samples with infrastructure errors: leave out (default) or count as failures")
     args = ap.parse_args()
 
+    # Smoke-test files reuse the real model and seed names, so they would overwrite real rows.
+    scored = [p for p in args.scored if "_smoke" not in Path(p).name]
+    if len(scored) < len(args.scored):
+        print(f"ignoring {len(args.scored) - len(scored)} smoke-test file(s)")
     meta = {}
     if args.meta_dir:
         for p in Path(args.meta_dir).glob("*.meta.json"):
+            if "_smoke" in p.name:
+                continue
             d = json.loads(p.read_text())
             meta[(d["model"], d["seed"])] = d
 
-    summary = summarize(load_rows(args.scored), args.ks, args.n_problems, meta, args.flagged)
+    summary = summarize(load_rows(scored), args.ks, args.n_problems, meta, args.flagged)
     Path(args.out + ".json").write_text(json.dumps(summary, indent=2))
     md = to_markdown(summary, args.ks)
     Path(args.out + ".md").write_text(md)

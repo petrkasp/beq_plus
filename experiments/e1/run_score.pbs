@@ -24,7 +24,10 @@ set -euo pipefail
 WORKERS="${WORKERS:-16}"
 SUBMIT_HOME="${PBS_O_HOME:-$HOME}"   # compute nodes set $HOME to their own site's storage
 LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
-export PATH="${ELAN_HOME:-$SUBMIT_HOME/.elan}/bin:$PATH"
+# elan must use the brno home too: without ELAN_HOME it uses $HOME/.elan of the compute
+# site, and parallel workers there race to download a toolchain.
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
 export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 
@@ -42,7 +45,9 @@ else
 fi
 [ -n "${LIMIT:-}" ] && EXTRA="$EXTRA --limit $LIMIT"
 
-if [ "${COPY_TO_SCRATCH:-1}" = 1 ]; then
+# Off by default: copying the 7 GB project (many small files) over NFS took 54 min,
+# longer than a cold import (~7 min), which the warm-up absorbs.
+if [ "${COPY_TO_SCRATCH:-0}" = 1 ]; then
   t0=$(date +%s)
   if cp -a "$LEAN_PROJECT" "$SCRATCHDIR/lean428"; then
     LEAN_PROJECT="$SCRATCHDIR/lean428"

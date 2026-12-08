@@ -40,7 +40,10 @@ if [ -n "${INIT:-}" ]; then INIT_ARGS="--init-from $INIT --init-model $MODEL"; f
 # Compute nodes set $HOME to their own site's storage: use the submitter's home (brno2).
 SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
 LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
-export PATH="${ELAN_HOME:-$SUBMIT_HOME/.elan}/bin:$PATH"
+# elan must use the brno home too: without ELAN_HOME it uses $HOME/.elan of the compute
+# site, and parallel workers there race to download a toolchain.
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
 export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
 export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
