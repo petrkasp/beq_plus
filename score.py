@@ -206,6 +206,12 @@ def main() -> None:
         default="typecheck_timeout,harness_exception,beq_timeout,lean_error",
         help="Comma-separated error values whose rows in --out are scored again on resume ('' to disable)",
     )
+    parser.add_argument(
+        "--max-attempts",
+        type=int,
+        default=2,
+        help="Total scoring attempts per sample before a flagged row is left as it is (default %(default)s)",
+    )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
     add_lean_args(parser)
@@ -223,7 +229,10 @@ def main() -> None:
             rows = rows[: args.limit]
         retry_errors = tuple(e for e in args.retry_errors.split(",") if e)
         done = read_done_keys(
-            args.out, row_key, retry=lambda r: bool(r.get("error")) and str(r["error"]).startswith(retry_errors)
+            args.out,
+            row_key,
+            retry=lambda r: bool(r.get("error")) and str(r["error"]).startswith(retry_errors),
+            max_attempts=args.max_attempts,
         )
         todo = [r for r in rows if row_key(r) not in done]
         print(f"{len(rows)} rows, {len(rows) - len(todo)} already scored, {len(todo)} to score")

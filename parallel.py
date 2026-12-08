@@ -6,6 +6,7 @@ import json
 import multiprocessing as mp
 import os
 import traceback
+from collections import defaultdict
 from typing import Callable, Iterable
 
 import time
@@ -47,9 +48,20 @@ def _call(task: dict) -> dict:
         return out
 
 
-def read_done_keys(path: str, key: Callable[[dict], object], retry: Callable[[dict], bool] | None = None) -> set:
-    """Keys of rows already in `path`. With `retry`, a key whose latest row satisfies it is not done."""
+def read_done_keys(
+    path: str,
+    key: Callable[[dict], object],
+    retry: Callable[[dict], bool] | None = None,
+    max_attempts: int = 2,
+) -> set:
+    """Keys of rows already in `path`.
+
+    With `retry`, a key whose latest row satisfies it is scored again, but only until it has
+    `max_attempts` rows in the file: samples that keep crashing or timing out stay flagged instead
+    of being retried forever.
+    """
     latest: dict = {}
+    attempts: dict = defaultdict(int)
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             for line in f:
@@ -57,7 +69,8 @@ def read_done_keys(path: str, key: Callable[[dict], object], retry: Callable[[di
                 if line:
                     row = json.loads(line)
                     latest[key(row)] = row
-    return {k for k, row in latest.items() if not (retry and retry(row))}
+                    attempts[key(row)] += 1
+    return {k for k, row in latest.items() if not (retry and retry(row) and attempts[k] < max_attempts)}
 
 
 def latest_rows(path: str, key: Callable[[dict], object]) -> list[dict]:
