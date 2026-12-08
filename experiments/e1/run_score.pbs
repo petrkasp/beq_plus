@@ -49,7 +49,11 @@ fi
 # predictions with let/have, and the 3 problems whose references contain a typed let/have (~130 rows).
 STALE_RE='\b(let|have|haveI|letI)\b|^(Munkres_exercise_13_3b|Dummit_Foote_exercise_1_6_4|Rudin_exercise_1_8)$'
 RESCORE_ARGS=()
-[ "${RESCORE_STALE:-0}" = 1 ] && RESCORE_ARGS=(--rescore-stale "(?m)$STALE_RE")
+# RESCORE_STALE=all: re-score every row from an older scorer revision (for fixes that touch BEq+ itself).
+case "${RESCORE_STALE:-0}" in
+  1) RESCORE_ARGS=(--rescore-stale "(?m)$STALE_RE") ;;
+  all) RESCORE_ARGS=(--rescore-stale "(?s).") ;;
+esac
 
 # Off by default: copying the 7 GB project (many small files) over NFS took 54 min,
 # longer than a cold import (~7 min), which the warm-up absorbs.
