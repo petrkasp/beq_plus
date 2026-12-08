@@ -7,13 +7,13 @@
 #   git -C ~/v4.8.0/rethinking_autoformalization fetch origin ace-and-results   # or use the existing results/ folder
 #   .env-score/bin/python -m experiments.e1.collect --results ~/v4.8.0/rethinking_autoformalization/results --out results/e1
 #
-# Smoke test (first 40 distinct predictions, one job, ~15 min):
+# Smoke test (first 40 distinct predictions, one job, ~10 min after the scratch copy):
 #   qsub -v REPO=$PWD,LIMIT=40,TAG=_smoke experiments/e1/run_score.pbs
 # Full run (~10.7k distinct predictions; resumable, re-submit to continue or to re-score flagged rows):
 #   qsub -J 0-7 -v REPO=$PWD,NSHARDS=8 experiments/e1/run_score.pbs
 # Then: .env-score/bin/python -m experiments.e1.analyze   -> results/e1/summary.md, flips.jsonl
 #
-# Env: NSHARDS, LIMIT, TAG, TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH.
+# Env: PY (python with requirements.txt, default .env-score/bin/python), NSHARDS, LIMIT, TAG, TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH.
 #PBS -N e1_score
 #PBS -l select=1:ncpus=16:mem=72gb:scratch_local=40gb
 #PBS -l walltime=24:00:00
@@ -55,7 +55,7 @@ fi
 
 cd "$REPO"
 mkdir -p results/e1/scored
-.env-score/bin/python score.py --predictions "$IN" --out "$OUT" $EXTRA \
+"${PY:-.env-score/bin/python}" score.py --predictions "$IN" --out "$OUT" $EXTRA \
     --references proofnet,proofnet_sharp \
     --workers "$WORKERS" --timeout "$TIMEOUT" --warmup-timeout 3600 \
     --lean-project "$LEAN_PROJECT"

@@ -54,12 +54,18 @@ qsub -J 0-7 -v REPO=$PWD,NSHARDS=8 experiments/e1/run_score.pbs                 
 python -m experiments.e1.analyze                                              # tables
 ```
 
-Cost estimate: each distinct prediction needs one typecheck and up to three BEq+ checks (about 3 s each when
-Lean is warm), so roughly 10-30 CPU-hours in total; 8 shards x 16 workers should finish in a few hours.
+Cost (local smoke test, 4 cores): 68 distinct predictions in 6 min with 3 workers, i.e. about 16 worker-seconds
+per prediction (max 137 s), no timeouts. The full 10,694 are about 50 worker-hours: 8 shards x 16 workers is
+well under an hour after the scratch copy.
 
 ## Caveats to state in the thesis
 
 - Predictions were generated for Lean 4.7/4.8 Mathlib; some fail on 4.28 only because of renames. This
   lowers all three columns equally and is reported as drift, not as a reference effect.
 - ProofNet# references are 4.7-4.16 statements; the ones that do not typecheck on 4.28 are excluded.
+- Toolchain drift is not only renames. Smoke test: all 25 stored "correct" RAutoformalizer samples on
+  Rudin 1.1a (e.g. `r ≠ 0 → Irrational x → Irrational (r + x)`) are now wrong against the *same* ProofNet
+  statement. The reference is a Mathlib lemma, so on 4.8 `exact?` proved it outright, without using the
+  prediction; the "provable without `have`" guard that should catch this never fires (see the harness notes).
+  So some stored BEq+ successes are BEq+ false positives, and table 4 measures this, not just Lean drift.
 - BEq+ itself has false negatives (recall about 48% on ProofNetVerif), so "penalized" counts are a lower bound.
