@@ -2,8 +2,8 @@
 # E3 loop job for MetaCentrum (PBS): one job = one (model, strategy, seed). Needs a GPU
 # (vLLM) and CPUs + RAM for the Lean workers that typecheck every turn.
 #
-# One-time setup (frontend, in the repo): the E2 env plus LeanInteract
-#   .env-e2/bin/pip install lean-interact==0.11.6 tqdm
+# One-time setup (frontend): the E2 env plus LeanInteract
+#   ~/beq_plus_e2/.env-e2/bin/pip install lean-interact==0.11.6 tqdm
 # and the Lean 4.28 project at $HOME/lean428 from setup_lean_project.sh (as for E2 scoring).
 #
 # Submit, turn 0 taken from the E2 generations (recommended: budget 1 == E2 exactly):
@@ -19,7 +19,7 @@
 #   python -m experiments.e3.analyze results/e3/scored/*.jsonl --out results/e3/summary
 #
 # Resumable: re-submitting the same job continues from <out>.state.jsonl.
-# Env: PY (python with vLLM + lean-interact, default .env-e2/bin/python), N (8), MAX_TURNS (4), WORKERS (8), TIMEOUT (120), EXTRA (e.g. "--limit 5"), TAG, INIT.
+# Env: PY (python with vLLM + lean-interact, default $PBS_O_HOME/beq_plus_e2/.env-e2/bin/python), N (8), MAX_TURNS (4), WORKERS (8), TIMEOUT (120), EXTRA (e.g. "--limit 5"), TAG, INIT.
 #PBS -N e3_loop
 #PBS -l select=1:ncpus=12:ngpus=1:mem=96gb:scratch_local=80gb:gpu_mem=40gb
 #PBS -l walltime=24:00:00
@@ -33,7 +33,7 @@ WORKERS="${WORKERS:-8}"
 TIMEOUT="${TIMEOUT:-120}"
 EXTRA="${EXTRA:-}"
 TAG="${TAG:-}"
-PY="${PY:-.env-e2/bin/python}"   # vLLM + lean-interact env
+PY="${PY:-${PBS_O_HOME:-$HOME}/beq_plus_e2/.env-e2/bin/python}"   # vLLM + lean-interact env (the E2 venv)
 INIT_ARGS=""
 if [ -n "${INIT:-}" ]; then INIT_ARGS="--init-from $INIT --init-model $MODEL"; fi
 
