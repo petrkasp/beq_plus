@@ -40,6 +40,7 @@ from lean_interact import AutoLeanServer, Command
 from lean_interact.interface import CommandResponse, LeanError, Pos
 from lean_interact.utils import clean_last_theorem_string
 
+import lean_fixes  # noqa: F401  (patches LeanInteract's proof splitting for typed `let`s)
 from beq_plus import beq_plus
 from lean_env import add_lean_args, make_repl_config
 from parallel import latest_rows, read_done_keys, run_parallel
@@ -47,6 +48,9 @@ from pnv_data import REFERENCE_SETS, load_problems
 
 DEFAULT_TIMEOUT = 120  # seconds per Lean call; same value as the earlier ProofNetVerif reproduction
 MAX_ERROR_CHARS = 1000
+# Bumped when a scorer fix changes results. Rows carry it as `scorer_rev`; see --rescore-stale.
+#   1: first E1/E2 runs.  2: typed `let` in statements no longer cut (lean_fixes.py).
+SCORER_REV = 2
 
 _problems = None
 _ref_ok_cache: dict[tuple[str, str], bool] = {}
@@ -139,7 +143,7 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
     server = TimeoutCountingServer(server, task.get("warmup_timeout", 3600))
     t0 = time.time()
     out = dict(row)
-    out.update(typecheck=False, beq_plus=False, error=None, typecheck_errors=[])
+    out.update(typecheck=False, beq_plus=False, error=None, typecheck_errors=[], scorer_rev=SCORER_REV)
     for ref in extra_refs:
         out[f"beq_plus_{ref}"] = False
 
@@ -255,6 +259,13 @@ def main() -> None:
         help="I/N: score only input rows with index %% N == I (for splitting one file over several jobs; "
         "give each shard its own --out)",
     )
+    parser.add_argument(
+        "--rescore-stale",
+        default=None,
+        metavar="REGEX",
+        help="Also re-score rows scored by an older scorer revision (scorer_rev < %d) whose id or prediction "
+        "matches REGEX, e.g. '\\b(let|have)\\b' after the typed-let fix. Not limited by --max-attempts." % SCORER_REV,
+    )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
     add_lean_args(parser)
@@ -282,6 +293,15 @@ def main() -> None:
             retry=lambda r: bool(r.get("error")) and str(r["error"]).startswith(retry_errors),
             max_attempts=args.max_attempts,
         )
+        if args.rescore_stale and done:
+            pat = re.compile(args.rescore_stale)
+            stale = {
+                row_key(r)
+                for r in latest_rows(args.out, row_key)
+                if (r.get("scorer_rev") or 1) < SCORER_REV and pat.search(f"{r.get('id')}\n{r.get('prediction') or ''}")
+            }
+            print(f"{len(stale & done)} rows from an older scorer revision match --rescore-stale; re-scoring them")
+            done -= stale
         todo = [r for r in rows if row_key(r) not in done]
         print(f"{len(rows)} rows, {len(rows) - len(todo)} already scored, {len(todo)} to score")
         if todo:

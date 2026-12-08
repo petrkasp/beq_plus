@@ -181,3 +181,14 @@ def test_load_rows_keeps_last_attempt(tmp_path):
     base = {"id": "p", "model": "m", "seed": 0, "sample_idx": 0}
     f.write_text(json.dumps({**base, "error": "typecheck_timeout"}) + "\n" + json.dumps({**base, "error": None, "beq_plus": True}) + "\n")
     assert load_rows([str(f)]) == [{**base, "error": None, "beq_plus": True}]
+
+
+def test_lean_fixes_typed_let():
+    pytest.importorskip("lean_interact")
+    import lean_fixes  # noqa: F401
+    from lean_interact.utils import clean_last_theorem_string
+
+    s = "theorem a : let N : ℕ := 3\n  N = 3 := by\n  sorry"
+    assert clean_last_theorem_string(s, "t", add_sorry=True) == "theorem t : let N : ℕ := 3\n  N = 3 := by sorry"
+    s = "theorem a (f : ℕ → ℕ := id) (letter : ℕ) : f letter = letter := by simp"
+    assert clean_last_theorem_string(s, "t", add_sorry=True) == "theorem t (f : ℕ → ℕ := id) (letter : ℕ) : f letter = letter := by sorry"
