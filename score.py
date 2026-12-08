@@ -50,9 +50,16 @@ DEFAULT_TIMEOUT = 120  # seconds per Lean call; same value as the earlier ProofN
 MAX_ERROR_CHARS = 1000
 # Bumped when a scorer fix changes results. Rows carry it as `scorer_rev`; see --rescore-stale.
 #   1: first E1/E2 runs.  2: typed `let` in statements no longer cut (lean_fixes.py).
-SCORER_REV = 2
+#   3: BEq+ uses `simp_all! +arith +decide` where Lean rejects `simp_all_arith!` (beq_plus.configure_tactics).
+SCORER_REV = 3
 # Named --rescore-stale patterns, so job scripts need no backslashes (PBS `qsub -v` mangles them).
-RESCORE_PRESETS = {"lets": r"\b(let|have|haveI|letI)\b|Munkres_exercise_13_3b"}
+# A preset is a regex (matched against "id\nprediction") or a predicate on the stored row.
+RESCORE_PRESETS = {
+    "lets": r"\b(let|have|haveI|letI)\b|Munkres_exercise_13_3b",
+    # rev 3 changes the BEq+ tactics (incl. the "provable without have" guard): any typechecked row can flip.
+    "typechecked": lambda r: bool(r.get("typecheck")),
+    "all": lambda r: True,
+}
 
 _problems = None
 _ref_ok_cache: dict[tuple[str, str], bool] = {}
@@ -266,7 +273,8 @@ def main() -> None:
         default=None,
         metavar="REGEX",
         help="Also re-score rows scored by an older scorer revision (scorer_rev < %d) whose id or prediction "
-        "matches REGEX, or a preset name: 'lets' (rows affected by the rev-2 typed-let fix). "
+        "matches REGEX, or a preset name: 'lets' (rows affected by the rev-2 typed-let fix), 'typechecked' (every row that "
+        "typechecked; for rev 3, the simp_all_arith! fix in BEq+), 'all'. "
         "Not limited by --max-attempts." % SCORER_REV,
     )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
@@ -297,11 +305,16 @@ def main() -> None:
             max_attempts=args.max_attempts,
         )
         if args.rescore_stale and done:
-            pat = re.compile(RESCORE_PRESETS.get(args.rescore_stale, args.rescore_stale))
+            preset = RESCORE_PRESETS.get(args.rescore_stale, args.rescore_stale)
+            if callable(preset):
+                matches = preset
+            else:
+                pat = re.compile(preset)
+                matches = lambda r: bool(pat.search(f"{r.get('id')}\n{r.get('prediction') or ''}"))  # noqa: E731
             stale = {
                 row_key(r)
                 for r in latest_rows(args.out, row_key)
-                if (r.get("scorer_rev") or 1) < SCORER_REV and pat.search(f"{r.get('id')}\n{r.get('prediction') or ''}")
+                if (r.get("scorer_rev") or 1) < SCORER_REV and matches(r)
             }
             print(f"{len(stale & done)} rows from an older scorer revision match --rescore-stale; re-scoring them")
             done -= stale
