@@ -58,6 +58,7 @@ RESCORE_PRESETS = {
     "lets": r"\b(let|have|haveI|letI)\b|Munkres_exercise_13_3b",
     # rev 3 changes the BEq+ tactics (incl. the "provable without have" guard): any typechecked row can flip.
     "typechecked": lambda r: bool(r.get("typecheck")),
+    "all": lambda r: True,
 }
 
 _problems = None
@@ -273,7 +274,7 @@ def main() -> None:
         metavar="REGEX",
         help="Also re-score rows scored by an older scorer revision (scorer_rev < %d) whose id or prediction "
         "matches REGEX, or a preset name: 'lets' (rows affected by the rev-2 typed-let fix), 'typechecked' (every row that "
-        "typechecked; for rev 3, the simp_all_arith! fix in BEq+). "
+        "typechecked; for rev 3, the simp_all_arith! fix in BEq+), 'all'. "
         "Not limited by --max-attempts." % SCORER_REV,
     )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
