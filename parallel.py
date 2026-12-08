@@ -42,7 +42,8 @@ def _call(task: dict) -> dict:
     try:
         return _fn(_server, task)
     except Exception as e:  # never lose a row because of one crash
-        out = dict(task)
+        # Keep the input row's fields (not the task wrapper), so the row keeps its key and can be retried.
+        out = dict(task["row"]) if isinstance(task.get("row"), dict) else dict(task)
         out["error"] = f"harness_exception: {type(e).__name__}: {e}"
         out["traceback"] = traceback.format_exc(limit=5)
         return out

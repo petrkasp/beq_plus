@@ -1,0 +1,61 @@
+#!/bin/bash
+# E1 scoring job for MetaCentrum (PBS, CPU only): score.py on results/e1/unique.jsonl against all three
+# reference sets, split into NSHARDS shards (one array subjob each).
+#
+# Setup: the same as E2 (see experiments/e2/run_score.pbs): elan with v4.28.0 default, $HOME/lean428,
+# .env-score venv in $REPO. Build the input once (on a frontend, no Lean needed):
+#   git -C ~/v4.8.0/rethinking_autoformalization fetch origin ace-and-results   # or use the existing results/ folder
+#   .env-score/bin/python -m experiments.e1.collect --results ~/v4.8.0/rethinking_autoformalization/results --out results/e1
+#
+# Smoke test (first 40 distinct predictions, one job, ~15 min):
+#   qsub -v REPO=$PWD,LIMIT=40,TAG=_smoke experiments/e1/run_score.pbs
+# Full run (~10.7k distinct predictions; resumable, re-submit to continue or to re-score flagged rows):
+#   qsub -J 0-7 -v REPO=$PWD,NSHARDS=8 experiments/e1/run_score.pbs
+# Then: .env-score/bin/python -m experiments.e1.analyze   -> results/e1/summary.md, flips.jsonl
+#
+# Env: NSHARDS, LIMIT, TAG, TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH.
+#PBS -N e1_score
+#PBS -l select=1:ncpus=16:mem=72gb:scratch_local=40gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?set REPO}"
+WORKERS="${WORKERS:-16}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"   # compute nodes set $HOME to their own site's storage
+LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
+export PATH="${ELAN_HOME:-$SUBMIT_HOME/.elan}/bin:$PATH"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+
+TIMEOUT="${TIMEOUT:-120}"
+NSHARDS="${NSHARDS:-1}"
+SHARD="${PBS_ARRAY_INDEX:-0}"
+TAG="${TAG:-}"
+IN="results/e1/unique.jsonl"
+if [ "$NSHARDS" -gt 1 ]; then
+  OUT="results/e1/scored/unique${TAG}.shard${SHARD}of${NSHARDS}.jsonl"
+  EXTRA="--shard ${SHARD}/${NSHARDS}"
+else
+  OUT="results/e1/scored/unique${TAG}.jsonl"
+  EXTRA=""
+fi
+[ -n "${LIMIT:-}" ] && EXTRA="$EXTRA --limit $LIMIT"
+
+if [ "${COPY_TO_SCRATCH:-1}" = 1 ]; then
+  t0=$(date +%s)
+  if cp -a "$LEAN_PROJECT" "$SCRATCHDIR/lean428"; then
+    LEAN_PROJECT="$SCRATCHDIR/lean428"
+    echo "copied Lean project to scratch in $(( $(date +%s) - t0 )) s"
+  else
+    echo "copy to scratch failed; using $LEAN_PROJECT over NFS"
+    rm -rf "$SCRATCHDIR/lean428"
+  fi
+fi
+
+cd "$REPO"
+mkdir -p results/e1/scored
+.env-score/bin/python score.py --predictions "$IN" --out "$OUT" $EXTRA \
+    --references proofnet,proofnet_sharp \
+    --workers "$WORKERS" --timeout "$TIMEOUT" --warmup-timeout 3600 \
+    --lean-project "$LEAN_PROJECT"
