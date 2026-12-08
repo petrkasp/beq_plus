@@ -36,7 +36,7 @@ qsub -v MODEL=kimina-7b,SEED=0,REPO=$PWD,DATASET=...,EXTRA="--limit 5",TAG=_smok
 # 2. the 9 real jobs: see the header of run_generate.pbs
 
 # 3. score + aggregate -> results/e2/summary.md (Lean project from ./setup_lean_project.sh)
-LEAN_PROJECT=~/lean428 WORKERS=8 experiments/e2/run_all.sh
+LEAN_PROJECT=~/lean428 WORKERS=3 experiments/e2/run_all.sh   # after `elan default leanprover/lean4:v4.28.0`
 ```
 
 Rough cost: 367 x 8 x 3 = 8,808 samples per model. Kimina answers in a few
