@@ -14,7 +14,7 @@
 # ~4 GB RAM per Lean worker; 16 workers -> 64 GB. Samples take 1-70 s each.
 #PBS -N e2_score
 #PBS -l select=1:ncpus=16:mem=72gb:scratch_local=20gb
-#PBS -l walltime=24:00:00
+#PBS -l walltime=48:00:00
 #PBS -j oe
 
 set -euo pipefail
