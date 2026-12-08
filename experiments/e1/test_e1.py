@@ -1,6 +1,6 @@
 """Unit tests for E1 (no Lean needed): python -m pytest experiments/e1/test_e1.py"""
 
-from experiments.e1.analyze import flip_counts, join, per_problem, ref_ok_by_problem, verdicts
+from experiments.e1.analyze import flip_counts, join, latest_by_key, per_problem, ref_ok_by_problem, verdicts
 from experiments.e1.collect import pnv_name, pred_key, unique_rows
 from pnv_data import load_problems
 
@@ -68,3 +68,14 @@ def test_join_flip_and_pass_at_k():
     _, flips = flip_counts(rows, "proofnet", problems)
     assert sorted(f["kind"] for f in flips) == ["penalized", "rewarded"]
     assert ref_ok_by_problem(rows)[pid]["proofnet"] is True
+
+
+def test_newest_scorer_revision_wins():
+    rows = [
+        {"sample_idx": "k", "scorer_rev": 3, "beq_plus": True},
+        {"sample_idx": "k", "scorer_rev": 2, "beq_plus": False},  # appended late by an older job
+        {"sample_idx": "j", "beq_plus": False},
+        {"sample_idx": "j", "beq_plus": True},
+    ]
+    got = latest_by_key(rows)
+    assert got["k"]["beq_plus"] is True and got["j"]["beq_plus"] is True

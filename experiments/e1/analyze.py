@@ -57,10 +57,15 @@ def read_jsonl(paths: list[str]) -> list[dict]:
 
 
 def latest_by_key(scored: list[dict]) -> dict[str, dict]:
-    """pred_key -> last scored row (score.py appends retries; the newest wins)."""
+    """pred_key -> last scored row of the newest scorer revision (score.py appends retries; the newest wins).
+
+    Ordering by scorer_rev first keeps an old-revision row that a still-running older job appended after a
+    re-score from overriding the fixed verdict."""
     out = {}
     for r in scored:
-        out[r["sample_idx"]] = r
+        k = r["sample_idx"]
+        if k not in out or (r.get("scorer_rev") or 1) >= (out[k].get("scorer_rev") or 1):
+            out[k] = r
     return out
 
 
