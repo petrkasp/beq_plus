@@ -115,6 +115,18 @@ def run_parallel(
                 out.write(json.dumps(res, ensure_ascii=False) + "\n")
                 out.flush()
             return
+        if warmup_cmd:
+            # Load Mathlib once in a single process first: on network storage 16 workers doing a cold
+            # `import Mathlib` at the same time took ~1100 s each (MetaCentrum E1 smoke); afterwards the
+            # oleans are in the node's page cache and every worker's own warm-up is quick.
+            t0 = time.time()
+            try:
+                server = AutoLeanServer(config=config)
+                server.run(Command(cmd=warmup_cmd), timeout=warmup_timeout)
+                print(f"[main] page-cache warm-up done in {time.time() - t0:.0f} s", flush=True)
+                server.kill()
+            except Exception as e:  # only costs time later
+                print(f"[main] page-cache warm-up failed after {time.time() - t0:.0f} s: {e}", flush=True)
         with ctx.Pool(processes=workers, initializer=_init, initargs=(config, fn, warmup_cmd, warmup_timeout), maxtasksperchild=None) as pool:
             for res in tqdm(pool.imap_unordered(_call, tasks), total=total or len(tasks), desc=desc):
                 out.write(json.dumps(res, ensure_ascii=False) + "\n")
