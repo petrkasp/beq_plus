@@ -74,6 +74,22 @@ def show_context(mode: str, cfg, with_context: bool) -> bool:
     return not saw_it
 
 
+def single_turn_repair(first: list[dict], turn: dict, check: dict, feedback: str) -> list[dict]:
+    """The first prompt with the previous attempt and its Lean feedback appended to its user message.
+
+    For single-turn formalizers (e.g. Kimina-Autoformalizer), which in a chat history copy their
+    previous answer verbatim (E3 smoke, 40 problems: 0/26 repaired, turn outputs byte-identical).
+    Only the latest attempt is shown, so the prompt does not grow with the turns."""
+    attempt = check.get("statement") or turn.get("prediction") or answer_for_history(turn.get("raw_output") or "")
+    conv = [dict(m) for m in first]
+    conv[-1]["content"] = (
+        conv[-1]["content"].rstrip()
+        + "\n\nA previous attempt at this formalization failed to typecheck:\n```lean4\n"
+        + attempt.strip() + "\n```\n\n" + feedback
+    )
+    return conv
+
+
 class LeanPool:
     """Persistent pool of Lean REPLs (one per worker), reused across rounds."""
 
@@ -238,10 +254,14 @@ def run(args, pool_factory=None, formalizer=None) -> None:
                     ctx = _context_block(by_name[s["id"]]) if ctx_in_feedback else None
                     msg = feedback_message(c, ctx)
                     turn["feedback"] = msg
-                    s["conv"] = s["conv"] + [
-                        {"role": "assistant", "content": answer_for_history(turn["raw_output"])},
-                        {"role": "user", "content": msg},
-                    ]
+                    if args.repair_format == "chat":
+                        s["conv"] = s["conv"] + [
+                            {"role": "assistant", "content": answer_for_history(turn["raw_output"])},
+                            {"role": "user", "content": msg},
+                        ]
+                    else:  # single: a fresh one-turn prompt holding the failed attempt and the errors
+                        s["conv"] = single_turn_repair(
+                            initial_messages(cfg, by_name[s["id"]], args.with_context), turn, c, msg)
             save_state(state_path, state)
             n_ok = sum(s["stop_turn"] is not None for s in state)
             n_err = sum(bool(s["loop_error"]) for s in state)
@@ -250,7 +270,7 @@ def run(args, pool_factory=None, formalizer=None) -> None:
     finally:
         pool.close()
 
-    model_tag = f"{run_name}+{args.strategy}"
+    model_tag = f"{run_name}+{args.strategy}" + ("-single" if args.strategy == "repair" and args.repair_format == "single" else "")
     with out.open("w") as f:
         for s in state:
             last = s["turns"][-1] if s["turns"] else {}
@@ -266,6 +286,7 @@ def run(args, pool_factory=None, formalizer=None) -> None:
     meta = {
         "model": model_tag, "hf_id": cfg.hf_id, "seed": args.seed, "n": args.n, "n_problems": len(problems),
         "max_turns": args.max_turns, "strategy": args.strategy, "backend": args.backend,
+        "repair_format": args.repair_format,
         "init_from": args.init_from, "feedback_context": ctx_in_feedback,
         "gen_seconds": gen_seconds, "lean_check_seconds": check_seconds,
         "wall_seconds": gen_seconds + check_seconds,
@@ -286,6 +307,8 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None, help="first N problems only")
     ap.add_argument("--ids", default=None, help="comma-separated problem names only")
     ap.add_argument("--with-context", action="store_true", help="E2 ablation: header+helper in the first prompt")
+    ap.add_argument("--repair-format", choices=("chat", "single"), default="chat",
+                    help="repair: continue the chat (chat) or send one fresh prompt with the last attempt + errors (single)")
     ap.add_argument("--feedback-context", choices=("auto", "always", "never"), default="auto",
                     help="show the Lean header in repair feedback (auto: if the first prompt did not)")
     ap.add_argument("--init-from", default=None, help="E2 generated JSONL to take turn 0 from (same --seed)")

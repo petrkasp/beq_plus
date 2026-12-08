@@ -99,9 +99,9 @@ def summarize(rows: list[dict], budgets: list[int]) -> dict:
     pps = {b: per_problem(rows, b, "beq_plus") for b in budgets}
     for b in budgets:
         for m in models:
-            if not m.endswith("+repair"):
+            if "+repair" not in m:
                 continue
-            base = m[: -len("+repair")] + "+resample"
+            base = m[: m.rindex("+repair")] + "+resample"
             if base not in models:
                 continue
             common = sorted(set(seeds[m]) & set(seeds[base]))
