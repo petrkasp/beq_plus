@@ -1,15 +1,18 @@
 #!/bin/bash
-# E2 scoring job for MetaCentrum (PBS, CPU only). One job = one generated file.
+# E2 scoring job for MetaCentrum (PBS, CPU only). One array job = one generated file,
+# split into NSHARDS shards (one subjob each, rows i, i+N, i+2N, ...).
 #
 # One-time setup on a frontend (as yourself, in $HOME):
 #   curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.28.0
 #   cd $REPO && ./setup_lean_project.sh $HOME/lean428     # Mathlib cache, a few minutes
 #   python3 -m venv .env-score && .env-score/bin/pip install -r requirements.txt
 #
-# Submit all 9 (resumable: re-submitting continues where a job stopped):
+# Submit all 9 files, 8 shards each (resumable: re-submitting continues where a shard stopped):
 #   for f in results/e2/generated/*_s[0-9].jsonl; do
-#     qsub -v REPO=$PWD,IN=$f experiments/e2/run_score.pbs
+#     qsub -J 0-7 -v REPO=$PWD,IN=$f,NSHARDS=8 experiments/e2/run_score.pbs
 #   done
+# Output: results/e2/scored/<name>.shard<I>of<N>.jsonl; aggregate.py reads all shards together.
+# Without -J it runs as a single job over the whole file.
 #
 # ~4 GB RAM per Lean worker; 16 workers -> 64 GB. Samples take 1-70 s each.
 # The Lean project is copied to local scratch first: loading Mathlib's oleans over NFS
@@ -17,7 +20,7 @@
 # Env: TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH (1/0).
 #PBS -N e2_score
 #PBS -l select=1:ncpus=16:mem=72gb:scratch_local=40gb
-#PBS -l walltime=48:00:00
+#PBS -l walltime=12:00:00
 #PBS -j oe
 
 set -euo pipefail
@@ -32,6 +35,16 @@ export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 
 TIMEOUT="${TIMEOUT:-120}"
+NSHARDS="${NSHARDS:-1}"
+SHARD="${PBS_ARRAY_INDEX:-0}"
+NAME="$(basename "$IN" .jsonl)"
+if [ "$NSHARDS" -gt 1 ]; then
+  OUT="results/e2/scored/${NAME}.shard${SHARD}of${NSHARDS}.jsonl"
+  SHARD_ARGS="--shard ${SHARD}/${NSHARDS}"
+else
+  OUT="results/e2/scored/${NAME}.jsonl"
+  SHARD_ARGS=""
+fi
 if [ "${COPY_TO_SCRATCH:-1}" = 1 ]; then
   t0=$(date +%s)
   if cp -a "$LEAN_PROJECT" "$SCRATCHDIR/lean428"; then
@@ -46,6 +59,6 @@ fi
 cd "$REPO"
 mkdir -p results/e2/scored
 .env-score/bin/python score.py --predictions "$IN" \
-    --out "results/e2/scored/$(basename "$IN")" \
+    --out "$OUT" $SHARD_ARGS \
     --workers "$WORKERS" --timeout "$TIMEOUT" --warmup-timeout 3600 \
     --lean-project "$LEAN_PROJECT"

@@ -212,6 +212,12 @@ def main() -> None:
         default=2,
         help="Total scoring attempts per sample before a flagged row is left as it is (default %(default)s)",
     )
+    parser.add_argument(
+        "--shard",
+        default=None,
+        help="I/N: score only input rows with index %% N == I (for splitting one file over several jobs; "
+        "give each shard its own --out)",
+    )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
     add_lean_args(parser)
@@ -227,6 +233,11 @@ def main() -> None:
             rows = [json.loads(line) for line in f if line.strip()]
         if args.limit:
             rows = rows[: args.limit]
+        if args.shard:
+            i, n = (int(x) for x in args.shard.split("/"))
+            if not 0 <= i < n:
+                parser.error("--shard must be I/N with 0 <= I < N")
+            rows = rows[i::n]
         retry_errors = tuple(e for e in args.retry_errors.split(",") if e)
         done = read_done_keys(
             args.out,

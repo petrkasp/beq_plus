@@ -11,5 +11,6 @@ for f in results/e2/generated/*.jsonl; do
   # score.py appends and skips finished rows, so re-running resumes
   python score.py --predictions "$f" --out "$out" --workers "$WORKERS" --lean-project "$LEAN_PROJECT"
 done
+# shards (*.shardIofN.jsonl) and whole-file outputs are read together; the last row per sample wins
 python -m experiments.e2.aggregate results/e2/scored/*.jsonl \
   --ks 1 8 --meta-dir results/e2/generated --out results/e2/summary
