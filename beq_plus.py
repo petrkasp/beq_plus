@@ -10,6 +10,8 @@
 # ///
 
 # Version: Nov 18, 2025, c29cb73, Update example scripts to use incremental elaboration
+# Checked 2026-12-08: the metric code is identical to examples/beq_plus.py in LeanInteract v0.11.6
+# (the only difference is DEFAULT_TIMEOUT, 60 upstream vs 120 here, kept at 120 for comparability).
 
 """
 MIT License
@@ -73,7 +75,6 @@ from lean_interact.interface import (
     Pos,
     message_intersects_code,
 )
-from lean_interact.project import TempRequireProject
 from lean_interact.utils import (
     clean_last_theorem_string,
     indent_code,
@@ -352,8 +353,7 @@ def beq_plus(
     return res[0] and res[1]
 
 
-def examples_limitations(metric):
-    repl_config = LeanREPLConfig(project=TempRequireProject(lean_version="v4.8.0", require="mathlib"), verbose=True)
+def examples_limitations(metric, repl_config: LeanREPLConfig):
     server = AutoLeanServer(config=repl_config)
 
     src_header = """import Mathlib
@@ -438,8 +438,7 @@ open scoped BigOperators"""
     console.print(f"Total proved equivalent: {counter_equivalent}/{len(formalization_pairs)}")
 
 
-def proofnetverif(metric, n_samples=100):
-    repl_config = LeanREPLConfig(project=TempRequireProject(lean_version="v4.8.0", require="mathlib"), verbose=True)
+def proofnetverif(metric, repl_config: LeanREPLConfig, n_samples=100):
     server = AutoLeanServer(config=repl_config)
 
     dataset = load_dataset("PAug/ProofNetVerif", split="valid")
@@ -470,11 +469,20 @@ def proofnetverif(metric, n_samples=100):
 
 
 if __name__ == "__main__":
-    # metric_fun = beql
-    metric_fun = beq_plus
+    import argparse
 
-    examples_limitations(metric_fun)
-    # proofnetverif(metric_fun)
+    from lean_env import add_lean_args, make_repl_config
 
-    # To run the metrics faster on a dataset, we recommend using a parallelized version.
-    # Be careful with memory usage, as it can quickly become a bottleneck
+    parser = argparse.ArgumentParser(description="BEq+ / BEqL on the limitation examples or a ProofNetVerif sample.")
+    parser.add_argument("--metric", choices=["beq_plus", "beql"], default="beq_plus")
+    parser.add_argument("--proofnetverif", action="store_true", help="Run on 100 ProofNetVerif rows instead")
+    add_lean_args(parser)
+    args = parser.parse_args()
+    metric_fun = {"beq_plus": beq_plus, "beql": beql}[args.metric]
+    config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=True)
+
+    if args.proofnetverif:
+        # For the full dataset in parallel, use run_proofnetverif.py.
+        proofnetverif(metric_fun, config)
+    else:
+        examples_limitations(metric_fun, config)
