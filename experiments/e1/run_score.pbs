@@ -7,6 +7,10 @@
 #   git -C ~/v4.8.0/rethinking_autoformalization fetch origin ace-and-results   # or use the existing results/ folder
 #   .env-score/bin/python -m experiments.e1.collect --results ~/v4.8.0/rethinking_autoformalization/results --out results/e1
 #
+# Run on a cluster near the brno2 home: on other sites the scratch copy of lean428 crawls over NFS
+# (2629 s seen on a Prague node). Pin one in the select line, e.g. add `:cl_galdor=True`, or set
+# COPY_TO_SCRATCH=0 to read the oleans over NFS instead (slow first `import Mathlib` per worker).
+#
 # Smoke test (first 40 distinct predictions, one job, ~10 min after the scratch copy):
 #   qsub -v REPO=$PWD,LIMIT=40,TAG=_smoke experiments/e1/run_score.pbs
 # Full run (~10.7k distinct predictions; resumable, re-submit to continue or to re-score flagged rows):
@@ -24,7 +28,11 @@ set -euo pipefail
 WORKERS="${WORKERS:-16}"
 SUBMIT_HOME="${PBS_O_HOME:-$HOME}"   # compute nodes set $HOME to their own site's storage
 LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
-export PATH="${ELAN_HOME:-$SUBMIT_HOME/.elan}/bin:$PATH"
+# Export ELAN_HOME too: without it, Lean tools on a non-brno node look for toolchains in that node's own
+# home, and 16 workers race to download one there (seen on praha1: "could not rename temp toolchain directory").
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
+if [ ! -x "$ELAN_HOME/bin/lake" ]; then echo "no elan at $ELAN_HOME"; exit 1; fi
 export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 
