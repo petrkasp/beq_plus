@@ -76,7 +76,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, choices=sorted(CONFIGS))
     ap.add_argument("--seed", type=int, required=True)
-    ap.add_argument("--dataset", required=True, help="ProofNet-Verified 4.28 JSONL")
+    ap.add_argument("--dataset", default="data/proofnet_verified/proofnet-verified-4.28.jsonl",
+                    help="ProofNet-Verified 4.28 JSONL (shipped with the harness)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--n", type=int, default=8, help="samples per problem")
     ap.add_argument("--limit", type=int, default=None, help="first N problems only (smoke test)")

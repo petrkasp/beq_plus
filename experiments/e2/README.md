@@ -9,7 +9,7 @@ BEq+? This fixes the baselines that E3 (repair loop), E4 (playbook) and E5
 
 | | |
 |---|---|
-| Benchmark | ProofNet-Verified, Lean 4.28 snapshot (`data/archive/proofnet-verified-4.28.jsonl` of marcusm117/ProofNet-Verified), 367 statements |
+| Benchmark | ProofNet-Verified, Lean 4.28 snapshot (`data/proofnet_verified/proofnet-verified-4.28.jsonl`, shipped with the harness), 367 statements |
 | Models | `kimina-7b` (AI-MO/Kimina-Autoformalizer-7B), `goedel-v2-8b` (Goedel-LM/Goedel-Formalizer-V2-8B), `qwen3-8b` (Qwen/Qwen3-8B, thinking) |
 | Seeds | 0, 1, 2 (vLLM engine seed and a per-request seed derived from it) |
 | Samples | n = 8 per problem per seed, so 24 per problem per model |
@@ -35,8 +35,8 @@ qsub -v MODEL=kimina-7b,SEED=0,REPO=$PWD,DATASET=...,EXTRA="--limit 5",TAG=_smok
 
 # 2. the 9 real jobs: see the header of run_generate.pbs
 
-# 3. score + aggregate -> results/e2/summary.md
-experiments/e2/run_all.sh
+# 3. score + aggregate -> results/e2/summary.md (Lean project from ./setup_lean_project.sh)
+LEAN_PROJECT=~/lean428 WORKERS=8 experiments/e2/run_all.sh
 ```
 
 Rough cost: 367 x 8 x 3 = 8,808 samples per model. Kimina answers in a few

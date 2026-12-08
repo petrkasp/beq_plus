@@ -3,7 +3,7 @@
 #
 # Submit all 9 jobs (3 models x 3 seeds):
 #   for m in kimina-7b goedel-v2-8b qwen3-8b; do for s in 0 1 2; do
-#     qsub -v MODEL=$m,SEED=$s,REPO=$HOME/beq_plus,DATASET=$HOME/data/proofnet-verified-4.28.jsonl \
+#     qsub -v MODEL=$m,SEED=$s,REPO=$HOME/beq_plus \
 #          experiments/e2/run_generate.pbs
 #   done; done
 #
@@ -14,7 +14,8 @@
 #PBS -j oe
 
 set -euo pipefail
-: "${MODEL:?set MODEL}" "${SEED:?set SEED}" "${REPO:?set REPO}" "${DATASET:?set DATASET}"
+: "${MODEL:?set MODEL}" "${SEED:?set SEED}" "${REPO:?set REPO}"
+DATASET="${DATASET:-data/proofnet_verified/proofnet-verified-4.28.jsonl}"
 N="${N:-8}"
 EXTRA="${EXTRA:-}"   # e.g. "--with-context" or "--limit 5"
 TAG="${TAG:-}"       # filename suffix, e.g. "_ctx" for the --with-context ablation

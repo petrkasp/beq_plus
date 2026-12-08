@@ -138,3 +138,18 @@ def test_summarize_end_to_end():
     c = [c for c in s["comparisons"] if c["metric"] == "BEq+@1"][0]
     assert c["a"] == "strong" and c["diff"] > 0.2 and c["p_holm"] < 0.001
     assert c["ci95"][0] < c["diff"] < c["ci95"][1]
+
+
+def test_extract_let_in_statement():
+    raw = "theorem m : ∃ X : Type,\n    let T : Set (Set X) := {t | t = ∅}\n    T = T := by\n  sorry"
+    assert extract_statement(raw).prediction == "theorem m : ∃ X : Type,\n    let T : Set (Set X) := {t | t = ∅}\n    T = T :="
+
+
+def test_extract_keeps_set_option_in():
+    raw = "set_option maxRecDepth 2048 in\ntheorem h : True := by trivial"
+    assert extract_statement(raw).prediction == "set_option maxRecDepth 2048 in\ntheorem h : True :="
+
+
+def test_extract_ignores_words_containing_let():
+    raw = "theorem t (complet : ℕ) : complet = complet := rfl"
+    assert extract_statement(raw).prediction == "theorem t (complet : ℕ) : complet = complet :="
