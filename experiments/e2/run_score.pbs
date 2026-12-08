@@ -17,7 +17,7 @@
 # ~4 GB RAM per Lean worker; 16 workers -> 64 GB. Samples take 1-70 s each.
 # The Lean project is copied to local scratch first: loading Mathlib's oleans over NFS
 # took 400 s per fresh Lean process, which made every 120 s call time out.
-# Env: TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH (1/0).
+# Env: OUT_DIR (default results/e2/scored), TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH (1/0).
 #PBS -N e2_score
 #PBS -l select=1:ncpus=16:mem=72gb:scratch_local=40gb
 #PBS -l walltime=12:00:00
@@ -38,11 +38,12 @@ TIMEOUT="${TIMEOUT:-120}"
 NSHARDS="${NSHARDS:-1}"
 SHARD="${PBS_ARRAY_INDEX:-0}"
 NAME="$(basename "$IN" .jsonl)"
+OUT_DIR="${OUT_DIR:-results/e2/scored}"   # E3 uses OUT_DIR=results/e3/scored
 if [ "$NSHARDS" -gt 1 ]; then
-  OUT="results/e2/scored/${NAME}.shard${SHARD}of${NSHARDS}.jsonl"
+  OUT="${OUT_DIR}/${NAME}.shard${SHARD}of${NSHARDS}.jsonl"
   SHARD_ARGS="--shard ${SHARD}/${NSHARDS}"
 else
-  OUT="results/e2/scored/${NAME}.jsonl"
+  OUT="${OUT_DIR}/${NAME}.jsonl"
   SHARD_ARGS=""
 fi
 if [ "${COPY_TO_SCRATCH:-1}" = 1 ]; then
@@ -57,7 +58,7 @@ if [ "${COPY_TO_SCRATCH:-1}" = 1 ]; then
 fi
 
 cd "$REPO"
-mkdir -p results/e2/scored
+mkdir -p "$OUT_DIR"
 .env-score/bin/python score.py --predictions "$IN" \
     --out "$OUT" $SHARD_ARGS \
     --workers "$WORKERS" --timeout "$TIMEOUT" --warmup-timeout 3600 \
