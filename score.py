@@ -60,15 +60,26 @@ class TimeoutCountingServer:
     Counting the timeouts lets such rows be flagged (`error="beq_timeout"`) and re-scored.
     """
 
-    def __init__(self, server: AutoLeanServer):
+    def __init__(self, server: AutoLeanServer, warmup_timeout: int = 3600):
         self._server = server
+        self._warmup_timeout = warmup_timeout
         self.timeouts = 0
 
     def run(self, *args, **kwargs):
+        # After a timeout the Lean process is restarted, and its first `import Mathlib` is slow
+        # again (~75 s on MetaCentrum). Re-warm before the next call so that cost does not eat
+        # into that call's timeout and cascade into more timeouts.
+        if getattr(self._server, "_needs_warmup", False):
+            self._server._needs_warmup = False
+            try:
+                self._server.run(Command(cmd="import Mathlib"), timeout=self._warmup_timeout)
+            except Exception:
+                pass
         try:
             return self._server.run(*args, **kwargs)
         except TimeoutError:
             self.timeouts += 1
+            self._server._needs_warmup = True
             raise
 
     def __getattr__(self, name):
@@ -125,7 +136,7 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
     if _problems is None:
         _problems = load_problems()
     row, extra_refs, timeout = task["row"], task["extra_refs"], task["timeout"]
-    server = TimeoutCountingServer(server)
+    server = TimeoutCountingServer(server, task.get("warmup_timeout", 3600))
     t0 = time.time()
     out = dict(row)
     out.update(typecheck=False, beq_plus=False, error=None, typecheck_errors=[])
@@ -275,7 +286,10 @@ def main() -> None:
         print(f"{len(rows)} rows, {len(rows) - len(todo)} already scored, {len(todo)} to score")
         if todo:
             config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
-            tasks = [{"row": r, "extra_refs": extra_refs, "timeout": args.timeout} for r in todo]
+            tasks = [
+                {"row": r, "extra_refs": extra_refs, "timeout": args.timeout, "warmup_timeout": args.warmup_timeout or 3600}
+                for r in todo
+            ]
             run_parallel(
                 config,
                 score_row,
