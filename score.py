@@ -266,7 +266,8 @@ def main() -> None:
         default=None,
         metavar="REGEX",
         help="Also re-score rows scored by an older scorer revision (scorer_rev < %d) whose id or prediction "
-        "matches REGEX, e.g. '\\b(let|have)\\b' after the typed-let fix. Not limited by --max-attempts." % SCORER_REV,
+        "matches REGEX, or a preset name: 'lets' (rows affected by the rev-2 typed-let fix). "
+        "Not limited by --max-attempts." % SCORER_REV,
     )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
