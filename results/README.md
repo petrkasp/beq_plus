@@ -17,3 +17,21 @@ LeanInteract 0.11.6. Lean 4.8 = Mathlib v4.8.0 (`setup_lean_project.sh DIR v4.8.
 - 4 rows are BEq+-true only on 4.28 (2 of them labelled incorrect).
 - Lean 4.28 false positives: Herstein|exercise_4_3_25, Dummit-Foote|exercise_1_3_8 (x2), Rudin|exercise_2_19a.
 - Runtime on 4 cores / 16 GB: 4.8 with 4 workers ~3.3 h; 4.28 with 3 workers ~5 h (4 workers thrash the page cache).
+
+## Update 2026-12-09: `simp_all_arith!` fix (scorer rev 3)
+
+On Lean 4.28 `simp_all_arith!` is deprecated as an error; BEq+ runs it inside `try`, so it silently never closed a
+goal. That explains 64 of the 72 rows above (diagnostics in `analysis/simp_arith_diag/`). With
+`simp_all! +arith +decide` (picked automatically by `beq_plus.configure_tactics`), `pnverif_v4.28.0_simpfix.jsonl`:
+
+| Setting | n | TP | FP | FN | P | R | F1 |
+|---|---|---|---|---|---|---|---|
+| Lean 4.28 + fix, all rows | 3752 | 515 | 17 | 627 | 96.80 | 45.10 | 61.53 |
+| Lean 4.8, rows typechecking on both versions | 3094 | 513 | 7 | 534 | 98.65 | 49.00 | 65.48 |
+| Lean 4.28 + fix, rows typechecking on both versions | 3094 | 515 | 17 | 532 | 96.80 | 49.19 | 65.23 |
+
+- Recall on comparable rows is back to the 4.8 level; the remaining all-rows gap is statements that no longer typecheck.
+- False positives rise from 7 to 17. The new ones are pairs where both statements are easy true facts that the stronger
+  `simp_all! +arith +decide` now proves outright (e.g. Dummit-Foote 1.1.3: ZMod associativity vs. predictions about `%`
+  on ℤ/ℕ). BEq+'s guard against this ("provable without have") never fires because it runs without the header, and the
+  apply/convert steps have no such guard.
