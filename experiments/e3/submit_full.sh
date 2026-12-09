@@ -48,7 +48,8 @@ run() {  # model strategy seed tag fmt init_model
   local semfmt=chat; [ "$m" = kimina-7b ] && semfmt=single   # Kimina copies its answer in a chat
   sr=$(sub -W depend=afterok:"$jd" -v "STAGE=repair,IN=$out,MODEL=$m,FORMAT=$semfmt,REPO=$REPO" experiments/e3/run_semantic.pbs)
   ss=$(score "$sr" "results/e3/generated/${m}+${st}${tag}+sem_s${s}.jsonl")
-  echo "$m $st$tag s$s loop=$j score=$sc judge=$jd sem=$sr semscore=$ss" | tee -a "$LOG"
+  line="$m $st$tag s$s loop=$j score=$sc judge=$jd sem=$sr semscore=$ss"
+  if [ "$DRY" = 1 ]; then echo "$line"; else echo "$line" | tee -a "$LOG"; fi
 }
 
 for s in $SEEDS; do
