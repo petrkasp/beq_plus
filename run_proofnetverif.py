@@ -25,7 +25,7 @@ from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_sc
 
 from lean_interact import AutoLeanServer
 
-from beq_plus import DEFAULT_TIMEOUT, GUARDS, beq_plus, beql
+from beq_plus import DEFAULT_GUARD, DEFAULT_TIMEOUT, GUARDS, beq_plus, beql
 from lean_env import add_lean_args, make_repl_config
 from parallel import read_done_keys, run_parallel
 from score import typecheck
@@ -46,7 +46,7 @@ def load_rows(data: list[str] | None, split: str) -> list[dict]:
 
 def score_one(server: AutoLeanServer, task: dict) -> dict:
     ex, metric, timeout = task["example"], task["metric"], task["timeout"]
-    kwargs = {"guard": task["guard"]} if metric == "beq_plus" and task.get("guard", "original") != "original" else {}
+    kwargs = {"guard": task["guard"]} if metric == "beq_plus" and task.get("guard") else {}
     t0 = time.time()
     header = ex["lean4_src_header"]
     ref_ok, _, _ = typecheck(server, header, ex["lean4_formalization"], timeout)
@@ -103,8 +103,9 @@ def main() -> None:
     parser.add_argument(
         "--guard",
         choices=GUARDS,
-        default="original",
-        help="BEq+ 'provable without the base theorem' guard (default: upstream, which never fires); see beq_plus.beq_plus",
+        default=DEFAULT_GUARD,
+        help="BEq+ 'provable without the base theorem' guard (default %(default)s, strict; 'original' = upstream, which "
+        "never fires); see beq_plus.beq_plus",
     )
     parser.add_argument(
         "--only-true-in",

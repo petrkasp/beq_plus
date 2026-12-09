@@ -59,3 +59,8 @@ re-score those (`results/guard/`, `python analysis/guard_variants.py BASE VARIAN
 | 4.28 (+ simp fix) | all | 488 | 4 | 654 | 99.19 | 42.73 | 59.73 |
 
 Remaining `all` false positives: Herstein 4.3.25 and Rudin 2.19a (both versions), Dummit-Foote 1.3.8 x2 (4.28).
+
+**Default since 2026-12-09 (scorer rev 5):** `score.py` and `run_proofnetverif.py` use the strict guard (`all`).
+Pass `--beq-guard original` / `--guard original` for upstream BEq+ (report it as a side column for comparison with
+published numbers). `beq_plus()` itself keeps the upstream default so the older reproduction scripts are unchanged.
+Re-score older outputs with `score.py --rescore-stale beq_true`.

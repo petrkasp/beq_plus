@@ -42,7 +42,7 @@ from lean_interact.interface import CommandResponse, LeanError, Pos
 from lean_interact.utils import clean_last_theorem_string
 
 import lean_fixes  # noqa: F401  (patches LeanInteract's proof splitting for typed `let`s)
-from beq_plus import GUARDS, beq_plus
+from beq_plus import DEFAULT_GUARD, GUARDS, beq_plus
 from lean_env import add_lean_args, make_repl_config
 from parallel import latest_rows, read_done_keys, run_parallel
 from pnv_data import REFERENCE_SETS, load_problems
@@ -53,7 +53,9 @@ MAX_ERROR_CHARS = 1000
 #   1: first E1/E2 runs.  2: typed `let` in statements no longer cut (lean_fixes.py).
 #   3: BEq+ uses `simp_all! +arith +decide` where Lean rejects `simp_all_arith!` (beq_plus.configure_tactics).
 #   4: a Lean REPL crash during BEq+ (e.g. an OOM-killed worker) is flagged like a timeout, not read as "not proven".
-SCORER_REV = 4
+#   5: default BEq+ guard is "all" (strict; --beq-guard original = upstream). Only BEq+-true rows can change
+#      (preset "beq_true"); rows record `beq_guard`.
+SCORER_REV = 5
 # Named --rescore-stale patterns, so job scripts need no backslashes (PBS `qsub -v` mangles them).
 # A preset is a regex (matched against "id\nprediction") or a predicate on the stored row.
 RESCORE_PRESETS = {
@@ -61,6 +63,8 @@ RESCORE_PRESETS = {
     # rev 3 changes the BEq+ tactics (incl. the "provable without have" guard): any typechecked row can flip.
     "typechecked": lambda r: bool(r.get("typecheck")),
     "all": lambda r: True,
+    # rev 5 (strict guard by default) can only turn BEq+-true rows into false.
+    "beq_true": lambda r: bool(r.get("beq_plus")),
 }
 
 _problems = None
@@ -163,14 +167,13 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
     if _problems is None:
         _problems = load_problems()
     row, extra_refs, timeout = task["row"], task["extra_refs"], task["timeout"]
-    guard = task.get("beq_guard", "original")
+    guard = task.get("beq_guard", DEFAULT_GUARD)
     bkw = {"guard": guard} if guard != "original" else {}
     server = TimeoutCountingServer(server, task.get("warmup_timeout", 3600))
     t0 = time.time()
     out = dict(row)
     out.update(typecheck=False, beq_plus=False, error=None, typecheck_errors=[], scorer_rev=SCORER_REV)
-    if guard != "original":
-        out["beq_guard"] = guard
+    out["beq_guard"] = guard
     for ref in extra_refs:
         out[f"beq_plus_{ref}"] = False
 
@@ -300,9 +303,10 @@ def main() -> None:
     parser.add_argument(
         "--beq-guard",
         choices=GUARDS,
-        default="original",
-        help="BEq+ guard variant (default: upstream). 'all' skips apply/have/convert when the target is provable "
-        "without the base theorem (ProofNetVerif 4.28: P 96.8 -> 99.2, R 45.1 -> 42.7). Rows record it as beq_guard. "
+        default=DEFAULT_GUARD,
+        help="BEq+ guard variant (default %(default)s, strict: apply/have/convert are skipped when the target is provable "
+        "without the base theorem; ProofNetVerif 4.28: P 96.8 -> 99.2, R 45.1 -> 42.7). 'original' = upstream BEq+, "
+        "for comparison with published numbers. Rows record it as beq_guard. "
         "Write each variant to its own --out.",
     )
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
