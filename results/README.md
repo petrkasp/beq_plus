@@ -35,3 +35,27 @@ goal. That explains 64 of the 72 rows above (diagnostics in `analysis/simp_arith
   `simp_all! +arith +decide` now proves outright (e.g. Dummit-Foote 1.1.3: ZMod associativity vs. predictions about `%`
   on ℤ/ℕ). BEq+'s guard against this ("provable without have") never fires because it runs without the header, and the
   apply/convert steps have no such guard.
+
+## BEq+ guard variants (2026-12-09)
+
+BEq+ has a "provable without the base theorem" guard meant to stop the `have` step from accepting a target that is
+provable on its own. Upstream (identical to LeanInteract `main` `examples/beq_plus.py`, timeout aside) it never fires,
+on Lean 4.8 and 4.28 alike: it is run without the header, and the tactics are glued to `:= by` (Lean reads
+`byall_goals`). All 7 Lean 4.8 false positives, and the 10 extra ones on 4.28, are pairs of easy true statements
+(e.g. ZMod associativity vs. a `%` identity) proved through apply/convert, which the guard never covered anyway.
+
+Opt-in variants (`beq_plus(..., guard=...)`, `run_proofnetverif.py --guard`, `score.py --beq-guard`; default = upstream):
+`header` = the guard fixed as intended (have step only); `all` = if the target is provable alone, only the BEqL
+(`exact?` with the base theorem) step may prove that direction. Only BEq+-true rows can change, so the variants
+re-score those (`results/guard/`, `python analysis/guard_variants.py BASE VARIANT...`).
+
+| Lean | guard | TP | FP | FN | P | R | F1 |
+|---|---|---|---|---|---|---|---|
+| 4.8 | original (upstream) | 551 | 7 | 591 | 98.75 | 48.25 | 64.82 |
+| 4.8 | header | 549 | 7 | 593 | 98.74 | 48.07 | 64.66 |
+| 4.8 | all | 526 | 2 | 616 | 99.62 | 46.06 | 62.99 |
+| 4.28 (+ simp fix) | original (upstream) | 515 | 17 | 627 | 96.80 | 45.10 | 61.53 |
+| 4.28 (+ simp fix) | header | 511 | 17 | 631 | 96.78 | 44.75 | 61.20 |
+| 4.28 (+ simp fix) | all | 488 | 4 | 654 | 99.19 | 42.73 | 59.73 |
+
+Remaining `all` false positives: Herstein 4.3.25 and Rudin 2.19a (both versions), Dummit-Foote 1.3.8 x2 (4.28).

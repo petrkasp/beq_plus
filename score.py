@@ -42,7 +42,7 @@ from lean_interact.interface import CommandResponse, LeanError, Pos
 from lean_interact.utils import clean_last_theorem_string
 
 import lean_fixes  # noqa: F401  (patches LeanInteract's proof splitting for typed `let`s)
-from beq_plus import beq_plus
+from beq_plus import GUARDS, beq_plus
 from lean_env import add_lean_args, make_repl_config
 from parallel import latest_rows, read_done_keys, run_parallel
 from pnv_data import REFERENCE_SETS, load_problems
@@ -163,10 +163,14 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
     if _problems is None:
         _problems = load_problems()
     row, extra_refs, timeout = task["row"], task["extra_refs"], task["timeout"]
+    guard = task.get("beq_guard", "original")
+    bkw = {"guard": guard} if guard != "original" else {}
     server = TimeoutCountingServer(server, task.get("warmup_timeout", 3600))
     t0 = time.time()
     out = dict(row)
     out.update(typecheck=False, beq_plus=False, error=None, typecheck_errors=[], scorer_rev=SCORER_REV)
+    if guard != "original":
+        out["beq_guard"] = guard
     for ref in extra_refs:
         out[f"beq_plus_{ref}"] = False
 
@@ -187,7 +191,7 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
     pnv_timeouts = 0
     if ok:
         before = server.failures
-        out["beq_plus"] = bool(beq_plus(problem.references["pnv"], pred, problem.src_header, server, timeout))
+        out["beq_plus"] = bool(beq_plus(problem.references["pnv"], pred, problem.src_header, server, timeout, **bkw))
         pnv_timeouts = server.failures - before
 
     # Extra reference sets (E1). Each is scored in its own header, independently of the ProofNet-Verified
@@ -206,7 +210,7 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
             out[f"beq_plus_{ref}"] = None  # the reference itself is ill-typed on this Lean version
         else:
             before = server.failures
-            verdict = bool(beq_plus(problem.references[ref], pred, problem.ref_headers[ref], server, timeout))
+            verdict = bool(beq_plus(problem.references[ref], pred, problem.ref_headers[ref], server, timeout, **bkw))
             out[f"beq_plus_{ref}"] = verdict
             if not verdict and server.failures > before:
                 flagged_refs.append(ref)
@@ -293,6 +297,14 @@ def main() -> None:
         "Not limited by --max-attempts." % SCORER_REV,
     )
     parser.add_argument("--limit", type=int, default=None, help="Only score the first N input rows")
+    parser.add_argument(
+        "--beq-guard",
+        choices=GUARDS,
+        default="original",
+        help="BEq+ guard variant (default: upstream). 'all' skips apply/have/convert when the target is provable "
+        "without the base theorem (ProofNetVerif 4.28: P 96.8 -> 99.2, R 45.1 -> 42.7). Rows record it as beq_guard. "
+        "Write each variant to its own --out.",
+    )
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
     add_lean_args(parser)
     args = parser.parse_args()
@@ -338,7 +350,8 @@ def main() -> None:
         if todo:
             config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
             tasks = [
-                {"row": r, "extra_refs": extra_refs, "timeout": args.timeout, "warmup_timeout": args.warmup_timeout or 3600}
+                {"row": r, "extra_refs": extra_refs, "timeout": args.timeout, "warmup_timeout": args.warmup_timeout or 3600,
+                 "beq_guard": args.beq_guard}
                 for r in todo
             ]
             run_parallel(

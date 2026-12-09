@@ -25,7 +25,7 @@ from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_sc
 
 from lean_interact import AutoLeanServer
 
-from beq_plus import DEFAULT_TIMEOUT, beq_plus, beql
+from beq_plus import DEFAULT_TIMEOUT, GUARDS, beq_plus, beql
 from lean_env import add_lean_args, make_repl_config
 from parallel import read_done_keys, run_parallel
 from score import typecheck
@@ -46,11 +46,12 @@ def load_rows(data: list[str] | None, split: str) -> list[dict]:
 
 def score_one(server: AutoLeanServer, task: dict) -> dict:
     ex, metric, timeout = task["example"], task["metric"], task["timeout"]
+    kwargs = {"guard": task["guard"]} if metric == "beq_plus" and task.get("guard", "original") != "original" else {}
     t0 = time.time()
     header = ex["lean4_src_header"]
     ref_ok, _, _ = typecheck(server, header, ex["lean4_formalization"], timeout)
     pred_ok, _, _ = typecheck(server, header, ex["lean4_prediction"], timeout)
-    pred = METRICS[metric](ex["lean4_formalization"], ex["lean4_prediction"], header, server, timeout)
+    pred = METRICS[metric](ex["lean4_formalization"], ex["lean4_prediction"], header, server, timeout, **kwargs)
     return {
         "row": ex["row"],
         "id": ex["id"],
@@ -59,6 +60,7 @@ def score_one(server: AutoLeanServer, task: dict) -> dict:
         "ref_typechecks": ref_ok,
         "pred_typechecks": pred_ok,
         "time_s": round(time.time() - t0, 2),
+        **({"guard": task["guard"]} if kwargs else {}),
     }
 
 
@@ -98,18 +100,34 @@ def main() -> None:
     parser.add_argument("--split", default="valid+test", help="Hugging Face split (default %(default)s)")
     parser.add_argument("--data", nargs="*", help="Local parquet/jsonl files instead of the Hugging Face hub")
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--guard",
+        choices=GUARDS,
+        default="original",
+        help="BEq+ 'provable without the base theorem' guard (default: upstream, which never fires); see beq_plus.beq_plus",
+    )
+    parser.add_argument(
+        "--only-true-in",
+        default=None,
+        metavar="FILE",
+        help="Only score rows that are BEq+-true in this earlier output (a stricter guard can only turn true into false)",
+    )
     add_lean_args(parser)
     args = parser.parse_args()
 
     rows = load_rows(args.data, args.split)
     if args.limit:
         rows = rows[: args.limit]
+    if args.only_true_in:
+        with open(args.only_true_in, encoding="utf-8") as f:
+            true_rows = {r["row"] for r in map(json.loads, filter(str.strip, f)) if r.get(args.metric)}
+        rows = [r for r in rows if r["row"] in true_rows]
     done = read_done_keys(args.out, lambda r: r["row"])
     todo = [r for r in rows if r["row"] not in done]
     print(f"{len(rows)} rows, {len(todo)} to score")
     if todo:
         config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb)
-        tasks = [{"example": r, "metric": args.metric, "timeout": args.timeout} for r in todo]
+        tasks = [{"example": r, "metric": args.metric, "timeout": args.timeout, "guard": args.guard} for r in todo]
         run_parallel(config, score_one, tasks, args.out, args.workers, desc="ProofNetVerif")
 
     with open(args.out, encoding="utf-8") as f:
