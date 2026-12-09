@@ -11,10 +11,11 @@
 #   qsub -v REPO=$PWD,LIMIT=40,TAG=_smoke experiments/e1/run_score.pbs
 # Full run (~10.7k distinct predictions; resumable, re-submit to continue or to re-score flagged rows):
 #   qsub -J 0-7 -v REPO=$PWD,NSHARDS=8 experiments/e1/run_score.pbs
-# After a scorer fix (see SCORER_REV in score.py), re-submit the same array with RESCORE_STALE=1.
+# After a scorer fix (see SCORER_REV in score.py), re-submit the same array with RESCORE_STALE=1, all,
+# or any score.py --rescore-stale value (a preset such as beq_true, or a regex).
 # Then: .env-score/bin/python -m experiments.e1.analyze   -> results/e1/summary.md, flips.jsonl
 #
-# Env: PY (python with requirements.txt, default .env-score/bin/python), NSHARDS, LIMIT, TAG, TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH.
+# Env: PY (python with requirements.txt, default .env-score/bin/python), NSHARDS, LIMIT, TAG, TIMEOUT (s per Lean call, default 120), MAX_ATTEMPTS (score.py default 2), RESCORE_STALE, WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH.
 #PBS -N e1_score
 #PBS -l select=1:ncpus=16:mem=72gb:scratch_local=40gb
 #PBS -l walltime=24:00:00
@@ -45,6 +46,7 @@ else
   EXTRA=""
 fi
 [ -n "${LIMIT:-}" ] && EXTRA="$EXTRA --limit $LIMIT"
+[ -n "${MAX_ATTEMPTS:-}" ] && EXTRA="$EXTRA --max-attempts $MAX_ATTEMPTS"
 # RESCORE_STALE=1: re-score rows from older scorer revisions that the typed-let fix (scorer_rev 2) can change:
 # predictions with let/have, and the 3 problems whose references contain a typed let/have (~130 rows).
 STALE_RE='\b(let|have|haveI|letI)\b|^(Munkres_exercise_13_3b|Dummit_Foote_exercise_1_6_4|Rudin_exercise_1_8)$'
@@ -53,6 +55,8 @@ RESCORE_ARGS=()
 case "${RESCORE_STALE:-0}" in
   1) RESCORE_ARGS=(--rescore-stale "(?m)$STALE_RE") ;;
   all) RESCORE_ARGS=(--rescore-stale "(?s).") ;;
+  0|"") ;;
+  *) RESCORE_ARGS=(--rescore-stale "$RESCORE_STALE") ;;   # passed through, e.g. beq_true
 esac
 
 # Off by default: copying the 7 GB project (many small files) over NFS took 54 min,
