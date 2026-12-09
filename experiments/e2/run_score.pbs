@@ -14,7 +14,7 @@
 # Output: results/e2/scored/<name>.shard<I>of<N>.jsonl; aggregate.py reads all shards together.
 # Without -J it runs as a single job over the whole file.
 #
-# ~4 GB RAM per Lean worker; 16 workers -> 64 GB. Samples take 1-70 s each.
+# Lean workers peak above 4 GB; 12 workers in 72 GB (16 caused OOM kills). Samples take 1-70 s each.
 # Each worker warms up with `import Mathlib` (up to 3600 s) before scoring: loading oleans over NFS
 # cold took ~400 s per fresh Lean process, which made every 120 s call time out.
 # Re-score rows still flagged after 2 attempts with a longer timeout:
@@ -29,7 +29,7 @@
 
 set -euo pipefail
 : "${REPO:?set REPO}" "${IN:?set IN}"
-WORKERS="${WORKERS:-16}"
+WORKERS="${WORKERS:-12}"   # 16 workers in 72 GB got single Lean workers OOM-killed
 # Compute nodes set $HOME to their own site's storage, so default to the submitting
 # user's home (PBS_O_HOME, e.g. /storage/brno2/home/$USER), where elan and lean428 live.
 SUBMIT_HOME="${PBS_O_HOME:-$HOME}"

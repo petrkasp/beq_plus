@@ -18,7 +18,7 @@ from pathlib import Path
 
 KEEP = ["id", "model", "seed", "sample_idx", "prediction", "typecheck", "beq_plus", "error", "lean_timeouts",
         "completion_tokens", "prompt_tokens", "finish_reason", "truncated", "model_opens", "n_aux_decls",
-        "used_fence", "score_time_s"]
+        "used_fence", "score_time_s", "scorer_rev"]
 
 
 def main() -> None:
