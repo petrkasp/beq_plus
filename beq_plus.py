@@ -226,6 +226,9 @@ def beql(
     return res[0] and res[1]
 
 
+GUARDS = ("original", "header", "all")
+
+
 def beq_plus(
     formalization_1: str,
     formalization_2: str,
@@ -233,9 +236,18 @@ def beq_plus(
     server: AutoLeanServer,
     timeout_per_proof: int,
     verbose: bool = False,
+    guard: str = "original",
 ) -> bool:
     """
     Checks equivalence of two formalizations using the BEq+ metric.
+
+    `guard` selects the "provable without the base theorem" check (opt-in variants, default = upstream):
+      * "original": upstream behaviour. The check runs without the header, and the tactics are glued to
+        `:= by` (Lean reads `byall_goals`), so it never succeeds and never skips anything (Lean 4.8 and 4.28).
+      * "header": the check as intended: run in the header, like the other steps; when the reformulated
+        statement is provable by the `have` solver tactics alone, the `have` step is skipped.
+      * "all": as "header", but a direction whose target is provable alone counts only through the
+        BEqL step (`exact?` using the base theorem); apply/have/convert are skipped for it.
 
     Args:
         formalization_1: First Lean formalization as a string.
@@ -298,6 +310,20 @@ def beq_plus(
                 console.print("Skipping as provable by assumption")
             continue
 
+        provable_without_have = False
+        if guard != "original":
+            assert guard in GUARDS, guard
+            # same check, but with the header and the proof in a well-formed tactic block
+            standalone_code = src_header + "\n\n" + formal_2_code
+            standalone_start = (src_header + "\n\n").count("\n") + 1
+            provable_without_have = (
+                check_proof_sub(server, standalone_code, standalone_start, proof_all_have, timeout_per_proof) is not None
+            )
+            if verbose and provable_without_have:
+                console.print("Target provable without the base theorem")
+            if provable_without_have and guard == "all":
+                break
+
         # 2. try to apply the base theorem directly
         proof_apply = check_proof_sub(
             server,
@@ -317,15 +343,15 @@ def beq_plus(
         # sanity check: if we can prove `reform_thm` using a tactic in `solver_tactics_have` without introducing the hypothesis,
         # then we should skip this `have` step as it may introduce a false positive
         # drawback of `have` strategy: variable names/types must match exactly
-        provable_without_have = False
-        try:
-            res_without_have = server.run(Command(cmd=formal_2_code + proof_all_have), timeout=timeout_per_proof)
-            if isinstance(res_without_have, CommandResponse):
-                provable_without_have = res_without_have.lean_code_is_valid(allow_sorry=False)
-        except TimeoutError:
-            pass
-        except (ConnectionAbortedError, json.JSONDecodeError) as e:
-            console.log(f"Error during proof checking: {e}")
+        if guard == "original":  # upstream check, kept verbatim (it never succeeds, see the docstring)
+            try:
+                res_without_have = server.run(Command(cmd=formal_2_code + proof_all_have), timeout=timeout_per_proof)
+                if isinstance(res_without_have, CommandResponse):
+                    provable_without_have = res_without_have.lean_code_is_valid(allow_sorry=False)
+            except TimeoutError:
+                pass
+            except (ConnectionAbortedError, json.JSONDecodeError) as e:
+                console.log(f"Error during proof checking: {e}")
 
         if not provable_without_have:
             idx_conclusion = split_conclusion(formal_1_code)
