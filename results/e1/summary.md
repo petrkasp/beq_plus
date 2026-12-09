@@ -1,7 +1,8 @@
 # E1: stored predictions rescored on ProofNet-Verified (Lean 4.28)
 
-Scored files: 9; distinct predictions scored: 10694; samples: 11744.
+Scored files: 8; distinct predictions scored: 10694; samples: 11744.
 Problems where no reference is known to fail to typecheck on 4.28 (used in tables 1 and 3): 330 of 367. References that do not typecheck on 4.28: ProofNet-Verified 0, ProofNet 14, ProofNet# 23.
+Scorer revisions of the scored rows: rev 3: 1, rev 4: 9009, rev 5: 1684.
 
 **Warning:** 18 verdicts are flagged (timeouts/crashes) and 0 are not scored yet. They are left out of every rate below; re-run score.py.
 
@@ -126,6 +127,29 @@ Audit label = ProofNet-Verified's faithfulness label of the ProofNet# reference.
 | rautoformalizer-nora | 22.0% | 21.7% | +0.3% | [-1.5%, +2.1%] | 1 | 1 | 327 |
 | rautoformalizer-ra | 24.2% | 25.1% | -0.9% | [-2.4%, +0.3%] | 0.378 | 0.755 | 327 |
 | rautoformalizer-gtra | 28.0% | 32.6% | -4.6% | [-7.3%, -1.8%] | 0.0023 | 0.0069 | 328 |
+
+## 4b. Problems whose old reference cannot be scored on 4.28
+
+Excluded from tables 1-3. Under that reference every prediction on these problems is wrong by construction, so a prediction that is correct by ProofNet-Verified is penalized there too.
+
+| reference | problems | why | system | PNV-correct samples there |
+|---|---|---|---|---|
+| ProofNet | 14 | 14 `instance` (not a theorem) | rautoformalizer-nora | 7 |
+| | | | rautoformalizer-ra | 17 |
+| | | | rautoformalizer-gtra | 10 |
+| | | | apriel-local | 1 |
+| | | | apriel-api | 0 |
+| | | | apriel-header | 0 |
+| | | | apriel-loop | 1 |
+| | | | apriel-loop-turn0 | 1 |
+| ProofNet# | 23 | 21 ill-typed on 4.28, 2 `def` (not a theorem) | rautoformalizer-nora | 7 |
+| | | | rautoformalizer-ra | 9 |
+| | | | rautoformalizer-gtra | 7 |
+| | | | apriel-local | 0 |
+| | | | apriel-api | 0 |
+| | | | apriel-header | 0 |
+| | | | apriel-loop | 0 |
+| | | | apriel-loop-turn0 | 0 |
 
 ## 4. Toolchain drift: stored verdict (4.8.0, ProofNet) vs ProofNet on 4.28
 

@@ -34,6 +34,7 @@ import argparse
 import glob
 import json
 import os
+import re
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -46,6 +47,13 @@ REF_LABEL = {"pnv": "ProofNet-Verified", "proofnet": "ProofNet", "proofnet_sharp
 CONTROL_PREFIX = "ref-"
 # Errors of the ProofNet-Verified typecheck/BEq+ that come from the infrastructure, not from the prediction.
 PNV_INFRA = ("typecheck_timeout", "beq_timeout", "lean_error", "harness_exception")
+
+
+def _decl_kind(statement: str) -> str:
+    """Why a reference may not be scorable: BEq+ needs a `theorem` (a Prop); ProofNet has `instance` statements."""
+    m = re.search(r"^\s*(?:noncomputable\s+)?(theorem|lemma|instance|def|abbrev|example)\b", statement, re.M)
+    kind = m.group(1) if m else "unparsed"
+    return "ill-typed on 4.28" if kind in ("theorem", "lemma") else f"`{kind}` (not a theorem)"
 
 
 def read_jsonl(paths: list[str]) -> list[dict]:
@@ -281,6 +289,8 @@ def main() -> None:
         f"Problems where no reference is known to fail to typecheck on 4.28 (used in tables 1 and 3): {len(common)} of {len(problems)}. "
         f"References that do not typecheck on 4.28: " + ", ".join(f"{REF_LABEL[r]} {n}" for r, n in ill.items()) + "."
     )
+    revs = Counter(s.get("scorer_rev") or 1 for s in scored.values())
+    out.append("Scorer revisions of the scored rows: " + ", ".join(f"rev {k}: {v}" for k, v in sorted(revs.items())) + ".")
     status = Counter(v for r in rows for v in r["v"].values() if isinstance(v, str))
     if status.get("flagged") or status.get("unscored"):
         out.append(
@@ -305,6 +315,27 @@ def main() -> None:
         for k in args.ks:
             out += ["", f"## 3. Paired per-problem BEq+@{k}: ProofNet-Verified vs {REF_LABEL[ref]}", ""]
             out += paired_tests(rows_by_model, common, ref, k)
+
+    out += ["", "## 4b. Problems whose old reference cannot be scored on 4.28", ""]
+    out.append("Excluded from tables 1-3. Under that reference every prediction on these problems is wrong by "
+               "construction, so a prediction that is correct by ProofNet-Verified is penalized there too.")
+    out.append("")
+    out.append("| reference | problems | why | system | PNV-correct samples there |")
+    out.append("|---|---|---|---|---|")
+    for ref in REFS[1:]:
+        bad = sorted(pid for pid in problems if ref_ok.get(pid, {}).get(ref) is False)
+        if not bad:
+            continue
+        kinds = Counter(_decl_kind(problems[pid].references[ref]) for pid in bad)
+        why = ", ".join(f"{n} {k}" for k, n in kinds.most_common())
+        first = True
+        for model, rs in rows_by_model.items():
+            if model.startswith(CONTROL_PREFIX):
+                continue
+            n_ok = sum(1 for r in rs if r["id"] in bad and r["v"]["pnv"] is True)
+            lead = f"| {REF_LABEL[ref]} | {len(bad)} | {why} " if first else "| | | "
+            out.append(lead + f"| {model} | {n_ok} |")
+            first = False
 
     out += ["", "## 4. Toolchain drift: stored verdict (4.8.0, ProofNet) vs ProofNet on 4.28", ""] + drift_table(rows_by_model)
     out.append("")

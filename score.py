@@ -64,7 +64,9 @@ RESCORE_PRESETS = {
     "typechecked": lambda r: bool(r.get("typecheck")),
     "all": lambda r: True,
     # rev 5 (strict guard by default) can only turn BEq+-true rows into false.
-    "beq_true": lambda r: bool(r.get("beq_plus")),
+    # Any BEq+ verdict counts, including beq_plus_<ref> from --references (E1): checking only the
+    # ProofNet-Verified one left E1 rows that are true only against ProofNet/ProofNet# on the old guard.
+    "beq_true": lambda r: any(v is True for k, v in r.items() if k == "beq_plus" or k.startswith("beq_plus_")),
 }
 
 _problems = None
