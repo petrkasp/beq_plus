@@ -1,0 +1,30 @@
+#!/bin/bash
+# E4 evaluation: generate with a learned playbook on its held-out fold (one job = fold x seed).
+# Then score with E2's scoring job and compare with E2:
+#   for f in 0 1; do for s in 0 1 2; do
+#     qsub -v REPO=$HOME/beq_plus_e4,FOLD=$f,SEED=$s experiments/e4/run_eval.pbs; done; done
+#   for g in results/e4/generated/*_s[0-9].jsonl; do
+#     qsub -J 0-3 -v REPO=$HOME/beq_plus_e4,IN=$g,NSHARDS=4,OUT_DIR=results/e4/scored experiments/e2/run_score.pbs; done
+#   python -m experiments.e4.analyze results/e4/scored/*.jsonl --baseline results/e2/compact/kimina-7b_s*.jsonl --out results/e4/summary
+# Env: GEN (kimina-7b), PLAYBOOK (default: the fold's best_playbook.json), TAG (ace), TRAIN_TAG, N (8), EXTRA.
+#PBS -N e4_eval
+#PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:scratch_local=40gb:gpu_mem=40gb
+#PBS -l walltime=6:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?set REPO}" "${FOLD:?set FOLD}" "${SEED:?set SEED}"
+GEN="${GEN:-kimina-7b}"
+TAG="${TAG:-ace}"
+TRAIN_TAG="${TRAIN_TAG:-}"
+N="${N:-8}"
+EXTRA="${EXTRA:-}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+PY="${PY:-$SUBMIT_HOME/beq_plus_e2/.env-e2/bin/python}"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+cd "$REPO"
+PLAYBOOK="${PLAYBOOK:-results/e4/train/${GEN}${TRAIN_TAG}_f${FOLD}/best_playbook.json}"
+"$PY" -m experiments.e4.generate --model "$GEN" --seed "$SEED" --fold "$FOLD" --n "$N" --tag "$TAG" \
+    --playbook "$PLAYBOOK" --out "results/e4/generated/${GEN}+${TAG}_f${FOLD}_s${SEED}.jsonl" $EXTRA
