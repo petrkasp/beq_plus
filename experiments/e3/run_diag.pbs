@@ -7,7 +7,7 @@
 # Output: results/e3/diag/<MODEL><TAG>.{md,jsonl,prompts.txt}
 # Env: PY, TEMPS (default "0.6 1.0"), K (8), WORKERS (4), TAG, EXTRA.
 #PBS -N e3_diag
-#PBS -l select=1:ncpus=8:ngpus=1:mem=64gb:scratch_local=20gb:gpu_mem=40gb
+#PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:scratch_local=20gb:gpu_mem=40gb
 #PBS -l walltime=12:00:00
 #PBS -j oe
 
