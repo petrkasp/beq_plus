@@ -184,3 +184,48 @@ def test_diagnose_build_and_summary():
                          {"prediction": "b", "copy": False, "raw_identical": False, "typecheck": True}]}]
     s = dg.summarize(rows)[0]
     assert s["copy_rate"] == 0.5 and s["fixed_attempts"] == 1.0
+
+
+def test_parse_verdict():
+    from experiments.e3.semantic import parse_verdict
+
+    v, issues = parse_verdict("<think>VERDICT: FAITHFUL</think>Hmm.\nISSUES:\n- wrong domain\n- missing hyp\nVERDICT: UNFAITHFUL")
+    assert v == "UNFAITHFUL" and issues == ["wrong domain", "missing hyp"]
+    assert parse_verdict("ok\n**VERDICT: FAITHFUL**")[0] == "FAITHFUL"
+    assert parse_verdict("<think>never ends") == (None, [])
+
+
+def test_semantic_repair_and_analysis(tmp_path):
+    from experiments.e3 import semantic
+
+    f = FakeFormalizer()
+    loop.run(args_for(tmp_path, max_turns=2), pool_factory=FakePool(ok_from=0), formalizer=f)
+    src = tmp_path / "repair.jsonl"
+    rows = read(src)
+    judg = tmp_path / "j.jsonl"
+    with judg.open("w") as fh:
+        for i, r in enumerate(rows):
+            fh.write(json.dumps({"id": r["id"], "model": r["model"], "seed": r["seed"], "sample_idx": r["sample_idx"],
+                                 "judge_verdict": "UNFAITHFUL" if i % 2 == 0 else "FAITHFUL",
+                                 "judge_issues": ["conclusion too weak"], "judge_completion_tokens": 3}) + "\n")
+    out = tmp_path / "sem.jsonl"
+    a = argparse.Namespace(model="qwen3-8b", source=str(src), judgments=[str(judg)], out=str(out), repair_format="chat",
+                           with_context=False, dataset="data/proofnet_verified/proofnet-verified-4.28.jsonl",
+                           seed_engine=0, timeout=10)
+    f2 = FakeFormalizer()
+    semantic.cmd_repair(a, pool_factory=FakePool(ok_from=0), formalizer=f2)
+    sem = read(out)
+    assert all(r["model"] == "qwen3-8b+repair+sem" for r in sem)
+    changed = [r for r in sem if r["semantic_changed"]]
+    assert len(changed) == 2 and all(r["turns"][-1]["source"] == "semantic" for r in changed)
+    conv = f2.calls[0][0][0]
+    assert conv[-1]["role"] == "user" and "conclusion too weak" in conv[-1]["content"]
+    # analysis: +sem only at the final budget, compared with its source
+    for r in rows + sem:
+        r.update(typecheck=True, beq_plus=r.get("semantic_changed", False))
+    s = analyze.summarize(rows + sem, [1, 2])
+    assert [t["budget"] for t in s["table"] if t["model"].endswith("+sem")] == [2]
+    assert s["tests"]["semantic_vs_source"][0]["diff"] > 0
+    t = [t for t in s["table"] if t["model"].endswith("+sem")][0]
+    assert t["gen_tokens"][0] > [t for t in s["table"] if t["model"] == "qwen3-8b+repair" and t["budget"] == 2][0]["gen_tokens"][0]
+    assert "precision" in analyze.judge_agreement(read(judg), rows)

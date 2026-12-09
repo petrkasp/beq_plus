@@ -74,11 +74,27 @@ not equivalent (conclusion replaced by `True`). TC 3/4, BEq+ 2/4.
 Real runs: see the header of `run_loop.pbs`. Run a GPU smoke test first
 (`EXTRA="--limit 5" N=2 TAG=_smoke`) to measure time per turn.
 
-## Next: the semantic round
+## Semantic round (`semantic.py`)
 
-The plan's second stage adds one round of *semantic* feedback after a statement
-typechecks: an LLM judge compares it with the informal statement and, if it finds a
-mismatch, its critique becomes the next user turn. In this code that is a second
-check after `check["ok"]` in `loop.py`'s advance step (same history mechanics, a
-`judge` backend from `formalizers.py`), with `stop_turn` then meaning "accepted by
-typecheck and judge". Left out until the typecheck-only loop has results.
+After the compile budget, an LLM judge (Qwen3-8B, thinking) reviews every typechecked final
+statement against the informal problem and answers FAITHFUL / UNFAITHFUL with a list of
+issues (identical statements judged once). Every UNFAITHFUL statement gets one more
+formalizer turn with the issues as feedback (chat; one fresh prompt for Kimina, which copies
+in a chat). The new statement replaces the old one only if it typechecks, so the round can
+never lose a typechecking statement. Rows get the model tag `<source>+sem`; `analyze.py`
+reports them at the final budget, compares each with its source (paired test) and, with
+`--judgments`, tabulates judge verdicts against BEq+ (the judge as second opinion).
+Lean failures in this round keep the old prediction and flag the row (`semantic_error`).
+
+## Cross-model repair
+
+`--init-from <Kimina E2 file> --init-model kimina-7b --model qwen3-8b`: Kimina's sample is
+turn 0 and Qwen3 repairs it (model tag `kimina-7b>qwen3-8b+repair`). `analyze.py` pairs it
+with `kimina-7b+resample` (same drafter, same number of generations; tokens differ and are
+reported).
+
+## Full run
+
+`submit_full.sh` (on a MetaCentrum frontend) submits everything for seeds 0-2 with PBS
+dependencies: 8 loop configurations per seed, each followed by scoring, judge, semantic
+repair and scoring of the `+sem` output. Job ids land in `results/e3/jobs.txt`.

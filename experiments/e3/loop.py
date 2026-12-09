@@ -271,6 +271,9 @@ def run(args, pool_factory=None, formalizer=None) -> None:
         pool.close()
 
     model_tag = f"{run_name}+{args.strategy}" + ("-single" if args.strategy == "repair" and args.repair_format == "single" else "")
+    if args.init_from and args.init_model and args.init_model != cfg.key:
+        # cross-model: another model drafted turn 0 (e.g. "kimina-7b>qwen3-8b+repair")
+        model_tag = f"{args.init_model}>{model_tag}"
     with out.open("w") as f:
         for s in state:
             last = s["turns"][-1] if s["turns"] else {}

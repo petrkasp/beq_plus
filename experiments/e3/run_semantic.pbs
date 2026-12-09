@@ -1,0 +1,35 @@
+#!/bin/bash
+# E3 semantic round on MetaCentrum. STAGE=judge: the LLM judge reviews typechecked statements of IN.
+# STAGE=repair: MODEL gets one turn to fix what the judge flagged, then a typecheck; writes <IN>+sem.
+# See experiments/e3/submit_full.sh for the chained submission.
+# Env: STAGE, IN (a loop output), MODEL (repair: the formalizer of IN), FORMAT (chat|single), JUDGE (qwen3-8b),
+#      PY, WORKERS (4), TIMEOUT (120).
+#PBS -N e3_sem
+#PBS -l select=1:ncpus=8:ngpus=1:mem=64gb:scratch_local=20gb:gpu_mem=40gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${STAGE:?set STAGE}" "${IN:?set IN}" "${REPO:?set REPO}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+PY="${PY:-$SUBMIT_HOME/beq_plus_e2/.env-e2/bin/python}"
+LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+
+cd "$REPO"
+NAME="$(basename "$IN" .jsonl)"          # e.g. kimina-7b+resample_s0
+BASE="${NAME%_s*}"; SEED="${NAME##*_s}"
+JUDG="results/e3/semantic/judge/${NAME}.jsonl"
+if [ "$STAGE" = judge ]; then
+  mkdir -p results/e3/semantic/judge
+  "$PY" -m experiments.e3.semantic judge --inputs "$IN" --out "$JUDG" --judge "${JUDGE:-qwen3-8b}"
+else
+  : "${MODEL:?set MODEL}"
+  "$PY" -m experiments.e3.semantic repair --model "$MODEL" --repair-format "${FORMAT:-chat}" \
+      --source "$IN" --judgments "$JUDG" --out "results/e3/generated/${BASE}+sem_s${SEED}.jsonl" \
+      --lean-project "$LEAN_PROJECT" --workers "${WORKERS:-4}" --timeout "${TIMEOUT:-120}"
+fi

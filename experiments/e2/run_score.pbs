@@ -21,7 +21,7 @@
 #   qsub -J 0-7 -v REPO=$PWD,IN=$f,NSHARDS=8,TIMEOUT=600,MAX_ATTEMPTS=3 experiments/e2/run_score.pbs
 # After a scorer fix (SCORER_REV bump), re-score affected rows with a preset, e.g. RESCORE_STALE=lets
 # (avoid backslashes in qsub -v values: PBS mangles them).
-# Env: RESCORE_STALE, MAX_ATTEMPTS, OUT_DIR (default results/e2/scored), TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH (1/0).
+# Env: PY (default .env-score/bin/python in REPO), RESCORE_STALE, MAX_ATTEMPTS, OUT_DIR (default results/e2/scored), TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, COPY_TO_SCRATCH (1/0).
 #PBS -N e2_score
 #PBS -l select=1:ncpus=16:mem=72gb:scratch_local=40gb
 #PBS -l walltime=12:00:00
@@ -68,7 +68,7 @@ fi
 
 cd "$REPO"
 mkdir -p "$OUT_DIR"
-.env-score/bin/python score.py --predictions "$IN" \
+"${PY:-.env-score/bin/python}" score.py --predictions "$IN" \
     --out "$OUT" $SHARD_ARGS \
     --workers "$WORKERS" --timeout "$TIMEOUT" --warmup-timeout 3600 --max-attempts "${MAX_ATTEMPTS:-2}" \
     ${RESCORE_STALE:+--rescore-stale "$RESCORE_STALE"} \
