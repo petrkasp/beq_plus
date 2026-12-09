@@ -79,3 +79,18 @@ def test_newest_scorer_revision_wins():
     ]
     got = latest_by_key(rows)
     assert got["k"]["beq_plus"] is True and got["j"]["beq_plus"] is True
+
+
+def test_repl_crash_is_counted_as_failure():
+    import pytest
+
+    from score import TimeoutCountingServer
+
+    class Dead:
+        def run(self, *a, **k):
+            raise ConnectionAbortedError("REPL died")
+
+    s = TimeoutCountingServer(Dead())
+    with pytest.raises(ConnectionAbortedError):
+        s.run("x")
+    assert (s.timeouts, s.crashes, s.failures) == (0, 1, 1)
