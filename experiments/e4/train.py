@@ -163,10 +163,31 @@ def pick_attempts(rows: list[dict]) -> list[dict] | None:
              "errors": r.get("typecheck_errors") or []} for r in chosen]
 
 
+def safe_chat(llm, convs: list[list[dict]], seeds: list[int]):
+    """llm.chat, but a failed request (e.g. prompt + max_tokens over the context) gives an empty answer
+    instead of killing the run. Only the reflector / curator use this; their failures are logged."""
+    one = getattr(llm, "_one", None)
+    if one is None:
+        return llm.chat(convs, seeds)
+    from concurrent.futures import ThreadPoolExecutor
+
+    from ..e3.formalizers import Completion
+
+    def call(c, s):
+        try:
+            return one(c, s)
+        except Exception as e:  # noqa: BLE001
+            print(f"[warn] reflector/curator request failed: {type(e).__name__}: {str(e)[:200]}", flush=True)
+            return Completion(f"(request failed: {type(e).__name__})", "error")
+
+    with ThreadPoolExecutor(getattr(llm, "concurrency", 16)) as ex:
+        return list(ex.map(call, convs, seeds))
+
+
 def ask_json(llm, messages: list[dict], seed: int, tries: int = 2) -> tuple[dict | None, list[str]]:
     raws = []
     for t in range(tries):
-        c = llm.chat([messages], [seed + t])[0]
+        c = safe_chat(llm, [messages], [seed + t])[0]
         raws.append(c.text)
         obj = extract_json(c.text)
         if obj is not None:
@@ -176,11 +197,11 @@ def ask_json(llm, messages: list[dict], seed: int, tries: int = 2) -> tuple[dict
 
 def ask_json_batch(llm, batch: list[list[dict]], seed: int) -> list[tuple[dict | None, str]]:
     """One call per conversation in parallel; unparseable answers are retried once (in parallel too)."""
-    comps = llm.chat(batch, [seed + i for i in range(len(batch))])
+    comps = safe_chat(llm, batch, [seed + i for i in range(len(batch))])
     res = [(extract_json(c.text), c.text) for c in comps]
     redo = [i for i, (o, _) in enumerate(res) if o is None]
     if redo:
-        again = llm.chat([batch[i] for i in redo], [seed + 10_000 + i for i in redo])
+        again = safe_chat(llm, [batch[i] for i in redo], [seed + 10_000 + i for i in redo])
         for i, c in zip(redo, again):
             res[i] = (extract_json(c.text), res[i][1] + "\n\n=== retry ===\n\n" + c.text)
     return res
