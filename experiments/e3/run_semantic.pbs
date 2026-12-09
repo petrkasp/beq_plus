@@ -5,7 +5,7 @@
 # Env: STAGE, IN (a loop output), MODEL (repair: the formalizer of IN), FORMAT (chat|single), JUDGE (qwen3-8b),
 #      PY, WORKERS (4), TIMEOUT (120).
 #PBS -N e3_sem
-#PBS -l select=1:ncpus=8:ngpus=1:mem=64gb:scratch_local=20gb:gpu_mem=40gb
+#PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:scratch_local=20gb:gpu_mem=40gb
 #PBS -l walltime=24:00:00
 #PBS -j oe
 
