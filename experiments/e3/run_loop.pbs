@@ -35,7 +35,7 @@ EXTRA="${EXTRA:-}"
 TAG="${TAG:-}"
 PY="${PY:-${PBS_O_HOME:-$HOME}/beq_plus_e2/.env-e2/bin/python}"   # vLLM + lean-interact env (the E2 venv)
 INIT_ARGS=""
-if [ -n "${INIT:-}" ]; then INIT_ARGS="--init-from $INIT --init-model $MODEL"; fi
+if [ -n "${INIT:-}" ]; then INIT_ARGS="--init-from $INIT --init-model ${INIT_MODEL:-$MODEL}"; fi   # INIT_MODEL: cross-model drafter
 
 # Compute nodes set $HOME to their own site's storage: use the submitter's home (brno2).
 SUBMIT_HOME="${PBS_O_HOME:-$HOME}"

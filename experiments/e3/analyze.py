@@ -33,7 +33,27 @@ from ..e2.aggregate import bootstrap_ci, holm, is_flagged, load_rows, sign_flip_
 
 
 def flagged(r: dict) -> bool:
-    return bool(r.get("loop_error")) or is_flagged(r)
+    return bool(r.get("loop_error")) or bool(r.get("semantic_error")) or is_flagged(r)
+
+
+def judge_agreement(judgments: list[dict], scored: list[dict]) -> str:
+    """The judge as a second opinion: its verdicts against BEq+ on the same (typechecked) statements."""
+    by = {(r["id"], r["model"], r["seed"], r["sample_idx"]): r for r in scored}
+    c = defaultdict(int)
+    for j in judgments:
+        r = by.get((j["id"], j["model"], j["seed"], j["sample_idx"]))
+        if r is None or flagged(r) or not r.get("typecheck"):
+            continue
+        c[(j.get("judge_verdict"), bool(r.get("beq_plus")))] += 1
+    tp, fp = c[("FAITHFUL", True)], c[("FAITHFUL", False)]
+    fn, tn = c[("UNFAITHFUL", True)], c[("UNFAITHFUL", False)]
+    none = c[(None, True)] + c[(None, False)]
+    prec = tp / (tp + fp) if tp + fp else float("nan")
+    rec = tp / (tp + fn) if tp + fn else float("nan")
+    return ("| judge \\ BEq+ | equivalent | not proven |\n|---|---|---|\n"
+            f"| FAITHFUL | {tp} | {fp} |\n| UNFAITHFUL | {fn} | {tn} |\n\n"
+            f"No verdict: {none}. Judge precision w.r.t. BEq+ {prec:.1%}, recall {rec:.1%}. "
+            "BEq+ misses many true equivalences (recall ~50% on ProofNetVerif), so FAITHFUL & not proven is not necessarily a judge error.")
 
 
 def correct_at(r: dict, b: int, metric: str) -> bool:
@@ -42,7 +62,27 @@ def correct_at(r: dict, b: int, metric: str) -> bool:
 
 
 def tokens_at(r: dict, b: int, field: str) -> int:
-    return sum(int(t.get(field) or 0) for t in (r.get("turns") or [])[:b])
+    """Tokens of the first b generations; a semantic-round row (`+sem`) at its final budget also
+    counts the semantic repair turn and the judge's tokens."""
+    turns = r.get("turns") or []
+    n = sum(int(t.get(field) or 0) for t in turns[:b])
+    if r.get("semantic") and b >= int(r.get("max_turns") or 0):
+        n += sum(int(t.get(field) or 0) for t in turns[b:])
+        n += int(r.get(f"judge_{field}") or 0)
+    return n
+
+
+def is_sem(model: str) -> bool:
+    return model.endswith("+sem")
+
+
+def resample_base(model: str, models: set) -> str | None:
+    """Budget-matched baseline of a repair variant: the same drafter's +resample run."""
+    prefix = model[: model.rindex("+repair")]
+    for cand in (prefix + "+resample", prefix.split(">")[0] + "+resample"):
+        if cand in models:
+            return cand
+    return None
 
 
 def per_problem(rows: list[dict], b: int, metric: str) -> dict:
@@ -69,6 +109,8 @@ def summarize(rows: list[dict], budgets: list[int]) -> dict:
     table = []
     for m in models:
         for b in budgets:
+            if is_sem(m) and b != budgets[-1]:
+                continue  # the semantic round runs after the full compile budget
             per_seed = defaultdict(lambda: defaultdict(list))
             for r in rows:
                 if r["model"] != m:
@@ -94,21 +136,32 @@ def summarize(rows: list[dict], budgets: list[int]) -> dict:
                 "flagged": sum(len(d["flagged"]) for d in per_seed.values()),
             })
 
-    tests = {"repair_vs_resample": [], "vs_budget1": []}
+    tests = {"repair_vs_resample": [], "vs_budget1": [], "semantic_vs_source": []}
     rng = np.random.default_rng(0)
     pps = {b: per_problem(rows, b, "beq_plus") for b in budgets}
+    mset = set(models)
     for b in budgets:
         for m in models:
-            if "+repair" not in m:
+            if "+repair" not in m or is_sem(m):
                 continue
-            base = m[: m.rindex("+repair")] + "+resample"
-            if base not in models:
+            base = resample_base(m, mset)
+            if base is None:
                 continue
             common = sorted(set(seeds[m]) & set(seeds[base]))
             diff = problem_vector(pps[b], m, common, ids) - problem_vector(pps[b], base, common, ids)
             tests["repair_vs_resample"].append({"a": m, "b": base, "budget": b, "diff": float(diff.mean()),
                                                  "ci": bootstrap_ci(diff, rng=rng), "p": sign_flip_test(diff, rng=rng)})
+    bmax = budgets[-1]
     for m in models:
+        src = m[: -len("+sem")] if is_sem(m) else None
+        if src in mset:
+            common = sorted(set(seeds[m]) & set(seeds[src]))
+            diff = problem_vector(pps[bmax], m, common, ids) - problem_vector(pps[bmax], src, common, ids)
+            tests["semantic_vs_source"].append({"a": m, "b": src, "budget": bmax, "diff": float(diff.mean()),
+                                                "ci": bootstrap_ci(diff, rng=rng), "p": sign_flip_test(diff, rng=rng)})
+    for m in models:
+        if is_sem(m):
+            continue
         for b in budgets[1:]:
             diff = problem_vector(pps[b], m, seeds[m], ids) - problem_vector(pps[budgets[0]], m, seeds[m], ids)
             tests["vs_budget1"].append({"a": m, "budget": b, "diff": float(diff.mean()),
@@ -144,11 +197,15 @@ def main() -> None:
     ap.add_argument("scored", nargs="+")
     ap.add_argument("--budgets", type=int, nargs="+", default=None, help="default 1..max_turns")
     ap.add_argument("--out", default=None, help="writes OUT.md and OUT.json")
+    ap.add_argument("--judgments", nargs="*", default=None, help="semantic.py judge outputs: add judge-vs-BEq+ agreement")
     args = ap.parse_args()
     rows = load_rows(args.scored)
     budgets = args.budgets or list(range(1, max(int(r.get("max_turns") or 1) for r in rows) + 1))
     s = summarize(rows, budgets)
     md = to_markdown(s)
+    if args.judgments:
+        js = [json.loads(l) for p in args.judgments for l in open(p) if l.strip()]
+        md += "\n\n### Judge vs BEq+ (typechecked final statements)\n\n" + judge_agreement(js, rows)
     print(md)
     if args.out:
         open(args.out + ".md", "w").write(md + "\n")
