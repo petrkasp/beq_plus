@@ -227,6 +227,9 @@ def beql(
 
 
 GUARDS = ("original", "header", "all")
+# Default of the thesis harness CLIs (score.py, run_proofnetverif.py), chosen 2026-12-09 to keep false positives low.
+# `beq_plus()` itself keeps the upstream default so the older reproduction scripts stay unchanged.
+DEFAULT_GUARD = "all"
 
 
 def beq_plus(
