@@ -57,7 +57,7 @@ problems where all three references are scorable on Lean 4.28.
 - BEq+ has false negatives (recall about 48% on ProofNetVerif), so "penalized" counts are lower bounds.
 - The strict guard rejects a reference against *itself* on 2 problems (Axler 1.3, Herstein 2.8.15), where the
   statement is provable outright. That is the expected cost of the guard; report it.
-- The audit labels ship with ProofNet-Verified. The `cost_usd` fields suggest they were produced with an LLM. [CHECK in their paper]
+- The audit labels ship with ProofNet-Verified. They come from a semi-automated pipeline: Lean proofs of q and of ¬q (106 of the 205 unfaithful items are refuted formally), an iterative LLM faithfulness judge, and human review of the 53 items the judge flagged. So the faithful / not-faithful split is only partly formally certified, and BEq+ agreeing with it on 359/367 is agreement with that pipeline, not with pure human labels.
 - Only 1 sample for the Apriel systems, and the RAutoformalizer runs are single seeds with 8 samples.
 
 ## Files
