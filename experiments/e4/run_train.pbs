@@ -1,0 +1,72 @@
+#!/bin/bash
+# E4 ACE training job for MetaCentrum (PBS): one job = one (generator, fold).
+# Starts two vLLM OpenAI servers (generator on :8000, reflector/curator on :8001) and a pool of
+# Lean workers that score every sample like score.py (typecheck + strict BEq+).
+#
+# Same one-time setup as E3 (the E2 venv with vLLM + lean-interact, $HOME/lean428, elan in $HOME/.elan).
+#
+# Smoke test (2 steps on 16 training problems, ~30-60 min):
+#   qsub -v REPO=$HOME/beq_plus_e4,FOLD=0,TAG=_smoke,EXTRA="--limit 16 --epochs 1 --batch 8" experiments/e4/run_train.pbs
+# Full fold (2 epochs over ~137 training problems, val on ~46):
+#   for f in 0 1; do qsub -v REPO=$HOME/beq_plus_e4,FOLD=$f experiments/e4/run_train.pbs; done
+# Resumable: re-submitting the same job continues from <out-dir>/state.json.
+#
+# GPUs: by default two GPUs, one model each. On a single GPU with >= 80 GB both servers share it
+#   (submit with: qsub -l select=1:ncpus=16:ngpus=1:mem=120gb:scratch_local=40gb:gpu_mem=80gb ...).
+# Env: GEN (kimina-7b), REFL (qwen3-8b), PY, WORKERS (10), TIMEOUT (120), EXTRA, TAG, LEAN_PROJECT.
+#PBS -N e4_ace
+#PBS -l select=1:ncpus=16:ngpus=2:mem=120gb:scratch_local=40gb:gpu_mem=40gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?set REPO}" "${FOLD:?set FOLD}"
+GEN="${GEN:-kimina-7b}"
+REFL="${REFL:-qwen3-8b}"
+WORKERS="${WORKERS:-10}"
+TIMEOUT="${TIMEOUT:-120}"
+EXTRA="${EXTRA:-}"
+TAG="${TAG:-}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+PY="${PY:-$SUBMIT_HOME/beq_plus_e2/.env-e2/bin/python}"
+LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+export NO_PROXY="localhost,127.0.0.1${NO_PROXY:+,$NO_PROXY}" no_proxy="localhost,127.0.0.1${no_proxy:+,$no_proxy}"
+module add python/3.10.4-gcc-8.3.0-ovkjwzd || true
+
+cd "$REPO"
+OUT_DIR="results/e4/train/${GEN}${TAG}_f${FOLD}"
+mkdir -p "$OUT_DIR"
+hf_id() { "$PY" -c "from experiments.e2.models import CONFIGS as C; c=C['$1']; print(c.hf_id, c.max_model_len)"; }
+read -r GEN_ID GEN_LEN <<<"$(hf_id "$GEN")"
+read -r REFL_ID REFL_LEN <<<"$(hf_id "$REFL")"
+
+NGPU=$(nvidia-smi -L | wc -l)
+if [ "$NGPU" -ge 2 ]; then GEN_DEV=0; REFL_DEV=1; MEM=0.88; else GEN_DEV=0; REFL_DEV=0; MEM=0.42; fi
+echo "GPUs: $NGPU ($(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | tr '\n' ';'))"
+
+PIDS=()
+cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done; clean_scratch || true; }
+trap cleanup TERM EXIT
+VLLM="$(dirname "$PY")/vllm"
+CUDA_VISIBLE_DEVICES=$GEN_DEV "$VLLM" serve "$GEN_ID" --port 8000 --seed 0 --max-model-len "$GEN_LEN" \
+    --gpu-memory-utilization $MEM --trust-remote-code > "$OUT_DIR/vllm_gen.log" 2>&1 &
+PIDS+=($!)
+if [ "$NGPU" -lt 2 ]; then sleep 120; fi   # let the first server claim its share before the second starts
+CUDA_VISIBLE_DEVICES=$REFL_DEV "$VLLM" serve "$REFL_ID" --port 8001 --seed 0 --max-model-len "$REFL_LEN" \
+    --gpu-memory-utilization $MEM --trust-remote-code > "$OUT_DIR/vllm_refl.log" 2>&1 &
+PIDS+=($!)
+for port in 8000 8001; do
+  for i in $(seq 1 180); do
+    if curl -sf "http://localhost:$port/v1/models" > /dev/null; then echo "server :$port up after $((i*10)) s"; break; fi
+    sleep 10
+    if [ "$i" = 180 ]; then echo "server :$port did not start"; tail -50 "$OUT_DIR"/vllm_*.log; exit 1; fi
+  done
+done
+
+"$PY" -m experiments.e4.train --model "$GEN" --refl-model "$REFL" --fold "$FOLD" --out-dir "$OUT_DIR" \
+    --gen-base-url http://localhost:8000/v1 --refl-base-url http://localhost:8001/v1 \
+    --workers "$WORKERS" --timeout "$TIMEOUT" --lean-project "$LEAN_PROJECT" $EXTRA
