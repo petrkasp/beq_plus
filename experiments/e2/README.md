@@ -59,23 +59,23 @@ with `TIMEOUT=600`. Rows that only resolved at 600 s must be reported, since BEq
 per-call timeout is part of the metric's definition. Rows that never resolve are left out
 (`aggregate.py --flagged exclude`), and the pessimistic bound is `--flagged fail`.
 
-## Results (2026-12-09, scorer rev 3)
+## Results (2026-12-09, strict BEq+ guard, scorer rev 5)
 
-Data: per-sample scored rows (compact, no raw outputs) on branch `e2-results`,
-`results/e2/compact/` at 98f33df. Summary: `results/e2/summary.{md,json}`
-(`summary_flagged_as_fail.md` counts the 34 unresolved samples as wrong; this
-changes no number by more than 0.2 points).
+Full tables with the significance tests: `results/e2/summary.md`. Per-sample data on branch
+`e2-results`, `results/e2/compact/` (strict at 7f298ac, upstream guard at a3f05be).
 
-| model | TC@1 | BEq+@1 | BEq+@8 | tokens / correct |
-|---|---|---|---|---|
-| Kimina-Autoformalizer-7B | 71.2 ± 1.0 | 32.0 ± 0.0 | 44.6 ± 0.2 | 302 |
-| Goedel-Formalizer-V2-8B | 63.4 ± 0.4 | 24.8 ± 0.3 | 38.4 ± 1.0 | 2,580 |
-| Qwen3-8B (thinking) | 9.6 ± 0.6 | 2.2 ± 0.1 | 7.4 ± 0.3 | 155,631 |
+| model | TC@1 | BEq+@1 | BEq+@8 | BEq+@1 / @8, upstream guard | tokens / correct |
+|---|---|---|---|---|---|
+| Kimina-Autoformalizer-7B | 71.2 ± 1.0 | 31.1 ± 0.1 | 43.8 ± 0.2 | 32.0 / 44.6 | 311 |
+| Goedel-Formalizer-V2-8B | 63.3 ± 0.4 | 23.5 ± 0.3 | 37.5 ± 1.0 | 24.8 / 38.4 | 2,743 |
+| Qwen3-8B (thinking) | 9.6 ± 0.6 | 1.7 ± 0.1 | 6.7 ± 0.6 | 2.2 / 7.4 | 198,045 |
 
 Mean ± sd over 3 seeds, 8 samples per problem, 367 problems. All pairwise
-differences are significant after Holm (largest p: Kimina vs Goedel at @8, 0.046).
-Kimina and Goedel together solve 237 distinct problems at least once across the
-24 samples (Kimina 178, Goedel 156, 58 only by Goedel).
+differences are significant after Holm (largest p: Kimina vs Goedel at @8, 0.045).
+42 samples still time out at typecheck even at 600 s and are left out; counting
+them as wrong lowers no number by more than 0.2 points. Kimina and Goedel together
+solve 234 distinct problems at least once across 24 samples (Kimina 175, Goedel
+153, 59 only by Goedel).
 
 Observations:
 - Qwen3-8B mostly writes Lean 3 / invented Mathlib names (`[group G]`, `isOpen`,
@@ -85,6 +85,9 @@ Observations:
   Mathlib version drift penalises models trained on older Mathlib.
 - Kimina writes exactly the `open` lines of ProofNet's headers, i.e. it has seen
   this benchmark's format.
-- Scoring fixes made along the way (all rows re-scored): typed `let` statements
-  were cut as proofs (`lean_fixes.py`), and `simp_all_arith!` silently failed on
-  Lean 4.28 inside BEq+.
+- Scoring fixes made along the way (all affected rows re-scored): typed `let`
+  statements were cut as proofs (`lean_fixes.py`, rev 2), `simp_all_arith!`
+  silently failed on Lean 4.28 inside BEq+ (rev 3), OOM-killed Lean workers read
+  as "not proven" (rev 4), and the strict guard (rev 5) blocks proofs of targets
+  that are provable on their own, which turned 228 upstream-correct samples into
+  not proven without changing the ranking.
