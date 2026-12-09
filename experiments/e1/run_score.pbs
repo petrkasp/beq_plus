@@ -22,7 +22,7 @@
 
 set -euo pipefail
 : "${REPO:?set REPO}"
-WORKERS="${WORKERS:-16}"
+WORKERS="${WORKERS:-12}"   # 16 Lean workers in 72 GB saw cgroup OOM kills
 SUBMIT_HOME="${PBS_O_HOME:-$HOME}"   # compute nodes set $HOME to their own site's storage
 LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
 # elan must use the brno home too: without ELAN_HOME it uses $HOME/.elan of the compute

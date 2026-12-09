@@ -15,6 +15,7 @@ Output: the same rows plus
                         does not typecheck on this Lean version
     lean_timeouts       int    Lean calls that timed out while scoring this row. A row that typechecks but is
                         not proven equivalent with a timeout in its ProofNet-Verified check gets error="beq_timeout"
+    lean_crashes        int    Lean calls whose REPL died or answered garbage (e.g. OOM kill); flagged like timeouts
     flagged_refs        list[str]  with --references: reference sets whose verdict may be a timeout artifact
                         (their beq_plus_<ref> is then not a real 0); such rows get error="ref_timeout" if
                         nothing else went wrong, and are re-scored on resume
@@ -51,7 +52,8 @@ MAX_ERROR_CHARS = 1000
 # Bumped when a scorer fix changes results. Rows carry it as `scorer_rev`; see --rescore-stale.
 #   1: first E1/E2 runs.  2: typed `let` in statements no longer cut (lean_fixes.py).
 #   3: BEq+ uses `simp_all! +arith +decide` where Lean rejects `simp_all_arith!` (beq_plus.configure_tactics).
-SCORER_REV = 3
+#   4: a Lean REPL crash during BEq+ (e.g. an OOM-killed worker) is flagged like a timeout, not read as "not proven".
+SCORER_REV = 4
 # Named --rescore-stale patterns, so job scripts need no backslashes (PBS `qsub -v` mangles them).
 # A preset is a regex (matched against "id\nprediction") or a predicate on the stored row.
 RESCORE_PRESETS = {
@@ -77,6 +79,7 @@ class TimeoutCountingServer:
         self._server = server
         self._warmup_timeout = warmup_timeout
         self.timeouts = 0
+        self.crashes = 0
 
     def run(self, *args, **kwargs):
         # After a timeout the Lean process is restarted, and its first `import Mathlib` is slow
@@ -94,6 +97,17 @@ class TimeoutCountingServer:
             self.timeouts += 1
             self._server._needs_warmup = True
             raise
+        except Exception:
+            # The REPL died mid-call (e.g. an OOM kill: BrokenPipe -> ConnectionAbortedError) or sent garbage.
+            # BEq+'s check_proof_sub swallows these and reports "not proven", so count them like timeouts.
+            self.crashes += 1
+            self._server._needs_warmup = True
+            raise
+
+    @property
+    def failures(self) -> int:
+        """Lean calls whose answer is unknown (timed out or crashed): a 0 after one of these is not a real 0."""
+        return self.timeouts + self.crashes
 
     def __getattr__(self, name):
         return getattr(self._server, name)
@@ -172,9 +186,9 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
     out["typecheck"], out["typecheck_errors"], out["error"] = ok, errors, reason
     pnv_timeouts = 0
     if ok:
-        before = server.timeouts
+        before = server.failures
         out["beq_plus"] = bool(beq_plus(problem.references["pnv"], pred, problem.src_header, server, timeout))
-        pnv_timeouts = server.timeouts - before
+        pnv_timeouts = server.failures - before
 
     # Extra reference sets (E1). Each is scored in its own header, independently of the ProofNet-Verified
     # typecheck: a prediction can be ill-typed in one header and fine in another (e.g. `noncomputable section`).
@@ -191,14 +205,15 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
         elif not ref_ok:
             out[f"beq_plus_{ref}"] = None  # the reference itself is ill-typed on this Lean version
         else:
-            before = server.timeouts
+            before = server.failures
             verdict = bool(beq_plus(problem.references[ref], pred, problem.ref_headers[ref], server, timeout))
             out[f"beq_plus_{ref}"] = verdict
-            if not verdict and server.timeouts > before:
+            if not verdict and server.failures > before:
                 flagged_refs.append(ref)
     if extra_refs:
         out["flagged_refs"] = flagged_refs
     out["lean_timeouts"] = server.timeouts
+    out["lean_crashes"] = server.crashes
     if ok and not out["beq_plus"] and pnv_timeouts:
         # Not proven, but at least one proof attempt timed out: flag rather than report a clean 0.
         out["error"] = "beq_timeout"
