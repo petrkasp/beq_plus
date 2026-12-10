@@ -16,6 +16,15 @@ from tqdm import tqdm
 
 _server: AutoLeanServer | None = None
 _fn: Callable | None = None
+_init_error: str | None = None
+
+
+class WorkerInitError(RuntimeError):
+    """A worker could not start (e.g. a missing module). Fatal: raised in the parent, never retried.
+
+    multiprocessing.Pool respawns workers whose initializer raises, forever and silently
+    (E3 full run, 2026-12-09: 17-21 h of jobs doing nothing). So `_init` records the error
+    instead, and the first task on that worker re-raises it through imap to the parent."""
 
 
 def _init(config: LeanREPLConfig, fn: Callable, warmup_cmd: str | None = None, warmup_timeout: int = 900) -> None:
@@ -25,12 +34,17 @@ def _init(config: LeanREPLConfig, fn: Callable, warmup_cmd: str | None = None, w
     storage (seen on MetaCentrum: 400 s cold vs. seconds warm). Running it once here, with its own
     long timeout, keeps that cost out of the per-call timeout of the first real task.
     """
-    global _server, _fn
-    _server = AutoLeanServer(config=config)
-    _fn = fn
-    from beq_plus import configure_tactics  # Lean-version-dependent tactic spelling (simp_all_arith!)
+    global _server, _fn, _init_error
+    try:
+        _server = AutoLeanServer(config=config)
+        _fn = fn
+        from beq_plus import configure_tactics  # Lean-version-dependent tactic spelling (simp_all_arith!)
 
-    print(f"[worker {os.getpid()}] simp_all_arith tactic: {configure_tactics(_server)}", flush=True)
+        print(f"[worker {os.getpid()}] simp_all_arith tactic: {configure_tactics(_server)}", flush=True)
+    except BaseException as e:  # see WorkerInitError
+        _init_error = f"{type(e).__name__}: {e}\n{traceback.format_exc(limit=8)}"
+        print(f"[worker {os.getpid()}] INIT FAILED: {_init_error}", flush=True)
+        return
     if warmup_cmd:
         t0 = time.time()
         try:
@@ -41,6 +55,8 @@ def _init(config: LeanREPLConfig, fn: Callable, warmup_cmd: str | None = None, w
 
 
 def _call(task: dict) -> dict:
+    if _init_error is not None:
+        raise WorkerInitError(f"Lean worker failed to start: {_init_error}")
     assert _server is not None and _fn is not None
     try:
         return _fn(_server, task)
