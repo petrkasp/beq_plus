@@ -65,6 +65,22 @@ def req_seed(seed: int, phase: int, step: int, pidx: int, j: int) -> int:
 
 # ------------------------------------------------------------------ Lean scoring
 
+def _init_or_die(*initargs):
+    """Worker initializer: a worker that cannot start its Lean server (missing module, broken toolchain)
+    kills the whole run instead of letting multiprocessing respawn it forever (seen in E3)."""
+    try:
+        _init(*initargs)
+    except BaseException:
+        import os
+        import signal
+        import traceback
+
+        traceback.print_exc()
+        print(f"[worker {os.getpid()}] initialisation failed; stopping the run", flush=True)
+        os.kill(os.getppid(), signal.SIGTERM)
+        os._exit(1)
+
+
 class ScorePool:
     """Persistent pool of Lean REPLs running score.py's `score_row` (typecheck + strict BEq+)."""
 
@@ -73,7 +89,7 @@ class ScorePool:
 
         config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
         warm = "import Mathlib" if args.warmup_timeout > 0 else None
-        self.pool = mp.get_context("spawn").Pool(args.workers, initializer=_init,
+        self.pool = mp.get_context("spawn").Pool(args.workers, initializer=_init_or_die,
                                                  initargs=(config, score_row, warm, args.warmup_timeout))
         self.warmup_timeout = args.warmup_timeout
 
