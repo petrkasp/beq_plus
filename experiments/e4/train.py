@@ -39,13 +39,12 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
-import multiprocessing as mp
 import random
 import time
 from pathlib import Path
 
 from lean_env import add_lean_args, make_repl_config
-from parallel import _call, _init
+from parallel import _call, make_pool
 from pnv_data import load_problems as load_pnv
 
 from ..e2.aggregate import is_flagged
@@ -65,22 +64,6 @@ def req_seed(seed: int, phase: int, step: int, pidx: int, j: int) -> int:
 
 # ------------------------------------------------------------------ Lean scoring
 
-def _init_or_die(*initargs):
-    """Worker initializer: a worker that cannot start its Lean server (missing module, broken toolchain)
-    kills the whole run instead of letting multiprocessing respawn it forever (seen in E3)."""
-    try:
-        _init(*initargs)
-    except BaseException:
-        import os
-        import signal
-        import traceback
-
-        traceback.print_exc()
-        print(f"[worker {os.getpid()}] initialisation failed; stopping the run", flush=True)
-        os.kill(os.getppid(), signal.SIGTERM)
-        os._exit(1)
-
-
 class ScorePool:
     """Persistent pool of Lean REPLs running score.py's `score_row` (typecheck + strict BEq+)."""
 
@@ -89,8 +72,7 @@ class ScorePool:
 
         config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
         warm = "import Mathlib" if args.warmup_timeout > 0 else None
-        self.pool = mp.get_context("spawn").Pool(args.workers, initializer=_init_or_die,
-                                                 initargs=(config, score_row, warm, args.warmup_timeout))
+        self.pool = make_pool(config, score_row, args.workers, warm, args.warmup_timeout)
         self.warmup_timeout = args.warmup_timeout
 
     def score(self, rows: list[dict], timeout: int) -> list[dict]:
