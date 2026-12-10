@@ -94,6 +94,7 @@ class LeanPool:
     """Persistent pool of Lean REPLs (one per worker), reused across rounds."""
 
     def __init__(self, args):
+        import beq_plus  # noqa: F401  preflight: fail now, in the parent, if a worker import would fail
         config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
         init = (config, check_task, "import Mathlib" if args.warmup_timeout > 0 else None, args.warmup_timeout)
         self.pool = mp.get_context("spawn").Pool(processes=args.workers, initializer=_init, initargs=init)
