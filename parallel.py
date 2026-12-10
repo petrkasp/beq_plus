@@ -54,6 +54,19 @@ def _init(config: LeanREPLConfig, fn: Callable, warmup_cmd: str | None = None, w
             print(f"[worker {os.getpid()}] warm-up failed after {time.time() - t0:.0f} s: {e}", flush=True)
 
 
+def make_pool(config: LeanREPLConfig, fn: Callable, workers: int, warmup_cmd: str | None = None,
+              warmup_timeout: int = 900):
+    """The one way to start a pool of Lean workers (score.py, E3, E4).
+
+    Imports what the workers import first, so a broken environment fails at once in the parent;
+    a worker that still fails to start makes the first task raise WorkerInitError (see there)."""
+    import beq_plus  # noqa: F401  # workers import it in _init
+
+    return mp.get_context("spawn").Pool(
+        processes=workers, initializer=_init, initargs=(config, fn, warmup_cmd, warmup_timeout)
+    )
+
+
 def _call(task: dict) -> dict:
     if _init_error is not None:
         raise WorkerInitError(f"Lean worker failed to start: {_init_error}")
@@ -125,7 +138,6 @@ def run_parallel(
     tasks = list(tasks)
     if not tasks:
         return
-    ctx = mp.get_context("spawn")
     with open(out_path, "a", encoding="utf-8") as out:
         if workers <= 1:
             _init(config, fn, warmup_cmd, warmup_timeout)
@@ -146,7 +158,7 @@ def run_parallel(
                 server.kill()
             except Exception as e:  # only costs time later
                 print(f"[main] page-cache warm-up failed after {time.time() - t0:.0f} s: {e}", flush=True)
-        with ctx.Pool(processes=workers, initializer=_init, initargs=(config, fn, warmup_cmd, warmup_timeout), maxtasksperchild=None) as pool:
+        with make_pool(config, fn, workers, warmup_cmd, warmup_timeout) as pool:
             for res in tqdm(pool.imap_unordered(_call, tasks), total=total or len(tasks), desc=desc):
                 out.write(json.dumps(res, ensure_ascii=False) + "\n")
                 out.flush()

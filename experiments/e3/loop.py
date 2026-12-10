@@ -37,13 +37,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import multiprocessing as mp
 import os
 import time
 from pathlib import Path
 
 from lean_env import add_lean_args, make_repl_config
-from parallel import _call, _init
+from parallel import _call, make_pool
 from pnv_data import load_problems as load_pnv
 
 from ..e2.generate import load_problems as load_e2_problems
@@ -94,10 +93,9 @@ class LeanPool:
     """Persistent pool of Lean REPLs (one per worker), reused across rounds."""
 
     def __init__(self, args):
-        import beq_plus  # noqa: F401  preflight: fail now, in the parent, if a worker import would fail
         config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
-        init = (config, check_task, "import Mathlib" if args.warmup_timeout > 0 else None, args.warmup_timeout)
-        self.pool = mp.get_context("spawn").Pool(processes=args.workers, initializer=_init, initargs=init)
+        warm = "import Mathlib" if args.warmup_timeout > 0 else None
+        self.pool = make_pool(config, check_task, args.workers, warm, args.warmup_timeout)
 
     def check(self, tasks: list[dict]) -> dict:
         out = {}
