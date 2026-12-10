@@ -11,13 +11,15 @@
 #   for f in 0 1; do qsub -v REPO=$HOME/beq_plus_e4,FOLD=$f experiments/e4/run_train.pbs; done
 # Resumable: re-submitting the same job continues from <out-dir>/state.json.
 #
-# GPUs: by default one GPU with >= 45 GB shared by both servers (Kimina 38 %, Qwen3 52 % of it);
+# GPUs: by default one GPU (gpu_mem=40gb, so A100 40 GB, A40 / L40S 48 GB qualify) shared by both servers.
+#   On >= 46 GB: Kimina 38 %, Qwen3-8B 52 %. On 40 GB: the reflector runs from Qwen/Qwen3-8B-FP8 (see below).
+#   gpu_mem=45gb found no node for 10 h (job 26426057).
 #   2 GPUs on one node were hard to get (job 26424452 waited hours). With 2 GPUs each server gets its own:
 #   qsub -l select=1:ncpus=16:ngpus=2:mem=120gb:scratch_local=40gb:gpu_mem=40gb -v WORKERS=10,... experiments/e4/run_train.pbs
 # Env: GEN (kimina-7b), REFL (qwen3-8b), PY, WORKERS (6), TIMEOUT (120), EXTRA, TAG, LEAN_PROJECT,
 #      GEN_MEM / REFL_MEM (GPU fractions when shared), REFL_LEN (reflector context, default 20480).
 #PBS -N e4_ace
-#PBS -l select=1:ncpus=8:ngpus=1:mem=80gb:scratch_local=40gb:gpu_mem=45gb
+#PBS -l select=1:ncpus=8:ngpus=1:mem=80gb:scratch_local=40gb:gpu_mem=40gb
 #PBS -l walltime=24:00:00
 #PBS -j oe
 
@@ -47,9 +49,20 @@ read -r GEN_ID GEN_LEN <<<"$(hf_id "$GEN")"
 read -r REFL_ID _REFL_CFG_LEN <<<"$(hf_id "$REFL")"
 
 NGPU=$(nvidia-smi -L | wc -l)
+GPU_MIB=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits -i 0 | tr -d ' ')
 REFL_LEN="${REFL_LEN:-20480}"   # prompt (<= ~8k tokens) + --refl-max-tokens (12k); 32k would not fit in a shared GPU's KV cache
+REFL_WEIGHTS="$REFL_ID"         # what vLLM loads; it is served under $REFL_ID, so train.py needs no change
+GEN_FLAGS=""; REFL_FLAGS=""; TRAIN_FLAGS=""
 if [ "$NGPU" -ge 2 ]; then GEN_DEV=0; REFL_DEV=1; GEN_MEM=${GEN_MEM:-0.88}; REFL_MEM=${REFL_MEM:-0.88}
-else GEN_DEV=0; REFL_DEV=0; GEN_MEM=${GEN_MEM:-0.38}; REFL_MEM=${REFL_MEM:-0.52}; fi
+elif [ "$GPU_MIB" -ge 46000 ]; then GEN_DEV=0; REFL_DEV=0; GEN_MEM=${GEN_MEM:-0.38}; REFL_MEM=${REFL_MEM:-0.52}
+else
+  # One 40 GB card: two BF16 8B models leave almost no KV cache. Load the reflector's official FP8
+  # checkpoint (~9 GB; weight-only FP8 on A100), no CUDA graphs, and a 16k reflector context.
+  GEN_DEV=0; REFL_DEV=0; GEN_MEM=${GEN_MEM:-0.47}; REFL_MEM=${REFL_MEM:-0.43}
+  if [ "$REFL_ID" = "Qwen/Qwen3-8B" ]; then REFL_WEIGHTS="Qwen/Qwen3-8B-FP8"; fi
+  REFL_LEN=16384; GEN_FLAGS="--enforce-eager"; REFL_FLAGS="--enforce-eager"; TRAIN_FLAGS="--refl-max-tokens 10000"
+fi
+echo "reflector weights: $REFL_WEIGHTS (served as $REFL_ID), ctx $REFL_LEN, mem $GEN_MEM / $REFL_MEM"
 echo "GPUs: $NGPU ($(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | tr '\n' ';'))"
 
 PIDS=()
@@ -57,11 +70,11 @@ cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done; clean
 trap cleanup TERM EXIT
 VLLM="$(dirname "$PY")/vllm"
 CUDA_VISIBLE_DEVICES=$GEN_DEV "$VLLM" serve "$GEN_ID" --port 8000 --seed 0 --max-model-len "$GEN_LEN" \
-    --gpu-memory-utilization $GEN_MEM --trust-remote-code > "$OUT_DIR/vllm_gen.log" 2>&1 &
+    --gpu-memory-utilization $GEN_MEM --trust-remote-code $GEN_FLAGS > "$OUT_DIR/vllm_gen.log" 2>&1 &
 PIDS+=($!)
 if [ "$NGPU" -lt 2 ]; then sleep 120; fi   # let the first server claim its share before the second starts
-CUDA_VISIBLE_DEVICES=$REFL_DEV "$VLLM" serve "$REFL_ID" --port 8001 --seed 0 --max-model-len "$REFL_LEN" \
-    --gpu-memory-utilization $REFL_MEM --trust-remote-code > "$OUT_DIR/vllm_refl.log" 2>&1 &
+CUDA_VISIBLE_DEVICES=$REFL_DEV "$VLLM" serve "$REFL_WEIGHTS" --served-model-name "$REFL_ID" --port 8001 --seed 0 --max-model-len "$REFL_LEN" \
+    --gpu-memory-utilization $REFL_MEM --trust-remote-code $REFL_FLAGS > "$OUT_DIR/vllm_refl.log" 2>&1 &
 PIDS+=($!)
 for port in 8000 8001; do
   for i in $(seq 1 180); do
@@ -73,4 +86,4 @@ done
 
 "$PY" -m experiments.e4.train --model "$GEN" --refl-model "$REFL" --fold "$FOLD" --out-dir "$OUT_DIR" \
     --gen-base-url http://localhost:8000/v1 --refl-base-url http://localhost:8001/v1 \
-    --workers "$WORKERS" --timeout "$TIMEOUT" --lean-project "$LEAN_PROJECT" $EXTRA
+    --workers "$WORKERS" --timeout "$TIMEOUT" --lean-project "$LEAN_PROJECT" $TRAIN_FLAGS $EXTRA
