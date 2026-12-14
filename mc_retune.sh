@@ -18,7 +18,11 @@ SHORT="${SHORT_WALLTIME:-8:00:00}"
 SMOKE_WT="${SMOKE_WALLTIME:-6:00:00}"
 [ -r "$JOBS_TXT" ] || { echo "cannot read $JOBS_TXT" >&2; exit 1; }
 
-run() { echo "+ $*"; if [ "$DRY" != 1 ]; then "$@" || echo "  ^ failed (exit $?)"; fi; }
+run() {  # prints the command, runs it unless DRY=1, returns its status
+  echo "+ $*"; [ "$DRY" = 1 ] && return 0
+  "$@" && return 0
+  local rc=$?; echo "  ^ failed (exit $rc)"; return $rc
+}
 field() { qstat -f "$1" 2>/dev/null | sed -n "s/^ *$2 = //p" | head -n 1; }
 secs() { local IFS=:; set -- $1; echo $(( 10#${1:-0} * 3600 + 10#${2:-0} * 60 + 10#${3:-0} )); }
 jobnum() { local n="${1%%.*}"; echo "${n%%[*}"; }
@@ -68,13 +72,26 @@ done
 
 # Put every front job (E4 smoke test, E3 seed 0) ahead of the other queued loops: qorder swaps the places of
 # two jobs, so each front job behind the first ${#front[@]} places swaps with an other job inside them.
+# qorder is its own inverse, so a second run must see the current order: it is taken from `qstat -u`
+# (which lists jobs in queue order), and swaps already made are also recorded in $STATE and never repeated.
+STATE="${RETUNE_STATE:-$HOME/.mc_retune_qorder}"
+declare -A POS=()
+p=0
+while read -r id; do POS["$(jobnum "$id")"]=$((p++)); done < <(qstat -u "$USER" 2>/dev/null | awk 'f {print $1} /^---/ {f = 1}')
+by=queue
+for j in "${front[@]}" "${others[@]}"; do [ -n "${POS[$(jobnum "$j")]:-}" ] || by=jobnumber; done
+place() { if [ "$by" = queue ]; then echo "${POS[$(jobnum "$1")]}"; else jobnum "$1"; fi; }
 n=${#front[@]}
-mapfile -t all < <(for j in "${front[@]}" "${others[@]}"; do echo "$(jobnum "$j") $j"; done | sort -n | cut -d' ' -f2)
+mapfile -t all < <(for j in "${front[@]}" "${others[@]}"; do echo "$(place "$j") $j"; done | sort -n | cut -d' ' -f2)
 declare -A isfront=()
 for j in "${front[@]}"; do isfront["$j"]=1; done
 late=(); early=()
 for j in "${all[@]:$n}"; do [ -n "${isfront[$j]:-}" ] && late+=("$j"); done
 for j in "${all[@]:0:$n}"; do [ -z "${isfront[$j]:-}" ] && early+=("$j"); done
-echo "== order: ${n} front jobs, ${#late[@]} of them behind other loops"
-for x in "${!late[@]}"; do run qorder "${late[$x]}" "${early[$x]}"; done
+echo "== order (by $by): ${n} front jobs, ${#late[@]} of them behind other loops"
+for x in "${!late[@]}"; do
+  pair="$(jobnum "${late[$x]}") $(jobnum "${early[$x]}")"
+  if grep -qxF "$pair" "$STATE" 2>/dev/null; then echo "  already swapped once: $pair (see $STATE)"; continue; fi
+  if run qorder "${late[$x]}" "${early[$x]}" && [ "$DRY" != 1 ]; then echo "$pair" >> "$STATE"; fi
+done
 echo "done$([ "$DRY" = 1 ] && echo ' (dry run, nothing changed)')"
