@@ -267,8 +267,8 @@ def beq_plus(
         repl_config: Configuration for the Lean REPL.
         timeout_per_proof: Timeout for each proof check in seconds.
         extra_tactics: solver tactics added to BEq+'s apply/have closers (e.g. ("grind",)); opt-in.
-        normalize_universes: rewrite `Type*`, `Type _`, `Type u` to `Type` in both statements first (see
-            `normalize_universes`); opt-in.
+        normalize_universes: if the pair fails and one statement is stated at universe 0 (`{α : Type}`), retry with
+            `Type*`, `Type _`, `Type u` rewritten to `Type` in both (see `_normalize_universes`); opt-in.
         trace: if a list is given, one entry per direction is appended: which step proved it ("beql", "apply",
             "have", "convert<k>", or "necessity:<step>:<tactics>") or why it failed.
 
@@ -290,7 +290,20 @@ def beq_plus(
     solver_tactics_apply = ["tauto", SIMP_ALL_ARITH, "noncomm_ring", "exact?", *extra_tactics]
     solver_tactics_have = ["tauto", SIMP_ALL_ARITH, "exact? using this", *extra_tactics]
     if normalize_universes:
-        formalization_1, formalization_2 = _normalize_universes(formalization_1), _normalize_universes(formalization_2)
+        # Fallback only: auto-bound implicits (`[Group G]` without a binder for `G`) are universe-polymorphic without
+        # any `Type*` in the text, so rewriting unconditionally can break pairs that worked. Retry with both statements
+        # at `Type` only when one of them is stated at universe 0 and the plain attempt failed.
+        kw = dict(verbose=verbose, guard=guard, trace=trace, extra_tactics=extra_tactics)
+        if beq_plus(formalization_1, formalization_2, src_header, server, timeout_per_proof, **kw):
+            return True
+        n1, n2 = _normalize_universes(formalization_1), _normalize_universes(formalization_2)
+        if not (_UNIVERSE0_RE.search(formalization_1) or _UNIVERSE0_RE.search(formalization_2)) or (
+            (n1, n2) == (formalization_1, formalization_2)
+        ):
+            return False
+        if trace is not None:
+            trace.append("retry:universes")
+        return beq_plus(n1, n2, src_header, server, timeout_per_proof, **kw)
     proof_all_apply = prove_all(solver_tactics_apply)
     proof_all_have = prove_all(solver_tactics_have)
 
@@ -438,6 +451,7 @@ def beq_plus(
     return res[0] and res[1]
 
 
+_UNIVERSE0_RE = re.compile(r":\s*Type\s*[)}\]]")  # a binder stated at universe 0, e.g. `{α : Type}`
 _UNIVERSE_RE = re.compile(r"\b(Type|Sort)(\s*\*|\s+_|\s+u(_?\d+)?\b|\s+v(_?\d+)?\b|\s+w(_?\d+)?\b)")
 
 
