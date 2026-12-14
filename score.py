@@ -20,6 +20,8 @@ Output: the same rows plus
                         (their beq_plus_<ref> is then not a real 0); such rows get error="ref_timeout" if
                         nothing else went wrong, and are re-scored on resume
     score_time_s        float
+    reused_from, reused_rev  with --reuse: the scored file a verdict was copied from (no Lean run), and the
+                        scorer_rev of the row it was copied from
 
 Rows are appended as they finish (completion order), so an interrupted run can be resumed with the same command.
 Rows whose error is in --retry-errors (default: timeouts and harness exceptions) are scored again on resume;
@@ -32,7 +34,9 @@ Example:
 from __future__ import annotations
 
 import argparse
+import glob
 import json
+import os
 import re
 import time
 from collections import defaultdict
@@ -44,7 +48,7 @@ from lean_interact.utils import clean_last_theorem_string
 import lean_fixes  # noqa: F401  (patches LeanInteract's proof splitting for typed `let`s)
 from beq_plus import DEFAULT_GUARD, GUARDS, beq_plus
 from lean_env import add_lean_args, make_repl_config
-from parallel import latest_rows, read_done_keys, run_parallel
+from parallel import latest_rows, open_append, read_done_keys, run_parallel
 from pnv_data import REFERENCE_SETS, load_problems
 
 DEFAULT_TIMEOUT = 120  # seconds per Lean call; same value as the earlier ProofNetVerif reproduction
@@ -128,6 +132,145 @@ def normalize_prediction(pred: str) -> str:
     pred = re.sub(r"^\s*```[a-zA-Z0-9]*\s*$", "", pred, flags=re.MULTILINE)
     pred = re.sub(r"^\s*import\s+\S+.*$", "", pred, flags=re.MULTILINE)
     return pred.strip()
+
+
+# --reuse: rows with the same problem id and the same normalized statement get the same verdict, so a
+# verdict that is already stored (an earlier run, another file, a duplicate sample) is copied instead of
+# being computed again in Lean. Copied rows record `reused_from` (file name) and `reused_rev` (its scorer_rev).
+VERDICT_FIELDS = ("typecheck", "beq_plus", "error", "typecheck_errors", "lean_timeouts", "lean_crashes")
+
+
+def reuse_key(row: dict) -> tuple | None:
+    pred = row.get("prediction")
+    if not pred or not str(pred).strip():
+        return None  # no Lean call to save
+    return (row.get("id"), normalize_prediction(str(pred)))
+
+
+def verdict_is_current(row: dict, guard: str, extra_refs: list[str], retry_errors: tuple[str, ...]) -> bool:
+    """Whether a stored row holds the verdict this scorer (SCORER_REV, `guard`) would compute.
+
+    Follows the revision notes at SCORER_REV: rev 2 changed what is extracted from statements with
+    `let`/`have` (preset "lets"); revs 3-5 changed only BEq+, never the typecheck. Every guard only skips
+    proof routes of upstream BEq+, so "not equivalent" under the upstream guard (rev 4) holds under all of
+    them. Flagged rows (timeouts, crashes) hold no verdict.
+    """
+    if "typecheck" not in row or row.get("beq_plus") is None:
+        return False
+    error = row.get("error")
+    if error and str(error).startswith(retry_errors):
+        return False
+    if extra_refs and (row.get("flagged_refs") or any(f"beq_plus_{r}" not in row for r in extra_refs)):
+        return False
+    rev = row.get("scorer_rev") or 1
+    if rev == SCORER_REV:
+        return row.get("beq_guard") == guard
+    if rev > SCORER_REV or extra_refs:
+        return False
+    if rev < 2 and re.search(RESCORE_PRESETS["lets"], f"{row.get('id')}\n{row.get('prediction') or ''}"):
+        return False
+    if not row["typecheck"]:
+        return True
+    if rev < 4:
+        return False
+    return not row["beq_plus"] or guard == "original"
+
+
+def verdict_fields(row: dict, extra_refs: list[str]) -> dict:
+    fields = {k: row[k] for k in VERDICT_FIELDS if k in row}
+    for ref in extra_refs:
+        fields[f"beq_plus_{ref}"] = row.get(f"beq_plus_{ref}")
+    if extra_refs:
+        fields["flagged_refs"] = list(row.get("flagged_refs") or [])
+    return fields
+
+
+def copied_row(row: dict, fields: dict, rev: int, source: str, guard: str) -> dict:
+    out = dict(row)
+    out.update(fields)
+    out.update(scorer_rev=SCORER_REV, beq_guard=guard, score_time_s=0.0, reused_from=source, reused_rev=rev)
+    return out
+
+
+def expand_reuse_paths(specs: list[str]) -> list[str]:
+    """--reuse arguments -> scored JSONL files: files, directories (their *.jsonl) or globs; ':' separates
+    several in one argument (for `qsub -v`, where commas separate variables)."""
+    paths = []
+    for spec in specs:
+        for part in filter(None, spec.split(":")):
+            found = sorted(glob.glob(os.path.join(part, "*.jsonl") if os.path.isdir(part) else part))
+            if not found:
+                print(f"--reuse: nothing found at {part}")
+            paths += found
+    return list(dict.fromkeys(os.path.abspath(p) for p in paths))
+
+
+def build_reuse_table(
+    paths: list[str], guard: str, extra_refs: list[str], retry_errors: tuple[str, ...]
+) -> tuple[dict, int]:
+    """reuse_key -> (verdict fields, scorer_rev, file name), from the latest row per sample of each file, plus
+    the number of statements whose stored verdicts disagree (expected 0: scoring is deterministic)."""
+    table: dict = {}
+    conflicts = 0
+    for path in paths:
+        name = os.path.basename(path)
+        for row in latest_rows(path, row_key):
+            key = reuse_key(row)
+            if key is None or not verdict_is_current(row, guard, extra_refs, retry_errors):
+                continue
+            if key not in table:
+                table[key] = (verdict_fields(row, extra_refs), row.get("scorer_rev") or 1, name)
+            elif (table[key][0]["typecheck"], table[key][0]["beq_plus"]) != (row["typecheck"], row["beq_plus"]):
+                conflicts += 1
+    return table, conflicts
+
+
+def apply_reuse(todo: list[dict], args, extra_refs: list[str], retry_errors: tuple[str, ...]) -> tuple[list, dict]:
+    """Appends the verdicts that can be copied to --out. Returns the rows Lean must still score, one per
+    statement, and {row_key of such a row: rows with the same statement}, which get its verdict afterwards."""
+    paths = expand_reuse_paths(args.reuse)
+    out_path = os.path.abspath(args.out)
+    if os.path.exists(out_path) and out_path not in paths:
+        paths.append(out_path)
+    table, conflicts = build_reuse_table(paths, args.beq_guard, extra_refs, retry_errors)
+    copied, unique, first, dups = [], [], {}, defaultdict(list)
+    for r in todo:
+        key = reuse_key(r)
+        hit = table.get(key) if key is not None else None
+        if hit is not None:
+            copied.append(copied_row(r, *hit, args.beq_guard))
+        elif key is not None and key in first:
+            dups[first[key]].append(r)
+        else:
+            if key is not None:
+                first[key] = row_key(r)
+            unique.append(r)
+    if copied:
+        with open_append(args.out) as f:
+            for r in copied:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(
+        f"--reuse: {len(table)} reusable verdicts in {len(paths)} file(s) ({conflicts} conflicting); "
+        f"copied {len(copied)}, {len(unique)} to score, {sum(map(len, dups.values()))} duplicates of those"
+    )
+    return unique, dups
+
+
+def fill_duplicates(dups: dict, out: str, extra_refs: list[str], guard: str) -> None:
+    """Gives each duplicate the verdict its first copy got in this run; a flagged verdict too, so that it is
+    retried on resume like any flagged row."""
+    latest = {row_key(r): r for r in latest_rows(out, row_key)}
+    name, n = os.path.basename(out), 0
+    with open_append(out) as f:
+        for first_key, rows in dups.items():
+            first = latest.get(first_key)
+            if first is None or "typecheck" not in first:
+                continue  # not scored (interrupted run, harness error): these are scored on resume
+            fields = verdict_fields(first, extra_refs)
+            for r in rows:
+                f.write(json.dumps(copied_row(r, fields, first.get("scorer_rev") or 1, name, guard), ensure_ascii=False) + "\n")
+                n += 1
+    print(f"--reuse: {n} duplicates got the verdict of their first copy")
 
 
 def typecheck(server: AutoLeanServer, header: str, statement: str, timeout: int) -> tuple[bool, list[str], str | None]:
@@ -311,6 +454,17 @@ def main() -> None:
         "for comparison with published numbers. Rows record it as beq_guard. "
         "Write each variant to its own --out.",
     )
+    parser.add_argument(
+        "--reuse",
+        nargs="*",
+        default=None,
+        metavar="PATH",
+        help="Copy verdicts instead of running Lean for statements (same id, same normalized prediction) that "
+        "already have a verdict this scorer would give (see verdict_is_current), in scored JSONL files, "
+        "directories (*.jsonl) or globs (':' separates several in one argument) and in --out itself. "
+        "Identical statements within this run are scored once. Copied rows record reused_from and reused_rev. "
+        "Without PATHs it only deduplicates.",
+    )
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
     add_lean_args(parser)
     args = parser.parse_args()
@@ -353,6 +507,9 @@ def main() -> None:
             done -= stale
         todo = [r for r in rows if row_key(r) not in done]
         print(f"{len(rows)} rows, {len(rows) - len(todo)} already scored, {len(todo)} to score")
+        dups: dict = {}
+        if args.reuse is not None and todo:
+            todo, dups = apply_reuse(todo, args, extra_refs, retry_errors)
         if todo:
             config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
             tasks = [
@@ -370,6 +527,8 @@ def main() -> None:
                 warmup_cmd="import Mathlib" if args.warmup_timeout > 0 else None,
                 warmup_timeout=args.warmup_timeout,
             )
+        if dups:
+            fill_duplicates(dups, args.out, extra_refs, args.beq_guard)
 
     print(summarize(latest_rows(args.out, row_key), extra_refs))
 
