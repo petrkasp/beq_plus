@@ -49,18 +49,25 @@ def stage_project(lean_project: str, timeout: int = 1800) -> tuple[str, str]:
     if (not scratch or os.environ.get("STAGE_LEAN", "1") == "0" or not os.path.isfile(STAGE_SCRIPT)
             or _inside(lean_project, scratch)):
         return lean_project, "lake"
+    try:
+        return _stage(lean_project, scratch, timeout)
+    except Exception as exc:  # staging only saves time: never fail a job because of it
+        print(f"stage_lean: {exc!r}; using {lean_project}", file=sys.stderr)
+        return lean_project, "lake"
+
+
+def _stage(lean_project: str, scratch: str, timeout: int) -> tuple[str, str]:
     cmd = ["bash", "-c",
            'unset LEAN_PROJECT; source "$1" && stage_lean "$2" >&2 && printf "%s\\0%s" "${LEAN_PROJECT:-}" "$(command -v lake)"',
            "stage_lean", STAGE_SCRIPT, lean_project]
-    try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, start_new_session=True)
-    except OSError as exc:
-        print(f"stage_lean: {exc}; using {lean_project}", file=sys.stderr)
-        return lean_project, "lake"
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, start_new_session=True)
     try:
         out, _ = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGKILL)  # also stops zstd/tar, which would keep filling scratch
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)  # also stops zstd/tar, which would keep filling scratch
+        except OSError:
+            pass
         proc.wait()
         print(f"stage_lean: no copy after {timeout} s; using {lean_project}", file=sys.stderr)
         return lean_project, "lake"
@@ -77,13 +84,19 @@ def make_repl_config(
     memory_hard_limit_mb: int | None = None,
     verbose: bool = False,
 ) -> LeanREPLConfig:
-    lake = "lake"
-    if lean_project:
-        lean_project, lake = stage_project(lean_project)
-        project = LocalProject(directory=lean_project, lake_path=lake, auto_build=False)
-    else:
+    if not lean_project:
         project = TempRequireProject(lean_version=lean_version, require="mathlib")
-    return LeanREPLConfig(project=project, lake_path=lake, memory_hard_limit_mb=memory_hard_limit_mb, verbose=verbose)
+        return LeanREPLConfig(project=project, memory_hard_limit_mb=memory_hard_limit_mb, verbose=verbose)
+    staged, lake = stage_project(lean_project)
+    if staged != lean_project:
+        try:
+            project = LocalProject(directory=staged, lake_path=lake, auto_build=False)
+            return LeanREPLConfig(project=project, lake_path=lake, memory_hard_limit_mb=memory_hard_limit_mb,
+                                  verbose=verbose)
+        except Exception as exc:
+            print(f"stage_lean: Lean setup from {staged} failed ({exc!r}); using {lean_project}", file=sys.stderr)
+    project = LocalProject(directory=lean_project, auto_build=False)
+    return LeanREPLConfig(project=project, memory_hard_limit_mb=memory_hard_limit_mb, verbose=verbose)
 
 
 def add_lean_args(parser) -> None:
