@@ -41,6 +41,10 @@ export TMPDIR=$SCRATCHDIR
 export NO_PROXY="localhost,127.0.0.1${NO_PROXY:+,$NO_PROXY}" no_proxy="localhost,127.0.0.1${no_proxy:+,$no_proxy}"
 module add python/3.10.4-gcc-8.3.0-ovkjwzd || true
 
+# Lean + Mathlib from one bundle on local scratch (see stage_lean.sh): about a minute, instead of a
+# cold import over NFS (~7 min) and NFS reads at every Lean start. Uses the NFS project if no bundle.
+if [ -f "$REPO/stage_lean.sh" ]; then source "$REPO/stage_lean.sh"; stage_lean; fi
+
 cd "$REPO"
 OUT_DIR="results/e4/train/${GEN}${TAG}_f${FOLD}"
 mkdir -p "$OUT_DIR"

@@ -20,6 +20,10 @@ export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
 export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 
+# Lean + Mathlib from one bundle on local scratch (see stage_lean.sh): about a minute, instead of a
+# cold import over NFS (~7 min) and NFS reads at every Lean start. Uses the NFS project if no bundle.
+if [ "$STAGE" != judge ] && [ -f "$REPO/stage_lean.sh" ]; then source "$REPO/stage_lean.sh"; stage_lean; fi
+
 cd "$REPO"
 NAME="$(basename "$IN" .jsonl)"          # e.g. kimina-7b+resample_s0
 BASE="${NAME%_s*}"; SEED="${NAME##*_s}"

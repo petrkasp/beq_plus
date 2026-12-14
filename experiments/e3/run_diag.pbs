@@ -22,6 +22,10 @@ export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
 export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 
+# Lean + Mathlib from one bundle on local scratch (see stage_lean.sh): about a minute, instead of a
+# cold import over NFS (~7 min) and NFS reads at every Lean start. Uses the NFS project if no bundle.
+if [ -f "$REPO/stage_lean.sh" ]; then source "$REPO/stage_lean.sh"; stage_lean; fi
+
 cd "$REPO"
 mkdir -p results/e3/diag
 "$PY" -m experiments.e3.diagnose_repair --model "$MODEL" --source "$SOURCE" \
