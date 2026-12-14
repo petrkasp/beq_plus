@@ -50,7 +50,7 @@ source "$REPO/stage_lean.sh" && stage_lean
 echo "  $((SECONDS - s)) s  read bundle from NFS + unpack to scratch"
 if [ "$LEAN_PROJECT" != "$NFS_PROJECT" ]; then
   ( cd "$LEAN_PROJECT" && step "lake env lean: import Mathlib (staged)" lake env lean "$SCRATCHDIR/t.lean" )
-  python3 -I - "$SCRATCHDIR/lean_stage" <<'EVICT'
+  python3 -I - "$(dirname "$LEAN_PROJECT")" <<'EVICT'
 import os, sys
 for d, _, fs in os.walk(sys.argv[1]):
     for f in fs:

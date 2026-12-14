@@ -4,8 +4,9 @@
 #
 # Why (measured 2026-12-14 on Lean 4.28 / Mathlib v4.28.0):
 #   * `import Mathlib` opens and maps ~32k files (.olean, .olean.server, .olean.private, .ir; 5.5 GB
-#     for Mathlib + 1.9 GB for the Lean core). From cold NFS this took ~400 s per job on MetaCentrum,
-#     and again whenever memory pressure evicted the pages; from local disk it takes ~15 s cold, ~6 s warm.
+#     for Mathlib + 1.9 GB for the Lean core). On a MetaCentrum node (job 26514567) it took 1792 s from
+#     cold NFS and still 474 s warm (every open is an NFS round trip), at every Lean REPL (re)start.
+#     From the staged copy: 46 s to read and unpack the bundle once, then 4 s per import (7 s cold).
 #   * Every Lean REPL start goes through `lake env`, which runs `git rev-parse` and `git diff HEAD` in
 #     each of the 9 dependency repos. After a fresh clone the git index is "racily clean", so each
 #     `git diff` re-reads ~4,000 Mathlib sources: thousands of NFS round trips per worker (re)start.
@@ -19,6 +20,9 @@
 #
 # In a PBS job, after LEAN_PROJECT, ELAN_HOME/PATH and TMPDIR are set:
 #   source "$REPO/stage_lean.sh" && stage_lean
+# lean_env.make_repl_config also calls it inside PBS jobs whose scripts don't (then it runs the staged
+# lake by its path and leaves PATH alone). One copy per job: later calls, from any process of the job,
+# reuse a complete copy with the same key.
 # On success it points LEAN_PROJECT at the staged project and puts the staged toolchain first on PATH
 # (no elan needed). If there is no bundle, it is stale, zstd is missing, scratch is too small, or
 # unpacking fails, it leaves both unchanged and the job reads the NFS project as before.
@@ -94,36 +98,45 @@ stage_lean() {  # [PROJECT]; on success updates LEAN_PROJECT and PATH
   if [ "${STAGE_LEAN:-1}" = 0 ]; then echo "stage_lean: off (STAGE_LEAN=0); using $project"; return 0; fi
   [ -n "$project" ] || { echo "stage_lean: no project given; nothing staged"; return 0; }
   local bdir="${LEAN_BUNDLE_DIR:-${PBS_O_HOME:-$HOME}/lean_bundles}"
-  local name bundle info
+  local name bundle info key
   name="$(basename "$project")"
   bundle="$bdir/$name.tar.zst"; info="$bdir/$name.info"
   if [ ! -s "$bundle" ] || [ ! -s "$info" ]; then
     echo "stage_lean: no bundle at $bundle; using $project over NFS (create it: stage_lean.sh pack $project)"
     return 0
   fi
-  if [ "$(_stage_lean_key "$project")" != "$(sed -n 's/^key=//p' "$info")" ]; then
+  key="$(sed -n 's/^key=//p' "$info")"
+  if [ "$(_stage_lean_key "$project")" != "$key" ]; then
     echo "stage_lean: $bundle is stale (project changed since packing); using $project over NFS. Re-pack it."
     return 0
   fi
-  if ! command -v zstd >/dev/null 2>&1; then echo "stage_lean: zstd not found; using $project over NFS"; return 0; fi
-  local base="${SCRATCHDIR:-${TMPDIR:-/tmp}}" need avail
-  need="$(sed -n 's/^bytes=//p' "$info")"
-  avail="$(df -PB1 "$base" 2>/dev/null | awk 'NR==2 {print $4}')"
-  if [ -n "$need" ] && [ -n "$avail" ] && [ "$avail" -lt $((need + 1000000000)) ]; then
-    echo "stage_lean: scratch has $((avail / 1000000)) MB free, needs $((need / 1000000 + 1000)) MB; using $project over NFS"
+  # One copy per job and bundle. The lock keeps processes of one job from unpacking at the same time
+  # (a second caller waits, then reuses the copy); .stage_key, written last, marks a complete copy.
+  local base="${SCRATCHDIR:-${TMPDIR:-/tmp}}"
+  local dest="$base/lean_stage_$key" t0=$SECONDS
+  if ! (
+    if command -v flock >/dev/null 2>&1; then exec 9>"$base/.lean_stage.lock" && flock 9; fi
+    if [ "$(cat "$dest/.stage_key" 2>/dev/null)" = "$key" ] && [ -x "$dest/toolchain/bin/lake" ]; then
+      echo "stage_lean: reusing $dest (staged earlier in this job)"; exit 0
+    fi
+    command -v zstd >/dev/null 2>&1 || { echo "stage_lean: zstd not found"; exit 1; }
+    rm -rf "$dest"
+    need="$(sed -n 's/^bytes=//p' "$info")"
+    avail="$(df -PB1 "$base" 2>/dev/null | awk 'NR==2 {print $4}')"
+    if [ -n "$need" ] && [ -n "$avail" ] && [ "$avail" -lt $((need + 1000000000)) ]; then
+      echo "stage_lean: scratch has $((avail / 1000000)) MB free, needs $((need / 1000000 + 1000)) MB"; exit 1
+    fi
+    if mkdir -p "$dest" && zstd -dc "$bundle" | tar -x -C "$dest" && [ -x "$dest/toolchain/bin/lake" ]; then
+      echo "$key" > "$dest/.stage_key" && echo "stage_lean: unpacked $bundle to $dest in $((SECONDS - t0)) s" && exit 0
+    fi
+    echo "stage_lean: unpacking failed after $((SECONDS - t0)) s"; rm -rf "$dest"; exit 1
+  ); then
+    echo "stage_lean: using $project over NFS"
     return 0
   fi
-  local dest="$base/lean_stage" t0=$SECONDS
-  rm -rf "$dest" && mkdir -p "$dest"
-  if zstd -dc "$bundle" | tar -x -C "$dest" && [ -x "$dest/toolchain/bin/lake" ]; then
-    LEAN_PROJECT="$dest/project"
-    export LEAN_PROJECT
-    export PATH="$dest/toolchain/bin:$PATH"
-    echo "stage_lean: unpacked $bundle to $dest in $((SECONDS - t0)) s"
-  else
-    echo "stage_lean: unpacking failed after $((SECONDS - t0)) s; using $project over NFS"
-    rm -rf "$dest"
-  fi
+  LEAN_PROJECT="$dest/project"
+  export LEAN_PROJECT
+  export PATH="$dest/toolchain/bin:$PATH"
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
