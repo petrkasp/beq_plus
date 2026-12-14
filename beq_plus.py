@@ -60,6 +60,7 @@ Citation:
 """
 
 import json
+import re
 
 from datasets import load_dataset
 from rich.console import Console
@@ -226,7 +227,7 @@ def beql(
     return res[0] and res[1]
 
 
-GUARDS = ("original", "header", "all")
+GUARDS = ("original", "header", "all", "necessity")
 # Default of the thesis harness CLIs (score.py, run_proofnetverif.py), chosen 2026-12-09 to keep false positives low.
 # `beq_plus()` itself keeps the upstream default so the older reproduction scripts stay unchanged.
 DEFAULT_GUARD = "all"
@@ -240,6 +241,9 @@ def beq_plus(
     timeout_per_proof: int,
     verbose: bool = False,
     guard: str = "original",
+    trace: list | None = None,
+    extra_tactics: tuple[str, ...] = (),
+    normalize_universes: bool = False,
 ) -> bool:
     """
     Checks equivalence of two formalizations using the BEq+ metric.
@@ -251,6 +255,10 @@ def beq_plus(
         statement is provable by the `have` solver tactics alone, the `have` step is skipped.
       * "all": as "header", but a direction whose target is provable alone counts only through the
         BEqL step (`exact?` using the base theorem); apply/have/convert are skipped for it.
+      * "necessity": as "all", but instead of skipping apply/have/convert outright, they are retried with only
+        those solver tactics that cannot prove the target (nor, inside the `have`, the base theorem's statement)
+        on their own. A step then counts only if the base theorem is needed for that very proof script
+        (an ablation check per tactic). See `_necessity_steps`.
 
     Args:
         formalization_1: First Lean formalization as a string.
@@ -258,6 +266,11 @@ def beq_plus(
         src_header: Lean source header.
         repl_config: Configuration for the Lean REPL.
         timeout_per_proof: Timeout for each proof check in seconds.
+        extra_tactics: solver tactics added to BEq+'s apply/have closers (e.g. ("grind",)); opt-in.
+        normalize_universes: if the pair fails and one statement is stated at universe 0 (`{α : Type}`), retry with
+            `Type*`, `Type _`, `Type u` rewritten to `Type` in both (see `_normalize_universes`); opt-in.
+        trace: if a list is given, one entry per direction is appended: which step proved it ("beql", "apply",
+            "have", "convert<k>", or "necessity:<step>:<tactics>") or why it failed.
 
     Returns:
         True if both directions of the equivalence hold; False otherwise.
@@ -265,13 +278,32 @@ def beq_plus(
     base_thm_name = "base_theorem"
     reformulated_thm_name = "reformulated_theorem"
 
+    def note(entry: str) -> None:
+        if trace is not None:
+            trace.append(entry)
+
     def prove_all(tactics: list[str]) -> str:
         prove_independent = " ; ".join([f"(all_goals try {t})" for t in tactics])
         prove_combined = "all_goals (" + " ; ".join([f"(try {t})" for t in tactics]) + ")"
         return "all_goals intros\nfirst | (" + prove_independent + ") | (" + prove_combined + ")"
 
-    solver_tactics_apply = ["tauto", SIMP_ALL_ARITH, "noncomm_ring", "exact?"]
-    solver_tactics_have = ["tauto", SIMP_ALL_ARITH, "exact? using this"]
+    solver_tactics_apply = ["tauto", SIMP_ALL_ARITH, "noncomm_ring", "exact?", *extra_tactics]
+    solver_tactics_have = ["tauto", SIMP_ALL_ARITH, "exact? using this", *extra_tactics]
+    if normalize_universes:
+        # Fallback only: auto-bound implicits (`[Group G]` without a binder for `G`) are universe-polymorphic without
+        # any `Type*` in the text, so rewriting unconditionally can break pairs that worked. Retry with both statements
+        # at `Type` only when one of them is stated at universe 0 and the plain attempt failed.
+        kw = dict(verbose=verbose, guard=guard, trace=trace, extra_tactics=extra_tactics)
+        if beq_plus(formalization_1, formalization_2, src_header, server, timeout_per_proof, **kw):
+            return True
+        n1, n2 = _normalize_universes(formalization_1), _normalize_universes(formalization_2)
+        if not (_UNIVERSE0_RE.search(formalization_1) or _UNIVERSE0_RE.search(formalization_2)) or (
+            (n1, n2) == (formalization_1, formalization_2)
+        ):
+            return False
+        if trace is not None:
+            trace.append("retry:universes")
+        return beq_plus(n1, n2, src_header, server, timeout_per_proof, **kw)
     proof_all_apply = prove_all(solver_tactics_apply)
     proof_all_have = prove_all(solver_tactics_have)
 
@@ -302,6 +334,7 @@ def beq_plus(
         proof_exact = check_proof_sub(server, formal_code, formal_2_start_line, "exact?", timeout_per_proof)
         if proof_exact and base_thm_name in proof_exact:
             res[i] = True
+            note("beql")
             if verbose:
                 console.print("Proof exact")
                 console.print(Syntax(proof_exact, "lean4"))
@@ -309,6 +342,7 @@ def beq_plus(
 
         # If trivially provable by assumption, we skip
         if check_proof_sub(server, formal_code, formal_2_start_line, "assumption", timeout_per_proof):
+            note("skip:assumption")
             if verbose:
                 console.print("Skipping as provable by assumption")
             continue
@@ -325,6 +359,17 @@ def beq_plus(
             if verbose and provable_without_have:
                 console.print("Target provable without the base theorem")
             if provable_without_have and guard == "all":
+                note("guard:provable_alone")
+                break
+            if provable_without_have and guard == "necessity":
+                step = _necessity_steps(
+                    server, src_header, formal_code, formal_2_start_line, formal_1_code, base_thm,
+                    solver_tactics_apply, timeout_per_proof, prove_all,
+                )
+                note(f"necessity:{step}" if step else "guard:no_necessary_proof")
+                if step:
+                    res[i] = True
+                    continue
                 break
 
         # 2. try to apply the base theorem directly
@@ -337,6 +382,7 @@ def beq_plus(
         )
         if proof_apply:
             res[i] = True
+            note("apply")
             if verbose:
                 console.print("Proof apply")
                 console.print(Syntax(proof_apply, "lean4"))
@@ -375,6 +421,7 @@ def beq_plus(
                 )
                 if proof_have:
                     res[i] = True
+                    note("have")
                     if verbose:
                         console.print("Proof have")
                         console.print(Syntax(proof_have, "lean4"))
@@ -391,15 +438,115 @@ def beq_plus(
             )
             if proof_convert:
                 res[i] = True
+                note(f"convert{max_step}")
                 if verbose:
                     console.print("Proof convert")
                     console.print(Syntax(proof_convert, "lean4"))
                 break
 
         if not res[i]:
+            note("fail")
             break
 
     return res[0] and res[1]
+
+
+_UNIVERSE0_RE = re.compile(r":\s*Type\s*[)}\]]")  # a binder stated at universe 0, e.g. `{α : Type}`
+_UNIVERSE_RE = re.compile(r"\b(Type|Sort)(\s*\*|\s+_|\s+u(_?\d+)?\b|\s+v(_?\d+)?\b|\s+w(_?\d+)?\b)")
+
+
+def _normalize_universes(statement: str) -> str:
+    """`Type*`/`Type _`/`Type u` -> `Type`, and `Sort*`/`Sort u` -> `Type` (not `Sort`, which would be `Prop`).
+
+    A reference over `{α : Type}` and a prediction over `{α : Type*}` say the same thing informally, but BEq+ cannot
+    prove the universe-polymorphic one from the `Type`-only one, so such pairs always fail one direction.
+    Instantiating both at `Type` removes this purely technical mismatch."""
+    return _UNIVERSE_RE.sub("Type", statement)
+
+
+def _necessity_steps(
+    server: AutoLeanServer,
+    src_header: str,
+    formal_code: str,
+    formal_2_start_line: int,
+    formal_1_code: str,
+    base_thm: str,
+    solver_tactics: list[str],
+    timeout: int,
+    prove_all,
+) -> str | None:
+    """BEq+'s apply/have/convert steps for a target that is provable on its own, with an ablation check.
+
+    Each solver tactic is first run alone on the target (after the header, without the base theorem). Only the
+    tactics that fail there may close the goals left after `apply`/`convert base_theorem`, so a successful script
+    would fail with the base theorem removed. For the `have` step, the tactics proving the base theorem's
+    conclusion must also fail to prove the base statement alone (otherwise `this` is just a known fact), and the
+    final `exact? using this` is allowed only when plain `exact?` cannot prove the target.
+    Returns a description of the step that succeeded, or None.
+    """
+    base_thm_name = "base_theorem"
+    header = src_header + "\n\n"
+    start = header.count("\n") + 1
+    target_code = formal_code[len(formal_1_code):]  # "theorem reformulated_theorem ... := by"
+    base_code = clean_last_theorem_string(base_thm, "base_alone", add_sorry=False) + " := by"
+
+    def alone(code: str, tactics: list[str]) -> bool:
+        return check_proof_sub(server, header + code, start, prove_all(tactics), timeout) is not None
+
+    light = "all_goals intros\nall_goals (first | assumption | rfl | ac_rfl)"
+    allowed = [t for t in solver_tactics if not alone(target_code, [t])]
+    # closer candidates, strongest first: all allowed tactics together (if that combination still fails alone),
+    # then each allowed tactic on its own, then assumption/rfl (also only if it fails alone)
+    closers: list[tuple[str, str]] = []
+    if len(allowed) > 1 and not alone(target_code, allowed):
+        closers.append(("+".join(allowed), prove_all(allowed)))
+    closers += [(t, prove_all([t])) for t in allowed]
+    if check_proof_sub(server, header + target_code, start, light, timeout) is None:
+        closers.append(("light", light))
+
+    for name, closer in closers:
+        if check_proof_sub(server, formal_code, formal_2_start_line, f"apply {base_thm_name}\n" + closer, timeout):
+            return f"apply:{name}"
+        for max_step in range(0, 5):
+            proof = f"convert (config := .unfoldSameFun) {base_thm_name} using {max_step}\n" + closer
+            if check_proof_sub(server, formal_code, formal_2_start_line, proof, timeout):
+                return f"convert{max_step}:{name}"
+
+    # The weak closers cannot reorder sums and products (`x + ↑y` vs `↑r + x`), which the strong ones did for free.
+    # So also try with both statements in AC normal form (`ac_nf`), again only with closers that fail alone after it.
+    ac = "ac_nf at *\n"
+    have_base = f"have hb := @{base_thm_name}\nac_nf at hb ⊢\n"
+    for name, closer in closers:
+        if check_proof_sub(server, header + target_code, start, ac + closer, timeout) is not None:
+            continue
+        if check_proof_sub(server, formal_code, formal_2_start_line, have_base + "apply hb\n" + closer, timeout):
+            return f"ac_apply:{name}"
+        for max_step in range(0, 3):
+            proof = have_base + f"convert (config := .unfoldSameFun) hb using {max_step}\n" + closer
+            if check_proof_sub(server, formal_code, formal_2_start_line, proof, timeout):
+                return f"ac_convert{max_step}:{name}"
+
+    # have step: `this` must come from the base theorem, and the final closer must need `this`
+    idx_conclusion = split_conclusion(formal_1_code)
+    if not idx_conclusion:
+        return None
+    conclusion = formal_1_code[idx_conclusion:formal_1_code.rfind(":=")].strip()
+    inner = [t for t in allowed if not alone(base_code, [t])]
+    inner_closer = prove_all(inner) if inner else "all_goals intros\nall_goals assumption"
+    outer = [t for t in allowed if t != "exact?"]
+    if "exact?" in allowed:
+        outer.append("exact? using this")
+    if not outer:
+        return None
+    have_proof = (
+        f"have {conclusion} := by\n"
+        + indent_code(f"apply_rules [{base_thm_name}]\n" + inner_closer, 2)
+        + "\n"
+        + prove_all(outer)
+    )
+    if check_proof_sub(server, formal_code, formal_2_start_line, have_proof, timeout):
+        return "have:" + "+".join(outer)
+    return None
 
 
 def examples_limitations(metric, repl_config: LeanREPLConfig):
