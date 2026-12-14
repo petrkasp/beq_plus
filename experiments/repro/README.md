@@ -1,0 +1,71 @@
+# Reproducing published numbers (plan, 2026-12-14)
+
+Goal: check that our harness and model setups give the numbers other papers report,
+or explain why not.
+
+## 1. Lean / benchmark versions we use
+
+| Setting | Lean / Mathlib | References | Why |
+|---|---|---|---|
+| E0 metric replication (BEq, BEq+ on ProofNetVerif, Human Equivalence) | 4.7.0-rc2 (BEq), 4.8.0 (BEq+) | Poiroux's ProofNetVerif, Liu's Human Equivalence | the versions those papers used; 4.8 BEq+ reproduces Poiroux exactly (551/7/591) |
+| Thesis experiments E1-E4 | 4.28.0 (Mathlib 8f9d9cf) | ProofNet-Verified `data/archive/proofnet-verified-4.28.jsonl` | the snapshot the PNV authors verified with formal proofs (`proofnet-verified_gt-4.28.zip`) and ported the original ProofNet to |
+
+- **4.28 vs 4.34.** PNV's repo root moved to Lean 4.34 (for grind, Canonical, Lean-SMT). The
+  4.34 file differs from the 4.28 archive in exactly 4 of 367 statements, all Mathlib renames
+  (`IsSolvable` -> `Group.IsSolvable` x3, `LocPathConnectedSpace` -> `LocallyPathConnectedSpace`);
+  headers and helpers are identical. So it is the same benchmark. Our copy of the 4.28 file is
+  byte-identical to upstream's archive. Staying on 4.28 is correct: the formal proofs are only
+  published for 4.28, the original-ProofNet port exists only for 4.28, and all our scored data
+  (E1-E3) is on 4.28. Moving to 4.34 would cost a full re-score and make the trained formalizers
+  (Mathlib of early/mid 2025) lose even more to renames.
+- **Original ProofNet on 4.28: we do run it.** E1 scores every prediction against PNV, the
+  original ProofNet (4.28 port by the PNV authors, `proofnet-original-4.28.jsonl`) and ProofNet#
+  (only the statements that still typecheck on 4.28; ProofNet# targets 4.7-4.16).
+- **PNV on 4.8: possible but not worth it.** Nobody has ported PNV back to the Mathlib of May 2024.
+  We would have to hand-port 367 statements (and helper defs) across ~2 years of Mathlib
+  renames, and the port would be ours and unverified (no proofs), which defeats the point of a
+  verified reference. The one thing 4.8 buys is the original BEq+ behaviour; we measured that
+  on ProofNetVerif instead (4.8 vs 4.28+simp fix: recall 49.0 vs 49.2 on comparable rows).
+
+## 2. Published model numbers we can compare to
+
+| Source | What | Reproducible? |
+|---|---|---|
+| Kimina-Prover Preview (arXiv 2504.11354, App. C.2.3) | Kimina-Autoformalizer: ~90% compile, 66% accuracy (LLM judge), greedy, internal human-curated ~1,000-problem set | No: test set and tuned judge prompt not released |
+| Goedel-Prover-V2 (arXiv 2508.03613, Table 1) | 300 Omni-MATH problems, compile + LLM judge: Goedel-Formalizer-V2 228 pass, Kimina 161 (formalizer size not stated) | Only approximately: the 300 problems are not listed; judge prompt in App. C; Lean 4.9.0-rc1 |
+| Qwen3 tech report | no autoformalization numbers | n/a |
+| **ReForm (ICLR 2026, arXiv 2510.24592, Tables 1 and 4)** | **all three E2 models on ProofNet test (186)**: syn (compiles) / sem (compiles + judged faithful by Qwen3-235B-A22B; Table 4 uses CriticLean-14B) | **Yes, best target.** Test set released (`Chen-GX/ReForm` `data/test/proofnet_testset.jsonl`), CriticLean prompt released (`lean_plugins/critic_lean_prompt.py`); Lean checked via a Kimina Lean server (version not stated); baseline prompts not released |
+| Poiroux et al. (EMNLP 2025, arXiv 2406.07222, Tables 8-9) | BEq+ on ProofNet# test, 12-shot Llemma-7B/34B, Llama3-8B, GPT-4o, Lean 4.8 | Yes for the open models (1 GPU, greedy, short); needs their 12-shot prompt |
+| ProofNet-Verified paper (Ground False, NeurIPS 2026 D&B) | BEq+ numbers | PDF not reachable from the sandbox (OpenReview blocks it, no arXiv version found) |
+
+### ReForm vs our E2 on the same 184 ProofNet-test problems (existing data, no new runs)
+
+| Model | ReForm syn | ReForm sem (Qwen3-235B) | ReForm sem (CriticLean) | our TC@1 | our BEq+@1 (strict, PNV refs) |
+|---|---|---|---|---|---|
+| Kimina-Autoformalizer-7B | 53.2 | 23.6 | 22.0 | 71.3 | 29.7 |
+| Goedel-Formalizer-V2-8B | 70.4 | 47.3 | 54.8 | 64.8 | 22.7 |
+| Qwen3-8B | 7.5 | 5.9 | 7.0 | 10.5 | 1.8 |
+
+184 = the 186 ProofNet# test ids minus the 2 PNV dropped. Ours averages all 24 samples per
+problem (3 seeds x 8), infrastructure timeouts excluded.
+
+The ranking of Kimina and Goedel flips. Candidate reasons, each testable:
+1. **Metric.** Strict BEq+ has ~43-46% recall on 4.28, so it undercounts both models; a
+   reference-free LLM judge may be lenient, and more so towards Goedel's output style. Test: run
+   CriticLean-14B on our E2 samples and compare with BEq+ per sample. This also feeds the BEq+
+   false-negative work.
+2. **Lean version.** On 4.28 Goedel loses samples to removed names: `Complex.abs` (261 failed
+   samples) and `FiniteDimensional.finrank` (83) alone are ~3.9 TC points; Kimina has no
+   comparable cluster. Not enough to flip the ranking by itself.
+3. **Kimina setup.** ReForm's Kimina compile rate (53%) is far below ours (71%), which suggests a
+   different prompt or post-processing (Kimina writes its own header; we drop it and use the
+   PNV header).
+
+## 3. Proposed runs (none started yet)
+
+| # | Run | Compute | Status |
+|---|---|---|---|
+| R1 | ReForm Table 4 ProofNet column: CriticLean-14B judge over our E2 samples (test split, all seeds), plus ReForm's own test file | 1 GPU, a few hours | ready to write |
+| R2 | ReForm syn: typecheck E2 Kimina/Goedel predictions on an older Lean (4.15 / 4.19) | CPU only, cloud sandbox | ready to write |
+| R3 | Poiroux Table 8: 12-shot Llemma-7B greedy on ProofNet# test, BEq+ on 4.8 (target 6.5 test / 6.0 valid) | 1 GPU, < 1 h | need their 12-shot prompt |
+| R4 | PNV paper's BEq+ numbers | depends on the paper | need the PDF |
