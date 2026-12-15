@@ -117,8 +117,10 @@ drop() {  # delete a job of the current chain that has not started; stop if that
   if [ "$DRY" = 1 ]; then echo "+ qdel $id ($js)"; return 0; fi
   if [ "$js" = Q ]; then   # hold it first, so it cannot start between this check and the qdel
     qhold -h u "$id" 2>/dev/null || true
-    js=$(state "$id")
-    case "$js" in ""|Q|H|W|T) ;; *) echo "$id started meanwhile ($js): stop it first or choose another FROM" >&2; exit 1 ;; esac
+    case "$(state "$id")" in
+      ""|Q|H|W|T) ;;
+      *) echo "$id started meanwhile: stop it first or choose another FROM" >&2; exit 1 ;;
+    esac
   fi
   for i in 1 2 3; do
     qdel "$id" 2>/dev/null || true
