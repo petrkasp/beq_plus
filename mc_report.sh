@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Read-only report on the thesis runs, for a status update: our jobs by state; every job that ran
 # (from PBS history: exit code, walltime used, node, what it ran) with the key lines of its log
-# (Lean staging, warm-up times, last progress line, errors, kills); E3 progress (loop, judge and
-# semantic-repair outputs); E4 training runs (evals, steps, start of the best playbook).
+# (Lean staging, warm-up times, last progress line, errors, kills); dependency links PBS may never
+# release (mc_deps.sh); E3 progress (loop, judge and semantic-repair outputs); E4 training runs
+# (evals, steps, start of the best playbook).
 # Run on a frontend from this repo:   ./mc_report.sh 2>&1 | tee ~/mc_report.txt
 # Env: E3_DIR (default ~/beq_plus_e3run), E4_DIR (default ~/beq_plus_e4), SINCE_HOURS (default 48: jobs
 # that started longer ago are only counted).
@@ -102,6 +103,10 @@ if [ -n "$ids" ]; then
 else
   echo "(none)"
 fi
+
+echo
+echo "== dependency links PBS may never release (mc_deps.sh)"
+bash "$HERE/mc_deps.sh"
 
 echo
 if [ -f "$HERE/experiments/e3/progress.py" ] && [ -d "$E3_DIR/results/e3" ]; then
