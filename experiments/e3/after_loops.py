@@ -27,6 +27,7 @@ Run by experiments/e3/after_loops.pbs, which sets the environment:
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -140,6 +141,7 @@ class Watcher:
         self.seen_ok = set()     # jobs seen ended with exit 0 in an earlier poll
         self.last_status = {}    # chain -> last logged status line
         self.done = set()        # chains finished or given up
+        self.stop = False        # set by SIGTERM (qdel): finish the current step, then exit
 
     # ----------------------------------------------------------------- chains
     def save(self):
@@ -376,7 +378,12 @@ class Watcher:
             log("== %s hands over" % (jid or "this watcher"))
         return rc == 0
 
+    def on_term(self, signum, frame):
+        self.stop = True
+        log("SIGTERM: stopping after the current step")
+
     def watch(self, renew_after=None, max_polls=None):
+        signal.signal(signal.SIGTERM, self.on_term)
         start, polls = time.time(), 0
         keys = self.wanted()
         log("watching %d chains, poll every %d s, %d retries per step%s" % (
@@ -399,12 +406,15 @@ class Watcher:
             if st is not None:
                 prev_ok = set(self.seen_ok)
                 for k in keys:
+                    if self.stop:
+                        break
                     if self.step_chain(k, chains[k], st, prev_ok):
                         up = [t for t in self.state["gave_up"] if t.startswith("%s %s s%s " % k)]
                         log("%s %s s%s: " % k + ("finished" if not up else "done, gave up on " + ", ".join(t.split()[-1] for t in up)))
                         self.done.add(k)
                 for a in after:
-                    self.step_after(a[0], a[1], a[2], st, prev_ok)
+                    if not self.stop:
+                        self.step_after(a[0], a[1], a[2], st, prev_ok)
                 self.seen_ok |= {i for i, a in st.items() if classify(a) == "ok"}
                 if all(k in self.done for k in keys) and not self.after_lines():
                     log("== every chain is finished or given up and every AFTER line handled")
@@ -416,7 +426,13 @@ class Watcher:
                 return 0
             if polls % 6 == 0:
                 log("still watching %d chains" % sum(1 for k in keys if k not in self.done))
-            time.sleep(self.poll)
+            end = time.time() + self.poll
+            while not self.stop and time.time() < end:
+                time.sleep(min(5, end - time.time()))
+            if self.stop:
+                self.save()
+                log("== stopped (SIGTERM)")
+                return 0
 
 
 def walltime_seconds(env):

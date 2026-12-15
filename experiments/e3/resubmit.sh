@@ -24,6 +24,7 @@
 set -euo pipefail
 trap 'record; echo "resubmit.sh stopped (line $LINENO): run the same command again once PBS answers" >&2' ERR
 trap '' PIPE   # a closed stdout makes echo fail (then ERR records the new ids) instead of killing the script
+trap '' TERM   # qdel of the watcher that runs this: finish (a few PBS calls) and record the ids, not stop halfway
 RECORDED=0
 record() {  # append the chain's ids to jobs.txt once anything new was submitted (also when stopped halfway,
             # so that the same command run again finds and replaces the new jobs); the newest line wins
