@@ -3,6 +3,7 @@
 # overflow) or PBS dropped or lost a dependency (mc_deps.sh finds those):
 #   FROM=loop (default)  loop -> score; loop -> judge -> semantic repair -> semscore
 #   FROM=judge           judge -> semantic repair -> semscore
+#   FROM=sem             semantic repair -> semscore (the judge's verdicts are kept)
 #   FROM=score           only the BEq+ scoring of the loop output
 #   FROM=semscore        only the BEq+ scoring of the semantic-repair output
 # The loop resumes from its checkpoint (<out>.state.jsonl; trajectories frozen by a Lean failure are
@@ -45,7 +46,7 @@ case "$m" in qwen3-8b) LOOP_WALLTIME="${LOOP_WALLTIME:-24:00:00}" ;; *) LOOP_WAL
 case "$m" in kimina-7b) mem=64gb ;; *) mem=80gb ;; esac
 LOOP_SELECT="${LOOP_SELECT:-1:ncpus=4:ngpus=1:mem=$mem:scratch_local=20gb:gpu_mem=40gb}"
 SEM_WALLTIME="${SEM_WALLTIME:-8:00:00}"
-case "$FROM" in loop|judge|score|semscore) ;; *) echo "FROM must be loop, judge, score or semscore" >&2; exit 2 ;; esac
+case "$FROM" in loop|judge|sem|score|semscore) ;; *) echo "FROM must be loop, judge, sem, score or semscore" >&2; exit 2 ;; esac
 
 st=$setup; tag=""; initm=$m; extra=""
 case "$setup" in
@@ -57,6 +58,7 @@ esac
 init="$E2_DIR/results/e2/generated/${initm}_s${s}.jsonl"
 out="results/e3/generated/${m}+${st}${tag}_s${s}.jsonl"
 semout="results/e3/generated/${m}+${st}${tag}+sem_s${s}.jsonl"
+judgeout="results/e3/semantic/judge/${m}+${st}${tag}_s${s}.jsonl"   # as run_semantic.pbs
 key="$m $st$tag s$s"
 JOBS_TXT="$E3_DIR/results/e3/jobs.txt"
 RESCORE_TXT="$E3_DIR/results/e3/rescore_jobs.txt"
@@ -159,12 +161,14 @@ score() {  # dependency args, input file
 dep=""
 case "$FROM" in
   judge|score) dep=$(after "${ID[loop]}" "$out") ;;
+  sem) dep=$(after "${ID[judge]:-}" "$judgeout") ;;
   semscore) dep=$(after "${ID[sem]:-}" "$semout") ;;
 esac
 if [ "$REPLACE" = 1 ]; then
   case "$FROM" in
     loop) for k in loop score judge sem semscore; do drop "${ID[$k]:-}"; done ;;
     judge) for k in judge sem semscore; do drop "${ID[$k]:-}"; done ;;
+    sem) for k in sem semscore; do drop "${ID[$k]:-}"; done ;;
     score|semscore) drop "${ID[$FROM]:-}" ;;
   esac
 fi
@@ -185,9 +189,12 @@ esac
 if [ "$FROM" = loop ] || [ "$FROM" = judge ]; then
   ID[judge]=$(sub $dep -l walltime="$SEM_WALLTIME" -v "STAGE=judge,IN=$out,REPO=$E3_DIR" experiments/e3/run_semantic.pbs)
   [ -z "$dep" ] || linked "${ID[loop]}" "${ID[judge]}"
-  ID[sem]=$(sub -W depend=afterok:"${ID[judge]}" -l walltime="$SEM_WALLTIME" \
+  dep="-W depend=afterok:${ID[judge]}"
+fi
+if [ "$FROM" = loop ] || [ "$FROM" = judge ] || [ "$FROM" = sem ]; then
+  ID[sem]=$(sub $dep -l walltime="$SEM_WALLTIME" \
     -v "STAGE=repair,IN=$out,MODEL=$m,FORMAT=$semfmt,REPO=$E3_DIR" experiments/e3/run_semantic.pbs)
-  linked "${ID[judge]}" "${ID[sem]}"
+  [ -z "$dep" ] || linked "${dep##*:}" "${ID[sem]}"
   ID[semscore]=$(score "-W depend=afterok:${ID[sem]}" "$semout"); linked "${ID[sem]}" "${ID[semscore]}"
 fi
 record   # jobs.txt first: a closed stdout must not lose the new ids

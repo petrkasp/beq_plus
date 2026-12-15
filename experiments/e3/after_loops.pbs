@@ -1,63 +1,38 @@
 #!/bin/bash
 #PBS -N e3_after
 #PBS -l select=1:ncpus=1:mem=2gb:scratch_local=1gb
-#PBS -l walltime=30:00:00
-# Submits the next jobs of E3 loops whose PBS dependents can never be released (jobs submitted before
-# 15 Dec never recorded new dependents; mc_deps.sh lists these loops as "after <loop> ends"). Every POLL
-# seconds it looks at each loop in CHAINS ("loop_id:model:setup:seed", space separated); once a loop has
-# ended it runs experiments/e3/resubmit.sh from REPO: FROM=judge and FROM=score (REPLACE=1) after exit 0,
-# FROM=loop REPLACE=1 after a failure (resumes from the checkpoint). Exits when every loop is handled.
-# A CPU job, so nothing depends on Peter's computer. Log: $E3_DIR/results/e3/after_loops.log.
-#   cd ~/beq_plus_stage && qsub -v REPO=$PWD,E3_DIR=$HOME/beq_plus_e3run,CHAINS="26424198:qwen3-8b:repair:0 ..." \
-#     experiments/e3/after_loops.pbs
+#PBS -l walltime=48:00:00
+# Watcher for the E3 chains: PBS keeps only the first dependent of a parent across what looks like a server
+# restart (15 Dec: the judges of every E3 loop, the second E4 fold), so jobs stay held after their parent
+# exits 0. Every POLL seconds experiments/e3/after_loops.py looks at each chain and replaces a job that is
+# still held after its parent ended with exit 0 (resubmit.sh FROM=<step> REPLACE=1), resubmits failed steps
+# (RETRIES per step; a loop resumes from its checkpoint) and handles AFTER_FILE lines for other jobs
+# ("PARENT CHILD COMMAND": run COMMAND, then delete CHILD, once PARENT exited 0 and CHILD is still held).
+# Before its walltime runs out it submits a copy of itself. A 1-CPU job, so nothing depends on Peter's
+# computer. Log: $E3_DIR/results/e3/after_loops.log. Run one watcher per E3_DIR:
+#   cd ~/beq_plus_stage && qsub -v "REPO=$PWD,E3_DIR=$HOME/beq_plus_e3run,CHAINS=all" experiments/e3/after_loops.pbs
+# Env: REPO, E3_DIR, CHAINS (all, or "model:setup:seed ..."), POLL (600), RETRIES (2), AFTER_FILE.
 set -uo pipefail
-: "${REPO:?set REPO}" "${E3_DIR:?set E3_DIR}" "${CHAINS:?set CHAINS}"
-POLL="${POLL:-600}"
+: "${REPO:?set REPO}" "${E3_DIR:?set E3_DIR}"
+export CHAINS="${CHAINS:-all}"
 # qsub records $HOME as PBS_O_HOME of the jobs it submits, and the job scripts find elan, Lean and the
 # HF cache through it: use the submitter's (brno2) home, not this node's
 export HOME="${PBS_O_HOME:-$HOME}"
 export E2_DIR="${E2_DIR:-$HOME/beq_plus_e2}"
 LOG="$E3_DIR/results/e3/after_loops.log"
 exec >>"$LOG" 2>&1
-echo "== $(date -Is) ${PBS_JOBID:-local} on $(hostname): $CHAINS"
-command -v qsub >/dev/null || { echo "no qsub on this node: handle the loops from a frontend (mc_deps.sh)"; exit 1; }
+echo "== $(date -Is) ${PBS_JOBID:-local} on $(hostname): CHAINS=$CHAINS ${AFTER_FILE:+AFTER_FILE=$AFTER_FILE}"
+command -v qsub >/dev/null || { echo "no qsub on this node: run mc_deps.sh on a frontend instead"; exit 1; }
 # can jobs be submitted from this node? (a 1-minute no-op job; 3 tries against PBS glitches)
 for i in 1 2 3; do
   if t=$(qsub -N e3_after_test -l select=1:ncpus=1:mem=100mb -l walltime=00:01:00 -- /bin/true 2>&1); then
     echo "test submission ok: $t"; break
   fi
   echo "test submission failed: $(tr '\n' ' ' <<<"$t")"
-  [ "$i" = 3 ] && { echo "cannot submit from this node: handle the loops from a frontend (mc_deps.sh)"; exit 1; }
+  [ "$i" = 3 ] && { echo "cannot submit from this node: run mc_deps.sh on a frontend instead"; exit 1; }
   sleep 30
 done
+others=$(qselect -u "${USER:-petrkasp}" -N e3_after -s QR 2>/dev/null | grep -v "^${PBS_JOBID:-none}\$" | tr '\n' ' ')
+[ -z "$others" ] || echo "WARNING: other watchers are waiting or running ($others): keep only one per E3_DIR"
 cd "$REPO"
-
-pending=($CHAINS)
-while [ ${#pending[@]} -gt 0 ]; do
-  left=()
-  for c in "${pending[@]}"; do
-    IFS=: read -r loop m setup s <<<"$c"
-    info=$(qstat -xf "$loop" 2>&1)
-    js=$(sed -n 's/^ *job_state = //p' <<<"$info" | head -n 1)
-    ex=$(sed -n 's/^ *Exit_status = //p' <<<"$info" | head -n 1)
-    case "$js" in
-      F|X) ;;
-      "") echo "$(date -Is) $loop: no answer from PBS ($(head -c 120 <<<"$info" | tr '\n' ' ')), trying later"
-          left+=("$c"); continue ;;
-      *) left+=("$c"); continue ;;   # still waiting or running
-    esac
-    echo "$(date -Is) $loop ($m $setup s$s) ended with exit ${ex:-?}"
-    if [ "$ex" = 0 ]; then
-      E3_DIR=$E3_DIR FROM=judge REPLACE=1 experiments/e3/resubmit.sh "$m" "$setup" "$s" </dev/null \
-        || echo "FAILED: FROM=judge $m $setup $s"
-      E3_DIR=$E3_DIR FROM=score REPLACE=1 experiments/e3/resubmit.sh "$m" "$setup" "$s" </dev/null \
-        || echo "FAILED: FROM=score $m $setup $s"
-    else
-      E3_DIR=$E3_DIR FROM=loop REPLACE=1 experiments/e3/resubmit.sh "$m" "$setup" "$s" </dev/null \
-        || echo "FAILED: FROM=loop $m $setup $s"
-    fi
-  done
-  pending=(${left[@]+"${left[@]}"})
-  if [ ${#pending[@]} -gt 0 ]; then sleep "$POLL"; fi
-done
-echo "== $(date -Is) every loop handled"
+exec python3 experiments/e3/after_loops.py

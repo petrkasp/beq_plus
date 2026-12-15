@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Read-only check of the PBS dependency links of our waiting jobs. PBS keeps each link on both sides: the
 # child's `depend` has afterok:<parent>, and the parent's has beforeok:<child>. Only the parent's side
-# releases the child when the parent ends. On 15 Dec two E3 judge jobs still had afterok:<loop>, but their
-# loops listed only the score array, so the judges stayed held after the loops exited 0.
+# releases the child when the parent ends. On 15 Dec PBS kept only the first dependent of each parent: every
+# job submitted before 15 Dec, and the E3 loops resubmitted that morning a few hours later, listed their score
+# job but no longer their judge (likely a PBS server restart), so the judges stayed held after the loops
+# exited 0; the E4 smoke test lost its second fold the same way.
 # For each waiting job and each parent it waits for (afterok), prints one of
 #   BROKEN  the parent waits or runs but does not list the child: the child will never be released
 #   STUCK   every parent finished with exit 0, but the child is still held
 #   ORPHAN  the parent failed or is gone: the child can never run
 # then the number of links that are fine. For E3 jobs it prints the resubmit.sh calls (FROM=... REPLACE=1)
-# that repair them: jobs submitted before 15 Dec never recorded new dependents, so a chain whose loop has not
-# started is rebuilt from the loop, and the judge or scoring of a running loop waits until the loop ends.
+# that repair them. A held job whose parent still waits or runs is replaced once the parent has ended
+# (rebuilding the chain earlier gives new links that PBS can drop again). experiments/e3/after_loops.pbs
+# (CHAINS=all) does all of this by itself.
 #   ./mc_deps.sh            # on a frontend, from any directory
 set -uo pipefail
 export U="${USER:-petrkasp}"
@@ -107,34 +110,19 @@ for _ in range(4):   # parents and their parents up to the loop, from PBS histor
     frontier = list(got.values())
 
 
-def chain_loop(job):
-    for _ in range(5):
-        if job is None or job.get("Job_Name") == "e3_loop":
-            return job
-        ps = deps(job).get("afterok", [])
-        job = known.get(ps[0]) if ps else None
-    return None
-
-
 def suggest(kind, c, p):
-    """resubmit.sh call that repairs this link, or ("later", call) when it must wait for a running loop.
-    Parents submitted before 15 Dec never record new dependents, so a new job never waits for an old one:
-    a chain whose loop has not started is rebuilt from the loop, and the judge or scoring of a running
-    loop is submitted once the loop has ended."""
+    """resubmit.sh call that repairs this link, or ("later", call) while the parent still waits or runs:
+    a held job is replaced (FROM=its step) once its parent has ended with exit 0; after a failed parent,
+    the parent's step is run again with everything after it."""
     ch = e3_chain(c)
     if ch is None:
         return None
-    loop = chain_loop(c)
-    if loop is None:
-        pc = e3_chain(p) if p is not None else None
-        return cmd(pc, "loop" if pc[3] == "loop" else "judge") if (kind == "ORPHAN" and pc) else None
-    after_loop = "score" if ch[3] == "score" else "judge"
-    ls = loop.get("job_state")
-    if ls in WAIT:
-        return cmd(ch, "loop")
-    if ls in ("F", "X"):
-        return cmd(ch, after_loop) if loop.get("Exit_status") == "0" else cmd(ch, "loop")
-    return ("later", "after %s ends: %s" % (loop["id"], cmd(ch, after_loop)))
+    if kind == "BROKEN":
+        return ("later", "after %s ends: %s" % (p["id"], cmd(ch, ch[3])))
+    if kind == "STUCK":
+        return cmd(ch, ch[3])
+    pc = e3_chain(p) if p is not None else None
+    return cmd(ch, pc[3] if pc else "loop")
 
 
 ok, bad = 0, []
@@ -181,12 +169,12 @@ for kind, pid, why, c, p in bad:
 print("links fine: %d, problems: %d (waiting jobs checked: %d)"
       % (ok, len(bad), sum(1 for j in cur.values() if j.get("job_state") in WAIT)))
 if now:
-    print("to rebuild now (cd ~/beq_plus_stage && E3_DIR=~/beq_plus_e3run DRY=1 ... first):")
+    print("to fix now (cd ~/beq_plus_stage && E3_DIR=~/beq_plus_e3run DRY=1 ... first; after_loops.pbs does it too):")
     for key, starts in now.items():
         for s in ([x for x in starts if x.startswith("FROM=loop ")] or starts):   # FROM=loop rebuilds everything
             print("  " + s)
 if later:
-    print("to submit once the loop has ended (its old dependents can never be released):")
+    print("to do once the parent has ended (after_loops.pbs does it when it runs):")
     for s in later:
         print("  " + s)
 PY
