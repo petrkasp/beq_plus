@@ -22,9 +22,9 @@ export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
 export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 
-# Lean + Mathlib from one bundle on local scratch (see stage_lean.sh): about a minute, instead of a
-# cold import over NFS (~7 min) and NFS reads at every Lean start. Uses the NFS project if no bundle.
-if [ -f "$REPO/stage_lean.sh" ]; then source "$REPO/stage_lean.sh"; stage_lean; fi
+# Lean + Mathlib: lean_env.make_repl_config copies them from one bundle to local scratch (stage_lean.sh)
+# instead of reading NFS at every Lean start. It runs in Python and leaves PATH alone, so the vLLM
+# processes of this job never see the Lean toolchain's clang/ld.lld. STAGE_LEAN=0 turns it off.
 
 cd "$REPO"
 mkdir -p results/e3/diag

@@ -12,7 +12,8 @@
 # Resumable: re-submitting the same job continues from <out-dir>/state.json.
 #
 # GPUs: by default one GPU (gpu_mem=40gb, so A100 40 GB, A40 / L40S 48 GB qualify) shared by both servers.
-#   On >= 46 GB: Kimina 38 %, Qwen3-8B 52 %. On 40 GB: the reflector runs from Qwen/Qwen3-8B-FP8 (see below).
+#   On >= 70 GB (A100 / H100 80 GB): Kimina 38 %, Qwen3-8B 52 %. On 40-48 GB cards (A100 40 GB; A40 and L40S show
+#   46068 MiB): the reflector runs from Qwen/Qwen3-8B-FP8 (see below).
 #   gpu_mem=45gb found no node for 10 h (job 26426057).
 #   2 GPUs on one node were hard to get (job 26424452 waited hours). With 2 GPUs each server gets its own:
 #   qsub -l select=1:ncpus=16:ngpus=2:mem=120gb:scratch_local=40gb:gpu_mem=40gb -v WORKERS=10,... experiments/e4/run_train.pbs
@@ -41,9 +42,9 @@ export TMPDIR=$SCRATCHDIR
 export NO_PROXY="localhost,127.0.0.1${NO_PROXY:+,$NO_PROXY}" no_proxy="localhost,127.0.0.1${no_proxy:+,$no_proxy}"
 module add python/3.10.4-gcc-8.3.0-ovkjwzd || true
 
-# Lean + Mathlib from one bundle on local scratch (see stage_lean.sh): about a minute, instead of a
-# cold import over NFS (~7 min) and NFS reads at every Lean start. Uses the NFS project if no bundle.
-if [ -f "$REPO/stage_lean.sh" ]; then source "$REPO/stage_lean.sh"; stage_lean; fi
+# Lean + Mathlib: lean_env.make_repl_config copies them from one bundle to local scratch (stage_lean.sh)
+# instead of reading NFS at every Lean start. It runs in Python and leaves PATH alone, so the vLLM
+# processes of this job never see the Lean toolchain's clang/ld.lld. STAGE_LEAN=0 turns it off.
 
 cd "$REPO"
 OUT_DIR="results/e4/train/${GEN}${TAG}_f${FOLD}"
@@ -58,9 +59,10 @@ REFL_LEN="${REFL_LEN:-20480}"   # prompt (<= ~8k tokens) + --refl-max-tokens (12
 REFL_WEIGHTS="$REFL_ID"         # what vLLM loads; it is served under $REFL_ID, so train.py needs no change
 GEN_FLAGS=""; REFL_FLAGS=""; TRAIN_FLAGS=""
 if [ "$NGPU" -ge 2 ]; then GEN_DEV=0; REFL_DEV=1; GEN_MEM=${GEN_MEM:-0.88}; REFL_MEM=${REFL_MEM:-0.88}
-elif [ "$GPU_MIB" -ge 46000 ]; then GEN_DEV=0; REFL_DEV=0; GEN_MEM=${GEN_MEM:-0.38}; REFL_MEM=${REFL_MEM:-0.52}
+elif [ "$GPU_MIB" -ge 70000 ]; then GEN_DEV=0; REFL_DEV=0; GEN_MEM=${GEN_MEM:-0.38}; REFL_MEM=${REFL_MEM:-0.52}
 else
-  # One 40 GB card: two BF16 8B models leave almost no KV cache. Load the reflector's official FP8
+  # One 40-48 GB card: two BF16 8B models leave almost no KV cache (smoke job 26435173 on an L40S, Kimina at
+  # 0.38: "No available memory for the cache blocks"). Load the reflector's official FP8
   # checkpoint (~9 GB; weight-only FP8 on A100), no CUDA graphs, and a 16k reflector context.
   GEN_DEV=0; REFL_DEV=0; GEN_MEM=${GEN_MEM:-0.47}; REFL_MEM=${REFL_MEM:-0.43}
   if [ "$REFL_ID" = "Qwen/Qwen3-8B" ]; then REFL_WEIGHTS="Qwen/Qwen3-8B-FP8"; fi
