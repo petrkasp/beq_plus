@@ -21,6 +21,7 @@
 # kimina-7b; the E3 run's run_loop.pbs asks for 12 CPUs), LOOP_WALLTIME (default 24 h for qwen3-8b, else 8 h),
 # SEM_WALLTIME (8 h), DRY.
 set -euo pipefail
+trap 'echo "resubmit.sh stopped (line $LINENO): run the same command again once PBS answers; jobs it deleted stay deleted" >&2' ERR
 [ $# -eq 3 ] || { echo "usage: $0 MODEL SETUP SEED" >&2; exit 2; }
 m=$1; setup=$2; s=$3
 REPO="${REPO:-$PWD}"
@@ -53,8 +54,19 @@ RESCORE_TXT="$E3_DIR/results/e3/rescore_jobs.txt"
 grep -q -- '"--reuse"' "$REPO/score.py" || { echo "score.py in $REPO has no --reuse" >&2; exit 1; }
 
 short() { echo "${1%%.*}"; }   # 26424269[].pbs-m1.metacentrum.cz -> 26424269[]
-# qstat fails for a finished or deleted job: that is an empty state here, never an error (set -e, pipefail)
-state() { [ -n "$1" ] || return 0; { qstat -f "$1" 2>/dev/null || true; } | sed -n 's/^ *job_state = //p' | head -n 1 || true; }
+TMPQ=$(mktemp); trap 'rm -f "$TMPQ"' EXIT
+# job_state of a job: "" once it has finished or been deleted (qstat fails then, which is no error here),
+# "?" if PBS did not answer three times (e.g. "Failed to receive auth token", seen on 15 Dec)
+state() {
+  [ -n "$1" ] || return 0
+  local i out
+  for i in 1 2 3; do
+    if out=$(qstat -f "$1" 2>"$TMPQ"); then sed -n 's/^ *job_state = //p' <<<"$out" | head -n 1; return 0; fi
+    case "$(cat "$TMPQ")" in *"has finished"*|*"Unknown Job"*|*"has been deleted"*) return 0 ;; esac
+    sleep 5
+  done
+  echo "?"
+}
 follow() {  # kind id -> its newest id after the replacements logged by rescore.sh
   local kind=$1 id=$2 nxt
   while [ -n "$id" ]; do
@@ -76,22 +88,50 @@ for kind in score semscore; do ID[$kind]=$(follow "$kind" "${ID[$kind]:-}"); don
 if [ "$FROM" != loop ] && [ -z "${ID[loop]:-}" ]; then echo "no chain for '$key' in $JOBS_TXT" >&2; exit 1; fi
 echo "current chain: loop=${ID[loop]:-} score=${ID[score]:-} judge=${ID[judge]:-} sem=${ID[sem]:-} semscore=${ID[semscore]:-}"
 
-sub() {
-  if [ "$DRY" = 1 ]; then echo "+ qsub $*" >&2; echo "DRY.$RANDOM"; else qsub "$@"; fi
+sub() {  # qsub; tried once more after a PBS connection error
+  if [ "$DRY" = 1 ]; then echo "+ qsub $*" >&2; echo "DRY.$RANDOM"; return 0; fi
+  local i out
+  for i in 1 2; do
+    if out=$(qsub "$@" 2>"$TMPQ"); then echo "$out"; return 0; fi
+    cat "$TMPQ" >&2
+    case "$(cat "$TMPQ")" in *auth*|*onnect*|*Permission*|*"timed out"*) sleep 10 ;; *) return 1 ;; esac
+  done
+  return 1
 }
-drop() {  # delete a job of the current chain unless it is running or done
-  local id=$1 js
+linked() {  # parent child: warn if PBS did not record the link on the parent's side (it would never release it)
+  [ "$DRY" = 1 ] && return 0
+  if ! { qstat -f "$1" 2>/dev/null || true; } | tr -d '\n\t' | grep -q "beforeok:[^ ]*$(short "$2")"; then
+    echo "WARNING: $(short "$1") does not list $(short "$2"), so PBS will never release it (see mc_deps.sh)" >&2
+  fi
+}
+drop() {  # delete a job of the current chain that has not started; stop if that fails
+  local id=$1 js i
   [ -n "$id" ] || return 0
   js=$(state "$id")
   case "$js" in
-    "") ;;   # finished or gone
-    Q|H|W|T) if [ "$DRY" = 1 ]; then echo "+ qdel $id ($js)"; else qdel "$id" || true; echo "deleted $id ($js)"; fi ;;
+    "") return 0 ;;   # finished or gone
+    Q|H|W|T) ;;
+    "?") echo "PBS did not answer about $id: nothing submitted for this chain, run this again" >&2; exit 1 ;;
     *) echo "$id is $js: stop it first or choose another FROM" >&2; exit 1 ;;
   esac
+  if [ "$DRY" = 1 ]; then echo "+ qdel $id ($js)"; return 0; fi
+  if [ "$js" = Q ]; then   # hold it first, so it cannot start between this check and the qdel
+    qhold -h u "$id" 2>/dev/null || true
+    js=$(state "$id")
+    case "$js" in ""|Q|H|W|T) ;; *) echo "$id started meanwhile ($js): stop it first or choose another FROM" >&2; exit 1 ;; esac
+  fi
+  for i in 1 2 3; do
+    qdel "$id" 2>/dev/null || true
+    if [ -z "$(state "$id")" ]; then echo "deleted $id ($js)"; return 0; fi
+    sleep 5
+  done
+  echo "could not delete $id: nothing submitted for this chain, run this again" >&2; exit 1
 }
 after() {  # parent id, file it leaves -> qsub dependency (none once the parent is done and left the file)
-  case "$(state "$1")" in
+  local js; js=$(state "$1")
+  case "$js" in
     Q|H|W|T|R|E|B) echo "-W depend=afterok:$1" ;;
+    "?") echo "PBS did not answer about $1: nothing changed, run this again" >&2; return 1 ;;
     *) [ -s "$E3_DIR/$2" ] || { echo "${1:-the parent} is not waiting or running and $2 is missing" >&2; return 1; } ;;
   esac
 }
@@ -123,16 +163,18 @@ case "$FROM" in
     ID[loop]=$(sub -l select="$LOOP_SELECT" -l walltime="$LOOP_WALLTIME" \
       -v "MODEL=$m,STRATEGY=$st,SEED=$s,REPO=$E3_DIR,N=8,MAX_TURNS=4,WORKERS=8,INIT=$init,INIT_MODEL=$initm,TAG=$tag,EXTRA=$extra" \
       experiments/e3/run_loop.pbs)
-    ID[score]=$(score "-W depend=afterok:${ID[loop]}" "$out")
+    ID[score]=$(score "-W depend=afterok:${ID[loop]}" "$out"); linked "${ID[loop]}" "${ID[score]}"
     dep="-W depend=afterok:${ID[loop]}" ;;
-  score) ID[score]=$(score "$dep" "$out") ;;
-  semscore) ID[semscore]=$(score "$dep" "$semout") ;;
+  score) ID[score]=$(score "$dep" "$out"); [ -z "$dep" ] || linked "${ID[loop]}" "${ID[score]}" ;;
+  semscore) ID[semscore]=$(score "$dep" "$semout"); [ -z "$dep" ] || linked "${ID[sem]}" "${ID[semscore]}" ;;
 esac
 if [ "$FROM" = loop ] || [ "$FROM" = judge ]; then
   ID[judge]=$(sub $dep -l walltime="$SEM_WALLTIME" -v "STAGE=judge,IN=$out,REPO=$E3_DIR" experiments/e3/run_semantic.pbs)
+  [ -z "$dep" ] || linked "${ID[loop]}" "${ID[judge]}"
   ID[sem]=$(sub -W depend=afterok:"${ID[judge]}" -l walltime="$SEM_WALLTIME" \
     -v "STAGE=repair,IN=$out,MODEL=$m,FORMAT=$semfmt,REPO=$E3_DIR" experiments/e3/run_semantic.pbs)
-  ID[semscore]=$(score "-W depend=afterok:${ID[sem]}" "$semout")
+  linked "${ID[judge]}" "${ID[sem]}"
+  ID[semscore]=$(score "-W depend=afterok:${ID[sem]}" "$semout"); linked "${ID[sem]}" "${ID[semscore]}"
 fi
 line="$key loop=${ID[loop]} score=${ID[score]:-} judge=${ID[judge]:-} sem=${ID[sem]:-} semscore=${ID[semscore]:-}"
 if [ "$DRY" = 1 ]; then echo "$line"; else echo "$line" | tee -a results/e3/jobs.txt; fi
