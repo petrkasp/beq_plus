@@ -21,7 +21,18 @@
 # kimina-7b; the E3 run's run_loop.pbs asks for 12 CPUs), LOOP_WALLTIME (default 24 h for qwen3-8b, else 8 h),
 # SEM_WALLTIME (8 h), DRY.
 set -euo pipefail
-trap 'echo "resubmit.sh stopped (line $LINENO): run the same command again once PBS answers; jobs it deleted stay deleted" >&2' ERR
+trap 'record; echo "resubmit.sh stopped (line $LINENO): run the same command again once PBS answers" >&2' ERR
+trap '' PIPE   # a closed stdout makes echo fail (then ERR records the new ids) instead of killing the script
+RECORDED=0
+record() {  # append the chain's ids to jobs.txt once anything new was submitted (also when stopped halfway,
+            # so that the same command run again finds and replaces the new jobs); the newest line wins
+  [ "$DRY" != 1 ] && [ "$RECORDED" = 0 ] || return 0
+  local k new=0
+  for k in loop score judge sem semscore; do [ "${ID[$k]:-}" = "${OLD[$k]:-}" ] || new=1; done
+  [ "$new" = 1 ] || return 0
+  echo "$key loop=${ID[loop]:-} score=${ID[score]:-} judge=${ID[judge]:-} sem=${ID[sem]:-} semscore=${ID[semscore]:-}" >>"$JOBS_TXT"
+  RECORDED=1
+}
 [ $# -eq 3 ] || { echo "usage: $0 MODEL SETUP SEED" >&2; exit 2; }
 m=$1; setup=$2; s=$3
 REPO="${REPO:-$PWD}"
@@ -85,6 +96,7 @@ declare -A ID=()
 line=$(awk -v k="$key loop=" 'index($0, k) == 1' "$JOBS_TXT" 2>/dev/null | tail -n 1 || true)
 for tok in $line; do case "$tok" in *=*) ID["${tok%%=*}"]="${tok#*=}" ;; esac; done
 for kind in score semscore; do ID[$kind]=$(follow "$kind" "${ID[$kind]:-}"); done
+declare -A OLD=(); for k in "${!ID[@]}"; do OLD[$k]=${ID[$k]}; done
 if [ "$FROM" != loop ] && [ -z "${ID[loop]:-}" ]; then echo "no chain for '$key' in $JOBS_TXT" >&2; exit 1; fi
 echo "current chain: loop=${ID[loop]:-} score=${ID[score]:-} judge=${ID[judge]:-} sem=${ID[sem]:-} semscore=${ID[semscore]:-}"
 
@@ -178,5 +190,5 @@ if [ "$FROM" = loop ] || [ "$FROM" = judge ]; then
   linked "${ID[judge]}" "${ID[sem]}"
   ID[semscore]=$(score "-W depend=afterok:${ID[sem]}" "$semout"); linked "${ID[sem]}" "${ID[semscore]}"
 fi
-line="$key loop=${ID[loop]} score=${ID[score]:-} judge=${ID[judge]:-} sem=${ID[sem]:-} semscore=${ID[semscore]:-}"
-if [ "$DRY" = 1 ]; then echo "$line"; else echo "$line" | tee -a results/e3/jobs.txt; fi
+record   # jobs.txt first: a closed stdout must not lose the new ids
+echo "$key loop=${ID[loop]} score=${ID[score]:-} judge=${ID[judge]:-} sem=${ID[sem]:-} semscore=${ID[semscore]:-}"
