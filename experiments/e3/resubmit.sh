@@ -113,11 +113,15 @@ sub() {  # qsub; tried once more after a PBS connection error
   done
   return 1
 }
-linked() {  # parent child: warn if PBS did not record the link on the parent's side (it would never release it)
+linked() {  # parent child: warn if PBS did not record the link on the parent's side (it would never release it).
+            # PBS can take a few seconds to record it (26531573 listed 26531575 later on 15 Dec), so look 3 times.
   [ "$DRY" = 1 ] && return 0
-  if ! { qstat -f "$1" 2>/dev/null || true; } | tr -d '\n\t' | grep -q "beforeok:[^ ]*$(short "$2")"; then
-    echo "WARNING: $(short "$1") does not list $(short "$2"), so PBS will never release it (see mc_deps.sh)" >&2
-  fi
+  local i
+  for i in 1 2 3; do
+    { qstat -f "$1" 2>/dev/null || true; } | tr -d '\n\t' | grep -q "beforeok:[^ ]*$(short "$2")" && return 0
+    sleep 5
+  done
+  echo "WARNING: $(short "$1") does not list $(short "$2"), so PBS may never release it (mc_deps.sh; after_loops.pbs replaces it)" >&2
 }
 drop() {  # delete a job of the current chain that has not started; stop if that fails
   local id=$1 js i
