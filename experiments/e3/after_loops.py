@@ -20,7 +20,9 @@ steps and handled AFTER lines are kept in results/e3/after_loops.state.json, so 
 Run by experiments/e3/after_loops.pbs, which sets the environment:
   REPO, E3_DIR, CHAINS ("all" = every chain in jobs.txt, or "model:setup:seed ..."; the older
   "loop_id:model:setup:seed" form is accepted), POLL (600 s), RETRIES (2), AFTER_FILE, RENEW_AFTER (seconds;
-  default: the job's walltime minus 30 min).
+  default: the job's walltime minus 30 min). DRY=1 only prints what it would do (resubmit.sh with DRY=1, no
+  commands, nothing saved), e.g. on a frontend:
+    cd ~/beq_plus_stage && REPO=$PWD E3_DIR=~/beq_plus_e3run DRY=1 MAX_POLLS=2 POLL=0 python3 experiments/e3/after_loops.py
 """
 import json
 import os
@@ -126,6 +128,7 @@ class Watcher:
         self.after_file = env.get("AFTER_FILE", "")
         self.chains_arg = env.get("CHAINS", "all").split()
         self.env = env
+        self.dry = env.get("DRY") == "1"
         self.state_path = os.path.join(self.res, "after_loops.state.json")
         try:
             with open(self.state_path) as f:
@@ -140,6 +143,8 @@ class Watcher:
 
     # ----------------------------------------------------------------- chains
     def save(self):
+        if self.dry:
+            return
         tmp = self.state_path + ".tmp"
         with open(tmp, "w") as f:
             json.dump(self.state, f, indent=1, sort_keys=True)
@@ -206,7 +211,7 @@ class Watcher:
     # ----------------------------------------------------------------- actions
     def resubmit(self, key, step):
         m, setup, seed = key
-        env = dict(os.environ, E3_DIR=self.e3, FROM=step, REPLACE="1", REPO=self.repo)
+        env = dict(os.environ, E3_DIR=self.e3, FROM=step, REPLACE="1", REPO=self.repo, DRY="1" if self.dry else "0")
         rc, so, se = run([os.path.join(self.repo, "experiments/e3/resubmit.sh"), m, setup, seed],
                          cwd=self.repo, env=env, stdin=subprocess.DEVNULL)
         for line in (so + se).splitlines():
@@ -266,7 +271,8 @@ class Watcher:
                     self.state["gave_up"].append(tag)
                     self.save()
                     continue
-                self.state["retries"][tag] = n + 1
+                if not self.dry:
+                    self.state["retries"][tag] = n + 1
                 log("%s: %s %s failed (exit %s): FROM=%s REPLACE=1, retry %d of %d" % (
                     name, role, short(ids[role]) or "-", (attrs[role] or {}).get("Exit_status", "?"), role, n + 1, self.retries))
             else:
@@ -318,6 +324,9 @@ class Watcher:
                 log("%s ended with exit 0 and %s is %s: nothing to do" % (parent, child, (c or {}).get("job_state", "gone")))
             elif parent not in prev_ok:
                 return
+            elif self.dry:
+                log("%s ended with exit 0 but %s is still held: would run %s, then qdel %s" % (parent, child, cmd, child))
+                return
             else:
                 log("%s ended with exit 0 but %s is still held: running %s" % (parent, child, cmd))
                 rc, so, se = run(["bash", "-c", cmd], cwd=self.repo, stdin=subprocess.DEVNULL)
@@ -340,6 +349,9 @@ class Watcher:
         self.save()
 
     def qdel(self, job):
+        if self.dry:
+            log("  would qdel %s" % job)
+            return
         for _ in range(3):
             run(["qdel", job])
             try:
