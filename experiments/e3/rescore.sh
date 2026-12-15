@@ -9,7 +9,8 @@
 #   cd ~/beq_plus_stage && E3_DIR=~/beq_plus_e3run experiments/e3/rescore.sh
 # Each held array (score=, semscore= in results/e3/jobs.txt) is replaced by one job over the whole file,
 # `afterok` on its loop or semantic repair while that is still waiting or running; new ids go to
-# results/e3/rescore_jobs.txt. Arrays that are not held (running, finished, deleted) are left alone.
+# results/e3/rescore_jobs.txt. Arrays without a user hold (running, finished, deleted, or only waiting for
+# their dependency, like the reuse jobs of resubmit.sh) are left alone.
 set -uo pipefail
 REPO="${REPO:-$PWD}"
 E3_DIR="$(cd "${E3_DIR:-$PWD}" && pwd)"
@@ -42,6 +43,7 @@ for k in $(for k in "${!LINE[@]}"; do echo "${ORDER[$k]}:$k"; done | sort -n | c
     if [ "$kind" = score ]; then parent="${F[loop]}"; in="$E3_DIR/results/e3/generated/${m}+${st}_s${s#s}.jsonl"
     else parent="${F[sem]}"; in="$E3_DIR/results/e3/generated/${m}+${st}+sem_s${s#s}.jsonl"; fi
     if [ "$(field "$old" job_state)" != H ]; then echo "skip $k $kind: $old is not held"; continue; fi
+    case "$(field "$old" Hold_Types)" in *u*) ;; *) echo "skip $k $kind: $old waits only for its dependency (no user hold)"; continue ;; esac
     dep=()
     case "$(field "$parent" job_state)" in
       Q|H|R|E|W|T) dep=(-W depend=afterok:"$parent") ;;
