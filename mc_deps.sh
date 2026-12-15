@@ -7,8 +7,9 @@
 #   BROKEN  the parent waits or runs but does not list the child: the child will never be released
 #   STUCK   every parent finished with exit 0, but the child is still held
 #   ORPHAN  the parent failed or is gone: the child can never run
-# then the number of links that are fine. For E3 jobs it prints the command that rebuilds the broken part
-# of the chain (experiments/e3/resubmit.sh with FROM=... REPLACE=1).
+# then the number of links that are fine. For E3 jobs it prints the resubmit.sh calls (FROM=... REPLACE=1)
+# that repair them: jobs submitted before 15 Dec never recorded new dependents, so a chain whose loop has not
+# started is rebuilt from the loop, and the judge or scoring of a running loop waits until the loop ends.
 #   ./mc_deps.sh            # on a frontend, from any directory
 set -uo pipefail
 export U="${USER:-petrkasp}"
@@ -69,34 +70,74 @@ def what(job):
     return " ".join(parts)
 
 
-def e3_fix(job):
-    """FROM=... for experiments/e3/resubmit.sh that rebuilds this job and the jobs after it."""
+def e3_chain(job):
+    """(model, setup, seed, role) of an E3 job, role in loop, judge, sem, score, semscore; or None."""
     e = env(job)
     if job.get("Job_Name") == "e3_loop":
-        if not (e.get("MODEL") and e.get("STRATEGY") and e.get("SEED")):
-            return None
-        return "FROM=loop REPLACE=1 experiments/e3/resubmit.sh %s %s%s %s" % (
-            e["MODEL"], e["STRATEGY"], e.get("TAG", ""), e["SEED"])
+        if e.get("MODEL") and e.get("STRATEGY") and e.get("SEED"):
+            return e["MODEL"], e["STRATEGY"] + e.get("TAG", ""), e["SEED"], "loop"
+        return None
     m = re.match(r"^([^+]+)\+([a-z-]+?)(\+sem)?_s(\d+)\.jsonl$", os.path.basename(e.get("IN", "")))
     if not m:
         return None
     if job.get("Job_Name") == "e3_sem":
-        start = "judge"   # judge and semantic repair are rebuilt together
+        role = "judge" if e.get("STAGE") == "judge" else "sem"
     elif job.get("Job_Name") == "e2_score":
-        start = "semscore" if m.group(3) else "score"
+        role = "semscore" if m.group(3) else "score"
     else:
         return None
-    return "FROM=%s REPLACE=1 experiments/e3/resubmit.sh %s %s %s" % (start, m.group(1), m.group(2), m.group(4))
+    return m.group(1), m.group(2), m.group(4), role
+
+
+def cmd(chain, start):
+    return "FROM=%s REPLACE=1 experiments/e3/resubmit.sh %s %s %s" % (start, chain[0], chain[1], chain[2])
 
 
 WAIT = set("QHWT")
 ids = run(["qselect", "-u", os.environ["U"]]).split()
 cur = parse(run(["qstat", "-f"] + ids)) if ids else {}
-need = sorted({p for j in cur.values() if j.get("job_state") in WAIT
-               for p in deps(j).get("afterok", []) if p not in cur})
-hist = parse(run(["qstat", "-xf"] + need)) if need else {}
+known = dict(cur)
+frontier = [j for j in cur.values() if j.get("job_state") in WAIT]
+for _ in range(4):   # parents and their parents up to the loop, from PBS history if they are done
+    need = sorted({p for j in frontier for p in deps(j).get("afterok", []) if p not in known})
+    if not need:
+        break
+    got = parse(run(["qstat", "-xf"] + need))
+    known.update(got)
+    frontier = list(got.values())
 
-ok, bad, fixes = 0, [], []
+
+def chain_loop(job):
+    for _ in range(5):
+        if job is None or job.get("Job_Name") == "e3_loop":
+            return job
+        ps = deps(job).get("afterok", [])
+        job = known.get(ps[0]) if ps else None
+    return None
+
+
+def suggest(kind, c, p):
+    """resubmit.sh call that repairs this link, or ("later", call) when it must wait for a running loop.
+    Parents submitted before 15 Dec never record new dependents, so a new job never waits for an old one:
+    a chain whose loop has not started is rebuilt from the loop, and the judge or scoring of a running
+    loop is submitted once the loop has ended."""
+    ch = e3_chain(c)
+    if ch is None:
+        return None
+    loop = chain_loop(c)
+    if loop is None:
+        pc = e3_chain(p) if p is not None else None
+        return cmd(pc, "loop" if pc[3] == "loop" else "judge") if (kind == "ORPHAN" and pc) else None
+    after_loop = "score" if ch[3] == "score" else "judge"
+    ls = loop.get("job_state")
+    if ls in WAIT:
+        return cmd(ch, "loop")
+    if ls in ("F", "X"):
+        return cmd(ch, after_loop) if loop.get("Exit_status") == "0" else cmd(ch, "loop")
+    return ("later", "after %s ends: %s" % (loop["id"], cmd(ch, after_loop)))
+
+
+ok, bad = 0, []
 for cid in sorted(cur):
     c = cur[cid]
     parents = deps(c).get("afterok", [])
@@ -104,7 +145,7 @@ for cid in sorted(cur):
         continue
     done_ok = 0
     for pid in parents:
-        p = cur.get(pid) or hist.get(pid)
+        p = known.get(pid)
         if p is None:
             bad.append(("ORPHAN", pid, "gone", c, None))
         elif p.get("job_state") in ("F", "X"):
@@ -125,17 +166,28 @@ for cid in sorted(cur):
         else:
             ok += done_ok
 
+now, later = {}, []
 for kind, pid, why, c, p in bad:
     print("%-6s %s (%s %s) waits for %s: %s" % (kind, c["id"], c.get("job_state"), what(c), pid, why))
-    # a failed parent is rebuilt too (a failed loop resumes from its checkpoint)
-    fix = (kind == "ORPHAN" and p is not None and e3_fix(p)) or e3_fix(c)
-    if fix and fix not in fixes:
-        fixes.append(fix)
+    s = suggest(kind, c, p)
+    if isinstance(s, tuple):
+        if s[1] not in later:
+            later.append(s[1])
+    elif s:
+        key = " ".join(s.split()[-3:])
+        starts = now.setdefault(key, [])
+        if s not in starts:
+            starts.append(s)
 print("links fine: %d, problems: %d (waiting jobs checked: %d)"
       % (ok, len(bad), sum(1 for j in cur.values() if j.get("job_state") in WAIT)))
-if fixes:
-    print("to rebuild (cd ~/beq_plus_stage && E3_DIR=~/beq_plus_e3run DRY=1 ... first):")
-    for f in fixes:
-        print("  " + f)
+if now:
+    print("to rebuild now (cd ~/beq_plus_stage && E3_DIR=~/beq_plus_e3run DRY=1 ... first):")
+    for key, starts in now.items():
+        for s in ([x for x in starts if x.startswith("FROM=loop ")] or starts):   # FROM=loop rebuilds everything
+            print("  " + s)
+if later:
+    print("to submit once the loop has ended (its old dependents can never be released):")
+    for s in later:
+        print("  " + s)
 PY
 python3 -c "$CHECK"

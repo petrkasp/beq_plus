@@ -17,8 +17,9 @@
 # The loop, judge and repair jobs run the E3 run's own code (E3_DIR, like the rest of the run);
 # the scoring jobs run this repo's (REPO, needs score.py --reuse). The chain's ids after the change are
 # appended to jobs.txt in its format, so later scripts find the newest chain.
-# Env: FROM, REPLACE, LOOP_SELECT (e.g. "1:ncpus=4:ngpus=1:mem=80gb:scratch_local=20gb:gpu_mem=40gb";
-# default: the script's own), LOOP_WALLTIME (default 24 h for qwen3-8b, else 8 h), SEM_WALLTIME (8 h), DRY.
+# Env: FROM, REPLACE, LOOP_SELECT (default 1:ncpus=4:ngpus=1:mem=80gb:scratch_local=20gb:gpu_mem=40gb, 64gb for
+# kimina-7b; the E3 run's run_loop.pbs asks for 12 CPUs), LOOP_WALLTIME (default 24 h for qwen3-8b, else 8 h),
+# SEM_WALLTIME (8 h), DRY.
 set -euo pipefail
 [ $# -eq 3 ] || { echo "usage: $0 MODEL SETUP SEED" >&2; exit 2; }
 m=$1; setup=$2; s=$3
@@ -29,6 +30,8 @@ SCOREPY="${SCOREPY:-$E2_DIR/.env-score/bin/python}"
 REUSE="${REUSE:-$E2_DIR/results/e2/scored:$E3_DIR/results/e3/scored}"
 FROM="${FROM:-loop}"; REPLACE="${REPLACE:-0}"; DRY="${DRY:-0}"
 case "$m" in qwen3-8b) LOOP_WALLTIME="${LOOP_WALLTIME:-24:00:00}" ;; *) LOOP_WALLTIME="${LOOP_WALLTIME:-8:00:00}" ;; esac
+case "$m" in kimina-7b) mem=64gb ;; *) mem=80gb ;; esac
+LOOP_SELECT="${LOOP_SELECT:-1:ncpus=4:ngpus=1:mem=$mem:scratch_local=20gb:gpu_mem=40gb}"
 SEM_WALLTIME="${SEM_WALLTIME:-8:00:00}"
 case "$FROM" in loop|judge|score|semscore) ;; *) echo "FROM must be loop, judge, score or semscore" >&2; exit 2 ;; esac
 
@@ -50,7 +53,8 @@ RESCORE_TXT="$E3_DIR/results/e3/rescore_jobs.txt"
 grep -q -- '"--reuse"' "$REPO/score.py" || { echo "score.py in $REPO has no --reuse" >&2; exit 1; }
 
 short() { echo "${1%%.*}"; }   # 26424269[].pbs-m1.metacentrum.cz -> 26424269[]
-state() { [ -n "$1" ] || return 0; qstat -f "$1" 2>/dev/null | sed -n 's/^ *job_state = //p' | head -n 1; }
+# qstat fails for a finished or deleted job: that is an empty state here, never an error (set -e, pipefail)
+state() { [ -n "$1" ] || return 0; { qstat -f "$1" 2>/dev/null || true; } | sed -n 's/^ *job_state = //p' | head -n 1 || true; }
 follow() {  # kind id -> its newest id after the replacements logged by rescore.sh
   local kind=$1 id=$2 nxt
   while [ -n "$id" ]; do
@@ -116,8 +120,7 @@ semfmt=chat; [ "$m" = kimina-7b ] && semfmt=single   # as submit_full.sh: Kimina
 case "$FROM" in
   loop)
     if [ -s "$out.state.jsonl" ]; then echo "resuming from $out.state.jsonl"; else echo "no checkpoint: the loop starts from turn 0"; fi
-    sel=(); [ -n "${LOOP_SELECT:-}" ] && sel=(-l "select=$LOOP_SELECT")
-    ID[loop]=$(sub ${sel[@]+"${sel[@]}"} -l walltime="$LOOP_WALLTIME" \
+    ID[loop]=$(sub -l select="$LOOP_SELECT" -l walltime="$LOOP_WALLTIME" \
       -v "MODEL=$m,STRATEGY=$st,SEED=$s,REPO=$E3_DIR,N=8,MAX_TURNS=4,WORKERS=8,INIT=$init,INIT_MODEL=$initm,TAG=$tag,EXTRA=$extra" \
       experiments/e3/run_loop.pbs)
     ID[score]=$(score "-W depend=afterok:${ID[loop]}" "$out")
