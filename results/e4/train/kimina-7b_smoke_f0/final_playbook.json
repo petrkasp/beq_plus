@@ -1,0 +1,13 @@
+{
+  "next_id": 3,
+  "bullets": [
+    {
+      "id": "b0001",
+      "section": "Types, coercions and casts",
+      "content": "Use {x | ...} for sets, not {x // ...} subtypes, and prefer Set.Infinite S over Infinite ι when expressing set infiniteness.",
+      "helpful": 4,
+      "harmful": 1,
+      "added_step": 1
+    }
+  ]
+}

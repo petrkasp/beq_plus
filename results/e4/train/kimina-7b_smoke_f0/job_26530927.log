@@ -1,0 +1,78 @@
+Loading python/3.10.4-gcc-8.3.0-ovkjwzd
+  Loading requirement: gettext/0.20.2-gcc-8.3.0-uyhs3hu
+    readline/8.0-gcc-8.3.0-byomgzx ncurses/6.2-gcc-8.3.0-mkdhl6r
+    openssl/1.1.1g-gcc-8.3.0-yzmrseq sqlite/3.31.1-gcc-8.3.0-lvpives
+    gdbm/1.18.1-gcc-8.3.0-uwdxv2w zlib/1.2.11-gcc-8.3.0-645472e
+    bzip2/1.0.8-gcc-8.3.0-6yutpiz xz/5.2.5-gcc-8.3.0-okaxlo7
+    expat/2.2.9-gcc-8.3.0-2royrdp libffi/3.3-gcc-8.3.0-dfl5uuc
+    libuuid/1.0.3-gcc-8.3.0-uitghii
+reflector weights: Qwen/Qwen3-8B-FP8 (served as Qwen/Qwen3-8B), ctx 16384, mem 0.47 / 0.43
+GPUs: 1 (NVIDIA L40S, 46068 MiB;)
+server :8000 up after 990 s
+server :8001 up after 630 s
+bash: /cvmfs/software.metacentrum.cz/spack1/software/ncurses/linux-debian10-x86_64/6.2-gcc-mkdhl6/lib/libtinfo.so.6: no version information available (required by bash)
+stage_lean: unpacked /storage/brno2/home/petrkasp/lean_bundles/lean428.tar.zst to /scratch/local.ssd/petrkasp/job_26530927.pbs-m1/lean_stage_ff4efd712a578267 in 67 s
+[worker 771572] simp_all_arith tactic: simp_all! +arith +decide
+[worker 771576] simp_all_arith tactic: simp_all! +arith +decide
+[worker 771574] simp_all_arith tactic: simp_all! +arith +decide
+[worker 771573] simp_all_arith tactic: simp_all! +arith +decide
+[worker 771575] simp_all_arith tactic: simp_all! +arith +decide
+[worker 771577] simp_all_arith tactic: simp_all! +arith +decide
+[worker 771575] warm-up done in 4 s
+[worker 771572] warm-up done in 4 s
+[worker 771574] warm-up done in 5 s
+[worker 771573] warm-up done in 4 s
+[worker 771576] warm-up done in 5 s
+[worker 771577] warm-up done in 5 s
+[eval] step 0: val BEq+@1 62.5 TC@1 100.0 solved 3/4 flagged 0 | playbook 0 bullets, 0 chars | best step 0
+[step 1/2] train BEq+@1 28.1 TC@1 78.1 | reflections 7/7 with lessons 7 | ops ok 1/3 pruned 0 | playbook 1 bullets 108 chars | {'gen': 3, 'score': 80, 'total': 191}
+[step 2/2] train BEq+@1 25.0 TC@1 62.5 | reflections 8/8 with lessons 8 | ops ok 3/3 pruned 0 | playbook 1 bullets 156 chars | {'gen': 4, 'score': 72, 'total': 218}
+[eval] step 2: val BEq+@1 56.2 TC@1 87.5 solved 4/4 flagged 0 | playbook 1 bullets, 156 chars | best step 0
+{
+  "fold": 0,
+  "model": "kimina-7b",
+  "reflector": "qwen3-8b",
+  "train": 16,
+  "val": 4,
+  "steps": 2,
+  "evals": [
+    {
+      "step": 0,
+      "bullets": 0,
+      "chars": 0,
+      "beq1": 0.625,
+      "tc1": 1.0,
+      "solved": 3,
+      "problems": 4,
+      "flagged": 0,
+      "seconds": 163
+    },
+    {
+      "step": 2,
+      "bullets": 1,
+      "chars": 156,
+      "beq1": 0.5625,
+      "tc1": 0.875,
+      "solved": 4,
+      "problems": 4,
+      "flagged": 0,
+      "seconds": 74
+    }
+  ],
+  "best": {
+    "step": 0,
+    "bullets": 0,
+    "chars": 0,
+    "beq1": 0.625,
+    "tc1": 1.0,
+    "solved": 3,
+    "problems": 4,
+    "flagged": 0,
+    "seconds": 163
+  }
+}
+/bin/bash: /cvmfs/software.metacentrum.cz/spack1/software/ncurses/linux-debian10-x86_64/6.2-gcc-mkdhl6/lib/libtinfo.so.6: no version information available (required by /bin/bash)
+
+**********************************************************************************************************
+
+The SCRATCHes have been SUCCESSFULLY cleaned...

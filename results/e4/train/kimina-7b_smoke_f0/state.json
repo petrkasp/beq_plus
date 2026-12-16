@@ -1,0 +1,108 @@
+{
+ "step": 2,
+ "playbook": {
+  "next_id": 3,
+  "bullets": [
+   {
+    "id": "b0001",
+    "section": "Types, coercions and casts",
+    "content": "Use {x | ...} for sets, not {x // ...} subtypes, and prefer Set.Infinite S over Infinite \u03b9 when expressing set infiniteness.",
+    "helpful": 4,
+    "harmful": 1,
+    "added_step": 1
+   }
+  ]
+ },
+ "evals": [
+  {
+   "step": 0,
+   "bullets": 0,
+   "chars": 0,
+   "beq1": 0.625,
+   "tc1": 1.0,
+   "solved": 3,
+   "problems": 4,
+   "flagged": 0,
+   "seconds": 163
+  },
+  {
+   "step": 2,
+   "bullets": 1,
+   "chars": 156,
+   "beq1": 0.5625,
+   "tc1": 0.875,
+   "solved": 4,
+   "problems": 4,
+   "flagged": 0,
+   "seconds": 74
+  }
+ ],
+ "best": {
+  "step": 0,
+  "bullets": 0,
+  "chars": 0,
+  "beq1": 0.625,
+  "tc1": 1.0,
+  "solved": 3,
+  "problems": 4,
+  "flagged": 0,
+  "seconds": 163
+ },
+ "args": {
+  "model": "kimina-7b",
+  "refl_model": "qwen3-8b",
+  "fold": 0,
+  "folds": "experiments/e4/folds.json",
+  "dataset": "data/proofnet_verified/proofnet-verified-4.28.jsonl",
+  "out_dir": "results/e4/train/kimina-7b_smoke_f0",
+  "initial_playbook": null,
+  "seed": 0,
+  "split_seed": 0,
+  "val_frac": 0.25,
+  "epochs": 1,
+  "batch": 8,
+  "n_train": 4,
+  "n_val": 4,
+  "eval_every": 0,
+  "max_lessons": 2,
+  "max_adds": 4,
+  "budget_chars": 6000,
+  "limit": 16,
+  "gen_base_url": "http://localhost:8000/v1",
+  "gen_served_name": null,
+  "refl_base_url": "http://localhost:8001/v1",
+  "refl_served_name": null,
+  "refl_max_tokens": 10000,
+  "concurrency": 64,
+  "workers": 6,
+  "timeout": 120,
+  "warmup_timeout": 3600,
+  "lean_version": "v4.28.0",
+  "lean_project": "/storage/brno2/home/petrkasp/lean428",
+  "memory_limit_mb": null
+ },
+ "train": [
+  "Artin_exercise_2_3_2",
+  "Artin_exercise_2_2_9",
+  "Artin_exercise_11_13_3",
+  "Artin_exercise_3_2_7",
+  "Artin_exercise_2_4_19",
+  "Artin_exercise_6_4_2",
+  "Artin_exercise_13_6_10",
+  "Artin_exercise_10_2_4",
+  "Artin_exercise_3_5_6",
+  "Artin_exercise_10_4_6",
+  "Axler_exercise_6_2",
+  "Axler_exercise_3_1",
+  "Axler_exercise_5_13",
+  "Axler_exercise_4_4",
+  "Axler_exercise_5_4",
+  "Axler_exercise_7_6"
+ ],
+ "val": [
+  "Artin_exercise_6_8_1",
+  "Artin_exercise_6_4_12",
+  "Artin_exercise_10_1_13",
+  "Artin_exercise_6_4_3"
+ ]
+}
