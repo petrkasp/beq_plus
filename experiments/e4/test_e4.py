@@ -67,6 +67,27 @@ def test_edit_remove_only_reach_bullets_the_curator_saw():
     assert not ids.search(ref) and "bullet_tags is []" in ref
 
 
+def test_reference_lessons_never_reach_the_playbook():
+    """Smoke job 26530927: 3 of 29 lessons only made sense next to the reference, which Kimina never sees."""
+    from experiments.e4.prompts import CURATOR_PROMPT, REFLECTOR_PROMPT, format_reflections
+
+    text = format_reflections([{"diagnosis": "Compared with the reference, the hypothesis is missing.", "lessons": [
+        "Match the conclusion structure of the reference formalization to ensure equivalence.",
+        "Include [FiniteDimensional K V] when using Module.finrank."]},
+        {"diagnosis": "d", "lessons": ["Cross-check the hypotheses against the Reference."]}])
+    assert "Match the conclusion" not in text and "Cross-check" not in text
+    assert "FiniteDimensional K V" in text and "  (none)" in text
+    pb = Playbook()
+    assert pb.apply([{"op": "ADD", "section": "Faithfulness", "content": "Verify that quantifiers match the reference's structure."}],
+                    step=1)[0]["result"] == "mentions_reference"
+    pb.add("types", "Use {x | ...} for sets.", 1)   # add() itself (hand-written playbooks) is not filtered
+    log = pb.apply([{"op": "EDIT", "id": "b0001", "content": "Use {x | ...} for sets, as in the reference."},
+                    {"op": "ADD", "section": "types", "content": "Check the reference formalization first."}], step=2)
+    assert [l["result"] for l in log] == ["mentions_reference", "mentions_reference"]
+    assert pb.get("b0001").content == "Use {x | ...} for sets." and len(pb) == 1
+    assert "never see a reference" in REFLECTOR_PROMPT and "never refer to a reference formalization" in CURATOR_PROMPT
+
+
 def test_playbook_add_limit_and_md(tmp_path):
     pb = Playbook()
     log = pb.apply([{"op": "ADD", "section": "s", "content": f"lesson number {i} about topic{i}"} for i in range(5)], max_adds=2)

@@ -26,6 +26,12 @@ DUP_JACCARD = 0.75
 HARMFUL_MARGIN = 3  # remove a bullet once harmful >= helpful + HARMFUL_MARGIN
 
 
+def mentions_reference(text: str) -> bool:
+    """True for advice that only makes sense next to the reference formalization, which the formalizer never
+    sees (smoke job 26530927: "Match the conclusion structure of the reference formalization")."""
+    return "reference" in (text or "").lower()
+
+
 @dataclass
 class Bullet:
     id: str
@@ -121,7 +127,8 @@ class Playbook:
 
         EDIT and REMOVE reach only bullets that existed before this call, i.e. the ones the curator was
         shown: it cannot know the ids its own ADDs get, so an EDIT/REMOVE that names one of those is a
-        guess (smoke job 26530927: a REMOVE copied from the prompt's example deleted a fresh ADD)."""
+        guess (smoke job 26530927: a REMOVE copied from the prompt's example deleted a fresh ADD). ADD and
+        EDIT refuse text that mentions the reference ("mentions_reference"): the formalizer never sees one."""
         log = []
         n_adds = 0
         shown = {b.id for b in self.bullets}
@@ -134,6 +141,8 @@ class Playbook:
             if kind == "ADD":
                 if max_adds is not None and n_adds >= max_adds:
                     rec["result"] = "over_add_limit"
+                elif mentions_reference(str(op.get("content") or "")):
+                    rec["result"] = "mentions_reference"
                 else:
                     b, res = self.add(op.get("section", ""), op.get("content", ""), step)
                     rec["result"] = res
@@ -148,6 +157,8 @@ class Playbook:
                     rec["result"] = "unknown_id"
                 elif not content or len(content) > MAX_BULLET_CHARS:
                     rec["result"] = "bad_content"
+                elif mentions_reference(content):
+                    rec["result"] = "mentions_reference"
                 else:
                     b.content = content
                     rec["result"] = "ok"
