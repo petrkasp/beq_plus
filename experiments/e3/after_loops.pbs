@@ -35,4 +35,12 @@ done
 others=$(qselect -u "${USER:-petrkasp}" -N e3_after -s QR 2>/dev/null | grep -v "^${PBS_JOBID:-none}\$" | tr '\n' ' ')
 [ -z "$others" ] || echo "WARNING: other watchers are waiting or running ($others): keep only one per E3_DIR"
 cd "$REPO"
-exec python3 experiments/e3/after_loops.py
+# after_loops.py logs unexpected errors and goes on; should it still die (as on 15 Dec at 22:34, on a byte in
+# qstat output that was not UTF-8), start it again, a few times
+for attempt in 1 2 3 4 5; do
+  python3 experiments/e3/after_loops.py && exit 0
+  rc=$?
+  echo "== $(date -Is) after_loops.py exited with $rc (attempt $attempt of 5)"
+  [ "$attempt" = 5 ] && exit "$rc"
+  sleep 60
+done

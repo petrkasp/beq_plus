@@ -23,6 +23,9 @@ Run by experiments/e3/after_loops.pbs, which sets the environment:
   default: the job's walltime minus 30 min). DRY=1 only prints what it would do (resubmit.sh with DRY=1, no
   commands, nothing saved), e.g. on a frontend:
     cd ~/beq_plus_stage && REPO=$PWD E3_DIR=~/beq_plus_e3run DRY=1 MAX_POLLS=2 POLL=0 python3 experiments/e3/after_loops.py
+An unexpected error (a bug, or output it cannot read) is logged, with the traceback the first time, and the
+watcher goes on at the next poll; one chain's error does not stop the others. On 15 Dec at 22:34 the first
+watcher died on a byte that was not UTF-8 in qstat output; command output is now decoded with replacement.
 """
 import json
 import os
@@ -31,6 +34,7 @@ import signal
 import subprocess
 import sys
 import time
+import traceback
 
 ROLES = ("loop", "score", "judge", "sem", "semscore")
 PARENT = {"score": "loop", "judge": "loop", "sem": "judge", "semscore": "sem"}
@@ -41,13 +45,23 @@ COVERS = {"loop": ROLES, "judge": ("judge", "sem", "semscore"), "sem": ("sem", "
 
 
 def log(msg):
+    enc = getattr(sys.stdout, "encoding", None) or "utf-8"
     for line in str(msg).rstrip("\n").splitlines() or [""]:
+        line = line.encode(enc, "backslashreplace").decode(enc, "replace")   # never fail on a character
         print("%s %s" % (time.strftime("%Y-%m-%dT%H:%M:%S"), line), flush=True)
 
 
 def run(args, **kw):
-    p = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, **kw)
+    """(exit code, stdout, stderr); bytes that are not UTF-8 become U+FFFD instead of raising (qstat output
+    held such a byte on 15 Dec)"""
+    p = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True,
+                       encoding="utf-8", errors="replace", **kw)
     return p.returncode, p.stdout, p.stderr
+
+
+def read_text(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return f.read()
 
 
 def short(job_id):
@@ -142,6 +156,7 @@ class Watcher:
         self.last_status = {}    # chain -> last logged status line
         self.done = set()        # chains finished or given up
         self.stop = False        # set by SIGTERM (qdel): finish the current step, then exit
+        self.errors = {}         # last traceback line -> how often it was seen
 
     # ----------------------------------------------------------------- chains
     def save(self):
@@ -171,21 +186,19 @@ class Watcher:
         scoring ids followed through the replacements logged by rescore.sh"""
         chains = {}
         try:
-            with open(os.path.join(self.res, "jobs.txt")) as f:
-                for line in f:
-                    m = re.match(r"^(\S+) (\S+) s(\d+) (loop=.*)$", line.strip())
-                    if m:
-                        ids = dict(t.split("=", 1) for t in m.group(4).split() if "=" in t)
-                        chains[(m.group(1), m.group(2), m.group(3))] = {r: ids.get(r, "") for r in ROLES}
+            for line in read_text(os.path.join(self.res, "jobs.txt")).splitlines():
+                m = re.match(r"^(\S+) (\S+) s(\d+) (loop=.*)$", line.strip())
+                if m:
+                    ids = dict(t.split("=", 1) for t in m.group(4).split() if "=" in t)
+                    chains[(m.group(1), m.group(2), m.group(3))] = {r: ids.get(r, "") for r in ROLES}
         except OSError:
             pass
         repl = []
         try:
-            with open(os.path.join(self.res, "rescore_jobs.txt")) as f:
-                for line in f:
-                    m = re.match(r"^(\S+) (\S+) s(\d+) (score|semscore) old=(\S+) new=(\S+)", line.strip())
-                    if m:
-                        repl.append(((m.group(1), m.group(2), m.group(3)), m.group(4), short(m.group(5)), m.group(6)))
+            for line in read_text(os.path.join(self.res, "rescore_jobs.txt")).splitlines():
+                m = re.match(r"^(\S+) (\S+) s(\d+) (score|semscore) old=(\S+) new=(\S+)", line.strip())
+                if m:
+                    repl.append(((m.group(1), m.group(2), m.group(3)), m.group(4), short(m.group(5)), m.group(6)))
         except OSError:
             pass
         for key, ids in chains.items():
@@ -304,13 +317,12 @@ class Watcher:
             return []
         lines = []
         try:
-            with open(self.after_file) as f:
-                for line in f:
-                    line = line.strip()
-                    if line and not line.startswith("#"):
-                        parent, child, cmd = (line.split(None, 2) + ["", ""])[:3]
-                        if parent and child and cmd:
-                            lines.append((short(parent), short(child), cmd))
+            for line in read_text(self.after_file).splitlines():
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    parent, child, cmd = (line.split(None, 2) + ["", ""])[:3]
+                    if parent and child and cmd:
+                        lines.append((short(parent), short(child), cmd))
         except OSError as e:
             log("cannot read AFTER_FILE: %s" % e)
         return [x for x in lines if "%s %s" % x[:2] not in self.state["after_done"]]
@@ -378,9 +390,59 @@ class Watcher:
             log("== %s hands over" % (jid or "this watcher"))
         return rc == 0
 
+    def unexpected(self, where):
+        """log the error being handled (the full traceback the first time, then one line) and go on"""
+        tb = traceback.format_exc().rstrip()
+        last = tb.splitlines()[-1] if tb else "?"
+        n = self.errors.get(last, 0) + 1
+        self.errors[last] = n
+        if n == 1:
+            log("unexpected error in %s; going on at the next poll:\n%s" % (where, tb))
+        else:
+            log("unexpected error in %s again (%d times): %s" % (where, n, last))
+
     def on_term(self, signum, frame):
         self.stop = True
         log("SIGTERM: stopping after the current step")
+
+    def poll_once(self):
+        """one look at every chain and AFTER line; True once nothing is left to watch"""
+        chains = self.read_chains()
+        keys = [k for k in self.wanted() if k not in self.done]
+        missing = [k for k in keys if k not in chains]
+        for k in missing:
+            log("%s %s s%s: not in jobs.txt, not watched" % k)
+            self.done.add(k)
+        keys = [k for k in keys if k in chains]
+        after = self.after_lines()
+        ids = [i for k in keys for i in chains[k].values()] + [x for a in after for x in a[:2]]
+        try:
+            st = pbs_states(ids)
+        except NoAnswer as e:
+            log("PBS did not answer: %s; trying again at the next poll" % e)
+            return False
+        prev_ok = set(self.seen_ok)
+        for k in keys:
+            if self.stop:
+                break
+            try:
+                finished = self.step_chain(k, chains[k], st, prev_ok)
+            except Exception:
+                self.unexpected("chain %s %s s%s" % k)
+                continue
+            if finished:
+                up = [t for t in self.state["gave_up"] if t.startswith("%s %s s%s " % k)]
+                log("%s %s s%s: " % k + ("finished" if not up else "done, gave up on " + ", ".join(t.split()[-1] for t in up)))
+                self.done.add(k)
+        for a in after:
+            if self.stop:
+                break
+            try:
+                self.step_after(a[0], a[1], a[2], st, prev_ok)
+            except Exception:
+                self.unexpected("AFTER line %s %s" % a[:2])
+        self.seen_ok |= {i for i, a in st.items() if classify(a) == "ok"}
+        return all(k in self.done for k in keys) and not self.after_lines()
 
     def watch(self, renew_after=None, max_polls=None):
         signal.signal(signal.SIGTERM, self.on_term)
@@ -389,41 +451,21 @@ class Watcher:
         log("watching %d chains, poll every %d s, %d retries per step%s" % (
             len(keys), self.poll, self.retries, ", AFTER_FILE " + self.after_file if self.after_file else ""))
         while True:
-            chains = self.read_chains()
-            keys = [k for k in self.wanted() if k not in self.done]
-            missing = [k for k in keys if k not in chains]
-            for k in missing:
-                log("%s %s s%s: not in jobs.txt, not watched" % k)
-                self.done.add(k)
-            keys = [k for k in keys if k in chains]
-            after = self.after_lines()
-            ids = [i for k in keys for i in chains[k].values()] + [x for a in after for x in a[:2]]
             try:
-                st = pbs_states(ids)
-            except NoAnswer as e:
-                log("PBS did not answer: %s; trying again at the next poll" % e)
-                st = None
-            if st is not None:
-                prev_ok = set(self.seen_ok)
-                for k in keys:
-                    if self.stop:
-                        break
-                    if self.step_chain(k, chains[k], st, prev_ok):
-                        up = [t for t in self.state["gave_up"] if t.startswith("%s %s s%s " % k)]
-                        log("%s %s s%s: " % k + ("finished" if not up else "done, gave up on " + ", ".join(t.split()[-1] for t in up)))
-                        self.done.add(k)
-                for a in after:
-                    if not self.stop:
-                        self.step_after(a[0], a[1], a[2], st, prev_ok)
-                self.seen_ok |= {i for i, a in st.items() if classify(a) == "ok"}
-                if all(k in self.done for k in keys) and not self.after_lines():
+                if self.poll_once():
                     log("== every chain is finished or given up and every AFTER line handled")
                     return 0
+            except Exception:
+                self.unexpected("this poll")
             polls += 1
             if max_polls is not None and polls >= max_polls:
                 return 0
-            if renew_after is not None and time.time() - start > renew_after and self.renew():
-                return 0
+            if renew_after is not None and time.time() - start > renew_after:
+                try:
+                    if self.renew():
+                        return 0
+                except Exception:
+                    self.unexpected("submitting the next watcher")
             if polls % 6 == 0:
                 log("still watching %d chains" % sum(1 for k in keys if k not in self.done))
             end = time.time() + self.poll
