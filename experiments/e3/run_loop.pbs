@@ -19,7 +19,7 @@
 #   python -m experiments.e3.analyze results/e3/scored/*.jsonl --out results/e3/summary
 #
 # Resumable: re-submitting the same job continues from <out>.state.jsonl.
-# Env: PY (python with vLLM + lean-interact, default $PBS_O_HOME/beq_plus_e2/.env-e2/bin/python), N (8), MAX_TURNS (4), WORKERS (8), TIMEOUT (120), EXTRA (e.g. "--limit 5"), TAG, INIT, COPY_TO_SCRATCH (0).
+# Env: PY (python with vLLM + lean-interact, default $PBS_O_HOME/beq_plus_e2/.env-e2/bin/python), N (8), MAX_TURNS (4), WORKERS (8), TIMEOUT (120), EXTRA (e.g. "--limit 5"), TAG, INIT, STAGE_LEAN (1/0).
 #PBS -N e3_loop
 #PBS -l select=1:ncpus=4:ngpus=1:mem=80gb:scratch_local=20gb:gpu_mem=40gb
 #PBS -l walltime=24:00:00
@@ -49,9 +49,9 @@ export TMPDIR=$SCRATCHDIR
 trap 'clean_scratch' TERM EXIT
 module add python/3.10.4-gcc-8.3.0-ovkjwzd || true
 
-# Copying lean428 to scratch took ~50 min over NFS (smoke job 26405709), while the per-worker
-# warm-up over NFS took ~20 s, so the copy is off by default.
-if [ "${COPY_TO_SCRATCH:-0}" = 1 ] && cp -a "$LEAN_PROJECT" "$SCRATCHDIR/lean428"; then LEAN_PROJECT="$SCRATCHDIR/lean428"; fi
+# Lean + Mathlib: lean_env.make_repl_config copies them from one bundle to local scratch (stage_lean.sh)
+# instead of reading NFS at every Lean start. It runs in Python and leaves PATH alone, so the vLLM
+# processes of this job never see the Lean toolchain's clang/ld.lld. STAGE_LEAN=0 turns it off.
 
 cd "$REPO"
 mkdir -p results/e3/generated

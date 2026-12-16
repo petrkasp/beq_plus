@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import multiprocessing as mp
 import os
+import sys
 import traceback
 from collections import defaultdict
-from typing import Callable, Iterable
+from typing import Callable, Iterable, Iterator
 
 import time
 
@@ -96,26 +97,52 @@ def read_done_keys(
     latest: dict = {}
     attempts: dict = defaultdict(int)
     if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    row = json.loads(line)
-                    latest[key(row)] = row
-                    attempts[key(row)] += 1
+        for row in iter_jsonl(path):
+            latest[key(row)] = row
+            attempts[key(row)] += 1
     return {k for k, row in latest.items() if not (retry and retry(row) and attempts[k] < max_attempts)}
 
 
 def latest_rows(path: str, key: Callable[[dict], object]) -> list[dict]:
     """Rows of `path`, keeping only the last row per key (later retries replace earlier attempts)."""
     latest: dict = {}
+    for row in iter_jsonl(path):
+        latest[key(row)] = row
+    return list(latest.values())
+
+
+def iter_jsonl(path: str) -> Iterator[dict]:
+    """Rows of a JSONL file. Lines that don't parse are skipped (and counted on stderr): the cut-off last
+    line of a job killed while writing, or of a file another job is still writing. Their samples are
+    simply scored again."""
+    bad = 0
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
-            if line:
+            if not line:
+                continue
+            try:
                 row = json.loads(line)
-                latest[key(row)] = row
-    return list(latest.values())
+            except json.JSONDecodeError:
+                bad += 1
+                continue
+            yield row
+    if bad:
+        print(f"{path}: skipped {bad} line(s) that are not complete JSON", file=sys.stderr, flush=True)
+
+
+def open_append(path: str):
+    """Opens a JSONL file for appending. A cut-off last line (killed job) is ended first, so the next row
+    starts on its own line instead of being glued to the fragment."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    if os.path.exists(path) and os.path.getsize(path) > 0:
+        with open(path, "rb") as f:
+            f.seek(-1, os.SEEK_END)
+            ended = f.read(1) == b"\n"
+        if not ended:
+            with open(path, "ab") as f:
+                f.write(b"\n")
+    return open(path, "a", encoding="utf-8")
 
 
 def run_parallel(
@@ -134,11 +161,10 @@ def run_parallel(
     `fn` must be a module-level function (it is pickled to spawned workers). Results are written in
     completion order, not input order.
     """
-    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     tasks = list(tasks)
     if not tasks:
         return
-    with open(out_path, "a", encoding="utf-8") as out:
+    with open_append(out_path) as out:
         if workers <= 1:
             _init(config, fn, warmup_cmd, warmup_timeout)
             it = map(_call, tasks)
