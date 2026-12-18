@@ -1,0 +1,152 @@
+Loading python/3.10.4-gcc-8.3.0-ovkjwzd
+  Loading requirement: gettext/0.20.2-gcc-8.3.0-uyhs3hu
+    readline/8.0-gcc-8.3.0-byomgzx ncurses/6.2-gcc-8.3.0-mkdhl6r
+    openssl/1.1.1g-gcc-8.3.0-yzmrseq sqlite/3.31.1-gcc-8.3.0-lvpives
+    gdbm/1.18.1-gcc-8.3.0-uwdxv2w zlib/1.2.11-gcc-8.3.0-645472e
+    bzip2/1.0.8-gcc-8.3.0-6yutpiz xz/5.2.5-gcc-8.3.0-okaxlo7
+    expat/2.2.9-gcc-8.3.0-2royrdp libffi/3.3-gcc-8.3.0-dfl5uuc
+    libuuid/1.0.3-gcc-8.3.0-uitghii
+reflector weights: Qwen/Qwen3-8B-FP8 (served as Qwen/Qwen3-8B), ctx 16384, mem 0.47 / 0.43
+GPUs: 1 (NVIDIA L40S, 46068 MiB;)
+server :8000 up after 640 s
+server :8001 up after 630 s
+bash: /cvmfs/software.metacentrum.cz/spack1/software/ncurses/linux-debian10-x86_64/6.2-gcc-mkdhl6/lib/libtinfo.so.6: no version information available (required by bash)
+stage_lean: unpacked /storage/brno2/home/petrkasp/lean_bundles/lean428.tar.zst to /scratch/local.ssd/petrkasp/job_26530929.pbs-m1/lean_stage_ff4efd712a578267 in 10 s
+[worker 922326] simp_all_arith tactic: simp_all! +arith +decide
+[worker 922328] simp_all_arith tactic: simp_all! +arith +decide
+[worker 922329] simp_all_arith tactic: simp_all! +arith +decide
+[worker 922330] simp_all_arith tactic: simp_all! +arith +decide
+[worker 922331] simp_all_arith tactic: simp_all! +arith +decide
+[worker 922327] simp_all_arith tactic: simp_all! +arith +decide
+[worker 922330] warm-up done in 4 s
+[worker 922328] warm-up done in 4 s
+[worker 922326] warm-up done in 4 s
+[worker 922329] warm-up done in 5 s
+[worker 922327] warm-up done in 5 s
+[worker 922331] warm-up done in 10 s
+[eval] step 0: val BEq+@1 36.4 TC@1 80.4 solved 25/46 flagged 0 | playbook 0 bullets, 0 chars | best step 0
+[step 1/18] train BEq+@1 21.9 TC@1 54.7 | reflections 14/14 with lessons 14 | ops ok 4/4 pruned 0 | playbook 4 bullets 429 chars | {'gen': 5, 'score': 104, 'total': 253}
+[step 2/18] train BEq+@1 37.5 TC@1 70.3 | reflections 13/13 with lessons 13 | ops ok 3/3 pruned 0 | playbook 6 bullets 711 chars | {'gen': 6, 'score': 199, 'total': 298}
+[step 3/18] train BEq+@1 21.9 TC@1 79.7 | reflections 14/14 with lessons 14 | ops ok 4/4 pruned 1 | playbook 8 bullets 949 chars | {'gen': 5, 'score': 99, 'total': 290}
+[06:52:37] Error during proof checking: The Lean server closed   beq_plus.py:165
+           unexpectedly.                                                        
+           --------------------------------------------------                   
+           stdout:                                                              
+                                                                                
+           --------------------------------------------------                   
+           stderr:                                                              
+                                                                                
+           --------------------------------------------------                   
+           If stdout and stderr are empty or obscure, here is a                 
+           list of possible reasons (not exhaustive):                           
+           - Not enough memory and/or compute available                         
+           - The cached Lean REPL is corrupted. In this case,                   
+           clear the cache using the `clear-lean-cache` command.                
+           - An uncaught exception in the Lean REPL                             
+[06:52:39] Error during proof checking: The Lean server closed   beq_plus.py:165
+           unexpectedly.                                                        
+           --------------------------------------------------                   
+           stdout:                                                              
+                                                                                
+           --------------------------------------------------                   
+           stderr:                                                              
+                                                                                
+           --------------------------------------------------                   
+           If stdout and stderr are empty or obscure, here is a                 
+           list of possible reasons (not exhaustive):                           
+           - Not enough memory and/or compute available                         
+           - The cached Lean REPL is corrupted. In this case,                   
+           clear the cache using the `clear-lean-cache` command.                
+           - An uncaught exception in the Lean REPL                             
+[step 4/18] train BEq+@1 15.6 TC@1 64.1 | reflections 15/15 with lessons 15 | ops ok 6/6 pruned 0 | playbook 11 bullets 1399 chars | {'gen': 4, 'score': 225, 'total': 354}
+[step 5/18] train BEq+@1 25.0 TC@1 67.2 | reflections 14/14 with lessons 14 | ops ok 4/4 pruned 2 | playbook 11 bullets 1352 chars | {'gen': 6, 'score': 64, 'total': 186}
+[step 6/18] train BEq+@1 15.6 TC@1 53.1 | reflections 14/14 with lessons 14 | ops ok 4/4 pruned 3 | playbook 10 bullets 1258 chars | {'gen': 5, 'score': 133, 'total': 270}
+[step 7/18] train BEq+@1 28.1 TC@1 68.8 | reflections 14/14 with lessons 14 | ops ok 4/4 pruned 1 | playbook 12 bullets 1424 chars | {'gen': 5, 'score': 200, 'total': 356}
+[step 8/18] train BEq+@1 20.3 TC@1 53.1 | reflections 15/15 with lessons 15 | ops ok 4/4 pruned 2 | playbook 14 bullets 1533 chars | {'gen': 4, 'score': 282, 'total': 459}
+[step 9/18] train BEq+@1 11.1 TC@1 69.4 | reflections 9/9 with lessons 9 | ops ok 4/4 pruned 0 | playbook 18 bullets 1959 chars | {'gen': 4, 'score': 35, 'total': 185}
+[eval] step 9: val BEq+@1 35.3 TC@1 72.3 solved 21/46 flagged 0 | playbook 18 bullets, 1959 chars | best step 0
+[step 10/18] train BEq+@1 9.4 TC@1 60.9 | reflections 15/15 with lessons 15 | ops ok 4/4 pruned 0 | playbook 22 bullets 2286 chars | {'gen': 5, 'score': 59, 'total': 219}
+[step 11/18] train BEq+@1 37.5 TC@1 67.2 | reflections 12/12 with lessons 12 | ops ok 4/4 pruned 1 | playbook 22 bullets 2282 chars | {'gen': 45, 'score': 119, 'total': 275}
+[step 12/18] train BEq+@1 15.6 TC@1 50.0 | reflections 16/16 with lessons 16 | ops ok 6/6 pruned 1 | playbook 25 bullets 2576 chars | {'gen': 5, 'score': 145, 'total': 270}
+[step 13/18] train BEq+@1 34.4 TC@1 70.3 | reflections 13/13 with lessons 13 | ops ok 4/4 pruned 2 | playbook 25 bullets 2588 chars | {'gen': 5, 'score': 78, 'total': 218}
+[07:42:51] Error during proof checking: The Lean server closed   beq_plus.py:165
+           unexpectedly.                                                        
+           --------------------------------------------------                   
+           stdout:                                                              
+                                                                                
+           --------------------------------------------------                   
+           stderr:                                                              
+                                                                                
+           --------------------------------------------------                   
+           If stdout and stderr are empty or obscure, here is a                 
+           list of possible reasons (not exhaustive):                           
+           - Not enough memory and/or compute available                         
+           - The cached Lean REPL is corrupted. In this case,                   
+           clear the cache using the `clear-lean-cache` command.                
+           - An uncaught exception in the Lean REPL                             
+[step 14/18] train BEq+@1 23.4 TC@1 53.1 | reflections 14/14 with lessons 14 | ops ok 5/5 pruned 3 | playbook 23 bullets 2542 chars | {'gen': 6, 'score': 182, 'total': 340}
+[step 15/18] train BEq+@1 12.5 TC@1 62.5 | reflections 16/16 with lessons 16 | ops ok 4/4 pruned 2 | playbook 24 bullets 2589 chars | {'gen': 6, 'score': 468, 'total': 608}
+[step 16/18] train BEq+@1 26.6 TC@1 75.0 | reflections 13/13 with lessons 13 | ops ok 6/6 pruned 2 | playbook 25 bullets 2717 chars | {'gen': 5, 'score': 102, 'total': 279}
+[step 17/18] train BEq+@1 21.9 TC@1 45.3 | reflections 14/14 with lessons 14 | ops ok 4/4 pruned 1 | playbook 25 bullets 2714 chars | {'gen': 5, 'score': 69, 'total': 211}
+[step 18/18] train BEq+@1 16.7 TC@1 86.1 | reflections 9/9 with lessons 9 | ops ok 5/5 pruned 0 | playbook 29 bullets 3294 chars | {'gen': 4, 'score': 83, 'total': 264}
+[eval] step 18: val BEq+@1 36.4 TC@1 67.9 solved 23/46 flagged 0 | playbook 29 bullets, 3294 chars | best step 0
+{
+  "fold": 0,
+  "model": "kimina-7b",
+  "reflector": "qwen3-8b",
+  "train": 137,
+  "val": 46,
+  "steps": 18,
+  "evals": [
+    {
+      "step": 0,
+      "bullets": 0,
+      "chars": 0,
+      "beq1": 0.3641304347826087,
+      "tc1": 0.8043478260869565,
+      "solved": 25,
+      "problems": 46,
+      "flagged": 0,
+      "seconds": 301
+    },
+    {
+      "step": 9,
+      "bullets": 18,
+      "chars": 1959,
+      "beq1": 0.3532608695652174,
+      "tc1": 0.7228260869565217,
+      "solved": 21,
+      "problems": 46,
+      "flagged": 0,
+      "seconds": 228
+    },
+    {
+      "step": 18,
+      "bullets": 29,
+      "chars": 3294,
+      "beq1": 0.3641304347826087,
+      "tc1": 0.6793478260869565,
+      "solved": 23,
+      "problems": 46,
+      "flagged": 0,
+      "seconds": 197
+    }
+  ],
+  "best": {
+    "step": 0,
+    "bullets": 0,
+    "chars": 0,
+    "beq1": 0.3641304347826087,
+    "tc1": 0.8043478260869565,
+    "solved": 25,
+    "problems": 46,
+    "flagged": 0,
+    "seconds": 301
+  }
+}
+/bin/bash: /cvmfs/software.metacentrum.cz/spack1/software/ncurses/linux-debian10-x86_64/6.2-gcc-mkdhl6/lib/libtinfo.so.6: no version information available (required by /bin/bash)
+
+**********************************************************************************************************
+
+The SCRATCHes have been SUCCESSFULLY cleaned...
+Cgroup memsw limit exceeded: oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=26530929.pbs-m1.metacentrum.cz,mems_allowed=0-1,oom_memcg=/pbs_jobs.service/jobid/26530929.pbs-m1.metacentrum.cz,task_memcg=/pbs_jobs.service/jobid/26530929.pbs-m1.metacentrum.cz,task=repl,pid=947306,uid=10910

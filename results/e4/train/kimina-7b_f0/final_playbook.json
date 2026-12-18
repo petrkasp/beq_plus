@@ -1,0 +1,237 @@
+{
+  "next_id": 56,
+  "bullets": [
+    {
+      "id": "b0004",
+      "section": "Encoding mathematical notions",
+      "content": "Use set comprehensions {x | P x} for function graphs to ensure correct types.",
+      "helpful": 10,
+      "harmful": 7,
+      "added_step": 1
+    },
+    {
+      "id": "b0011",
+      "section": "Lean syntax",
+      "content": "Use List.prod instead of Fin.prod in group contexts to avoid requiring commutativity.",
+      "helpful": 0,
+      "harmful": 1,
+      "added_step": 4
+    },
+    {
+      "id": "b0015",
+      "section": "Lean syntax",
+      "content": "Use `∑' n : ℕ, ...` for infinite series to avoid syntax errors and ensure correct summation semantics.",
+      "helpful": 6,
+      "harmful": 4,
+      "added_step": 5
+    },
+    {
+      "id": "b0016",
+      "section": "Encoding mathematical notions",
+      "content": "Use Set α for basis elements and Ioo for open intervals to align with real topology's standard API.",
+      "helpful": 3,
+      "harmful": 2,
+      "added_step": 6
+    },
+    {
+      "id": "b0017",
+      "section": "Faithfulness to the informal statement",
+      "content": "Use Subgroup.index instead of cardinals for subgroup index calculations to ensure correctness and avoid requiring Fintype instances.",
+      "helpful": 8,
+      "harmful": 6,
+      "added_step": 6
+    },
+    {
+      "id": "b0020",
+      "section": "Lean syntax",
+      "content": "Use strictly monotonic index functions φ : ℕ → ℕ for subsequences in metric spaces.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 7
+    },
+    {
+      "id": "b0021",
+      "section": "Lean syntax",
+      "content": "Use ∑' with type annotations for finite sums to avoid syntax errors.",
+      "helpful": 1,
+      "harmful": 1,
+      "added_step": 8
+    },
+    {
+      "id": "b0022",
+      "section": "Encoding mathematical notions",
+      "content": "Use ‖x‖ for norms in complex or vector spaces instead of abs.",
+      "helpful": 4,
+      "harmful": 4,
+      "added_step": 8
+    },
+    {
+      "id": "b0023",
+      "section": "Faithfulness to the informal statement",
+      "content": "Use propositional conclusions (e.g., ∀ x y, x * y = y * x) instead of structures like CommRing to ensure logical equivalence and include all necessary hypotheses from the problem statement.",
+      "helpful": 11,
+      "harmful": 9,
+      "added_step": 8
+    },
+    {
+      "id": "b0025",
+      "section": "Mathlib names and API (Lean 4.28)",
+      "content": "Use CompletelyRegularSpace instead of RegularSpace for Stone-Čech compactification to match standard API.",
+      "helpful": 3,
+      "harmful": 3,
+      "added_step": 9
+    },
+    {
+      "id": "b0026",
+      "section": "Types, coercions and casts",
+      "content": "Use ℕ with Prime instances for primes in number theory to align with Mathlib's standard definitions.",
+      "helpful": 4,
+      "harmful": 2,
+      "added_step": 9
+    },
+    {
+      "id": "b0027",
+      "section": "Lean syntax",
+      "content": "Use Real.sqrt for norms in real contexts to ensure correct typing and alignment with Mathlib's API.",
+      "helpful": 1,
+      "harmful": 3,
+      "added_step": 9
+    },
+    {
+      "id": "b0029",
+      "section": "Types, coercions and casts",
+      "content": "Use Set α for subsets instead of Type* to ensure compatibility with topological functions.",
+      "helpful": 7,
+      "harmful": 6,
+      "added_step": 10
+    },
+    {
+      "id": "b0032",
+      "section": "Faithfulness to the informal statement",
+      "content": "Use Nonempty to assert existence of isomorphisms rather than stating isomorphism types.",
+      "helpful": 2,
+      "harmful": 2,
+      "added_step": 10
+    },
+    {
+      "id": "b0036",
+      "section": "Mathlib names and API (Lean 4.28)",
+      "content": "Use Units α instead of Multiplicative for multiplicative groups to align with standard API.",
+      "helpful": 0,
+      "harmful": 1,
+      "added_step": 12
+    },
+    {
+      "id": "b0037",
+      "section": "Lean syntax",
+      "content": "Use 'in' as a keyword for summation over finsets, not '∈'.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 12
+    },
+    {
+      "id": "b0039",
+      "section": "Encoding mathematical notions",
+      "content": "Use sum over support for polynomials via Mathlib's standard API to ensure correct formalization of derived expressions.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 13
+    },
+    {
+      "id": "b0041",
+      "section": "Faithfulness to the informal statement",
+      "content": "Use ≤ for subset invariance (e.g., Submodule.map S (ker(...)) ≤ ker(...)) instead of equality to match the informal statement's logical relation.",
+      "helpful": 2,
+      "harmful": 4,
+      "added_step": 14
+    },
+    {
+      "id": "b0042",
+      "section": "Lean syntax",
+      "content": "Use ∈ for finset membership in summation (e.g., ∑ i ∈ range n, ...) instead of 'in' to avoid syntax errors.",
+      "helpful": 0,
+      "harmful": 1,
+      "added_step": 14
+    },
+    {
+      "id": "b0043",
+      "section": "Encoding mathematical notions",
+      "content": "Use p '' A for codomains when restricting maps to subsets to ensure logical equivalence with the informal statement.",
+      "helpful": 0,
+      "harmful": 2,
+      "added_step": 15
+    },
+    {
+      "id": "b0044",
+      "section": "Types, coercions and casts",
+      "content": "Match function domains and codomains exactly to the problem's stated types, using Set α for subsets and ensuring subset uniform continuity via UniformContinuousOn.",
+      "helpful": 3,
+      "harmful": 4,
+      "added_step": 15
+    },
+    {
+      "id": "b0047",
+      "section": "Mathlib names and API (Lean 4.28)",
+      "content": "Include all required typeclass instances (e.g., TopologicalSpace, OrderTopology) for topological structures.",
+      "helpful": 2,
+      "harmful": 1,
+      "added_step": 16
+    },
+    {
+      "id": "b0048",
+      "section": "Lean syntax",
+      "content": "Use (h : P) for hypotheses instead of [P] when P is a proposition.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 16
+    },
+    {
+      "id": "b0050",
+      "section": "Encoding mathematical notions",
+      "content": "Use LinearOrder and IsStrictOrderedRing for ordered fields to align with Mathlib's API.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 17
+    },
+    {
+      "id": "b0051",
+      "section": "Types, coercions and casts",
+      "content": "Use MvPolynomial.X i for variables in multivariate polynomial rings to ensure correct typing.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 17
+    },
+    {
+      "id": "b0052",
+      "section": "Faithfulness to the informal statement",
+      "content": "Include Nonempty hypotheses for existence claims (e.g., A.Nonempty) to ensure logical equivalence with the problem's stated requirements.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 18
+    },
+    {
+      "id": "b0053",
+      "section": "Lean syntax",
+      "content": "Use ⟪u, v⟫_F for inner products instead of inner u v to match Mathlib's notation and avoid type mismatches.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 18
+    },
+    {
+      "id": "b0054",
+      "section": "Types, coercions and casts",
+      "content": "Use Subgroup (Equiv.Perm α) explicitly for subgroup structures to align with Mathlib's API and capture subgroup hypotheses.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 18
+    },
+    {
+      "id": "b0055",
+      "section": "Encoding mathematical notions",
+      "content": "Define perfect sets via closure and absence of isolated points (e.g., ∀ x, x ∈ closure E ∧ ¬IsIsolated x) to match the problem's logical requirements.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 18
+    }
+  ]
+}

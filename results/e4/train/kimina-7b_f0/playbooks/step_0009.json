@@ -1,0 +1,149 @@
+{
+  "next_id": 29,
+  "bullets": [
+    {
+      "id": "b0004",
+      "section": "Encoding mathematical notions",
+      "content": "Use set comprehensions {x | P x} for function graphs to ensure correct types.",
+      "helpful": 7,
+      "harmful": 5,
+      "added_step": 1
+    },
+    {
+      "id": "b0007",
+      "section": "Lean syntax",
+      "content": "Use Real.log, Real.sin, and Real.sqrt with explicit Real type annotations to avoid ambiguity with complex or other domain-specific implementations.",
+      "helpful": 2,
+      "harmful": 4,
+      "added_step": 3
+    },
+    {
+      "id": "b0010",
+      "section": "Types, coercions and casts",
+      "content": "Avoid adding Fintype instances unless required; use direct hypotheses like (0 : R) ≠ 1 for non-triviality.",
+      "helpful": 3,
+      "harmful": 4,
+      "added_step": 4
+    },
+    {
+      "id": "b0011",
+      "section": "Lean syntax",
+      "content": "Use List.prod instead of Fin.prod in group contexts to avoid requiring commutativity.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 4
+    },
+    {
+      "id": "b0014",
+      "section": "Encoding mathematical notions",
+      "content": "Use standard Mathlib predicates like `IsAlgebraic` instead of manual definitions for semantic equivalence.",
+      "helpful": 2,
+      "harmful": 4,
+      "added_step": 5
+    },
+    {
+      "id": "b0015",
+      "section": "Lean syntax",
+      "content": "Use `∑' n : ℕ, ...` for infinite series to avoid syntax errors and ensure correct summation semantics.",
+      "helpful": 3,
+      "harmful": 3,
+      "added_step": 5
+    },
+    {
+      "id": "b0016",
+      "section": "Encoding mathematical notions",
+      "content": "Use Set.image2 with Set.Ioo for constructing bases from open sets to align with Mathlib's standard API.",
+      "helpful": 1,
+      "harmful": 0,
+      "added_step": 6
+    },
+    {
+      "id": "b0017",
+      "section": "Faithfulness to the informal statement",
+      "content": "Use Subgroup.index instead of cardinals for subgroup index calculations to ensure correctness and avoid requiring Fintype instances.",
+      "helpful": 4,
+      "harmful": 3,
+      "added_step": 6
+    },
+    {
+      "id": "b0018",
+      "section": "Mathlib names and API (Lean 4.28)",
+      "content": "Use IsQuotientMap instead of surjective for quotient maps in topology.",
+      "helpful": 0,
+      "harmful": 1,
+      "added_step": 7
+    },
+    {
+      "id": "b0020",
+      "section": "Lean syntax",
+      "content": "Use strictly monotonic index functions φ : ℕ → ℕ for subsequences in metric spaces.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 7
+    },
+    {
+      "id": "b0021",
+      "section": "Lean syntax",
+      "content": "Use ∑' with type annotations for finite sums to avoid syntax errors.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 8
+    },
+    {
+      "id": "b0022",
+      "section": "Encoding mathematical notions",
+      "content": "Use ‖x‖ for norms in complex or vector spaces instead of abs.",
+      "helpful": 0,
+      "harmful": 1,
+      "added_step": 8
+    },
+    {
+      "id": "b0023",
+      "section": "Faithfulness to the informal statement",
+      "content": "Use propositional conclusions (e.g., ∀ x y, x * y = y * x) instead of structures like CommRing.",
+      "helpful": 1,
+      "harmful": 1,
+      "added_step": 8
+    },
+    {
+      "id": "b0024",
+      "section": "Types, coercions and casts",
+      "content": "Use @card with explicit Fintype parameters when comparing cardinals to resolve type ambiguities.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 8
+    },
+    {
+      "id": "b0025",
+      "section": "Mathlib names and API (Lean 4.28)",
+      "content": "Use CompletelyRegularSpace instead of RegularSpace for Stone-Čech compactification to match standard API.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 9
+    },
+    {
+      "id": "b0026",
+      "section": "Types, coercions and casts",
+      "content": "Use ℕ with Prime instances for primes in number theory to align with Mathlib's standard definitions.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 9
+    },
+    {
+      "id": "b0027",
+      "section": "Lean syntax",
+      "content": "Use Real.sqrt for norms in real contexts to ensure correct typing and alignment with Mathlib's API.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 9
+    },
+    {
+      "id": "b0028",
+      "section": "Faithfulness to the informal statement",
+      "content": "Match logical direction (→ vs ↔) exactly as stated in the informal statement to avoid unintended equivalences.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 9
+    }
+  ]
+}
