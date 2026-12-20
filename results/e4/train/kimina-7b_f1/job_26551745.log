@@ -1,0 +1,107 @@
+Loading python/3.10.4-gcc-8.3.0-ovkjwzd
+  Loading requirement: gettext/0.20.2-gcc-8.3.0-uyhs3hu
+    readline/8.0-gcc-8.3.0-byomgzx ncurses/6.2-gcc-8.3.0-mkdhl6r
+    openssl/1.1.1g-gcc-8.3.0-yzmrseq sqlite/3.31.1-gcc-8.3.0-lvpives
+    gdbm/1.18.1-gcc-8.3.0-uwdxv2w zlib/1.2.11-gcc-8.3.0-645472e
+    bzip2/1.0.8-gcc-8.3.0-6yutpiz xz/5.2.5-gcc-8.3.0-okaxlo7
+    expat/2.2.9-gcc-8.3.0-2royrdp libffi/3.3-gcc-8.3.0-dfl5uuc
+    libuuid/1.0.3-gcc-8.3.0-uitghii
+reflector weights: Qwen/Qwen3-8B (served as Qwen/Qwen3-8B), ctx 20480, mem 0.38 / 0.52
+GPUs: 1 (NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB;)
+server :8000 up after 200 s
+server :8001 up after 130 s
+bash: /cvmfs/software.metacentrum.cz/spack1/software/ncurses/linux-debian10-x86_64/6.2-gcc-mkdhl6/lib/libtinfo.so.6: no version information available (required by bash)
+stage_lean: unpacked /storage/brno2/home/petrkasp/lean_bundles/lean428.tar.zst to /scratch/local.ssd/petrkasp/job_26551745.pbs-m1/lean_stage_ff4efd712a578267 in 13 s
+[worker 490510] simp_all_arith tactic: simp_all! +arith +decide
+[worker 490508] simp_all_arith tactic: simp_all! +arith +decide
+[worker 490507] simp_all_arith tactic: simp_all! +arith +decide
+[worker 490511] simp_all_arith tactic: simp_all! +arith +decide
+[worker 490504] simp_all_arith tactic: simp_all! +arith +decide
+[worker 490506] simp_all_arith tactic: simp_all! +arith +decide
+[worker 490508] warm-up done in 4 s
+[worker 490511] warm-up done in 4 s
+[worker 490504] warm-up done in 4 s
+[worker 490506] warm-up done in 4 s
+[worker 490507] warm-up done in 4 s
+[worker 490510] warm-up done in 5 s
+[eval] step 0: val BEq+@1 21.7 TC@1 65.2 solved 15/46 flagged 0 | playbook 0 bullets, 0 chars | best step 0
+[step 1/18] train BEq+@1 26.6 TC@1 60.9 | reflections 12/12 with lessons 12 | ops ok 4/4 pruned 0 | playbook 4 bullets 541 chars | {'gen': 2, 'score': 90, 'total': 176}
+[step 2/18] train BEq+@1 10.9 TC@1 56.2 | reflections 15/15 with lessons 15 | ops ok 4/4 pruned 1 | playbook 6 bullets 898 chars | {'gen': 2, 'score': 119, 'total': 206}
+[step 3/18] train BEq+@1 28.1 TC@1 65.6 | reflections 13/13 with lessons 13 | ops ok 4/4 pruned 1 | playbook 9 bullets 1124 chars | {'gen': 2, 'score': 832, 'total': 923}
+[step 4/18] train BEq+@1 37.5 TC@1 65.6 | reflections 12/12 with lessons 12 | ops ok 4/4 pruned 0 | playbook 12 bullets 1533 chars | {'gen': 2, 'score': 460, 'total': 522}
+[step 5/18] train BEq+@1 23.4 TC@1 48.4 | reflections 14/14 with lessons 14 | ops ok 6/6 pruned 3 | playbook 12 bullets 1454 chars | {'gen': 2, 'score': 132, 'total': 214}
+[step 6/18] train BEq+@1 35.9 TC@1 82.8 | reflections 12/12 with lessons 12 | ops ok 3/3 pruned 2 | playbook 12 bullets 1506 chars | {'gen': 2, 'score': 1638, 'total': 1711}
+[step 7/18] train BEq+@1 21.9 TC@1 68.8 | reflections 14/14 with lessons 14 | ops ok 4/4 pruned 0 | playbook 16 bullets 1855 chars | {'gen': 3, 'score': 298, 'total': 372}
+[step 8/18] train BEq+@1 35.9 TC@1 75.0 | reflections 14/14 with lessons 14 | ops ok 4/4 pruned 2 | playbook 18 bullets 1979 chars | {'gen': 2, 'score': 85, 'total': 167}
+[step 9/18] train BEq+@1 7.5 TC@1 85.0 | reflections 10/10 with lessons 10 | ops ok 4/4 pruned 0 | playbook 20 bullets 2255 chars | {'gen': 2, 'score': 131, 'total': 215}
+[eval] step 9: val BEq+@1 20.7 TC@1 58.7 solved 14/46 flagged 0 | playbook 20 bullets, 2255 chars | best step 0
+[step 10/18] train BEq+@1 26.6 TC@1 59.4 | reflections 13/13 with lessons 13 | ops ok 3/3 pruned 1 | playbook 21 bullets 2332 chars | {'gen': 2, 'score': 210, 'total': 300}
+[step 11/18] train BEq+@1 17.2 TC@1 46.9 | reflections 14/14 with lessons 14 | ops ok 3/3 pruned 2 | playbook 21 bullets 2335 chars | {'gen': 2, 'score': 113, 'total': 194}
+[step 12/18] train BEq+@1 14.1 TC@1 65.6 | reflections 14/14 with lessons 14 | ops ok 4/4 pruned 2 | playbook 23 bullets 2538 chars | {'gen': 2, 'score': 108, 'total': 189}
+[step 13/18] train BEq+@1 20.3 TC@1 59.4 | reflections 15/15 with lessons 15 | ops ok 4/4 pruned 1 | playbook 25 bullets 2763 chars | {'gen': 4, 'score': 193, 'total': 277}
+[step 14/18] train BEq+@1 29.7 TC@1 70.3 | reflections 13/13 with lessons 13 | ops ok 4/4 pruned 2 | playbook 26 bullets 2846 chars | {'gen': 3, 'score': 119, 'total': 173}
+[step 15/18] train BEq+@1 21.9 TC@1 71.9 | reflections 14/14 with lessons 14 | ops ok 6/6 pruned 1 | playbook 28 bullets 3068 chars | {'gen': 3, 'score': 272, 'total': 359}
+[step 16/18] train BEq+@1 28.1 TC@1 75.0 | reflections 15/15 with lessons 15 | ops ok 4/4 pruned 1 | playbook 29 bullets 3152 chars | {'gen': 3, 'score': 326, 'total': 409}
+[step 17/18] train BEq+@1 35.9 TC@1 68.8 | reflections 13/13 with lessons 13 | ops ok 4/4 pruned 2 | playbook 28 bullets 3079 chars | {'gen': 3, 'score': 82, 'total': 195}
+[step 18/18] train BEq+@1 20.0 TC@1 50.0 | reflections 9/9 with lessons 9 | ops ok 2/2 pruned 0 | playbook 29 bullets 3270 chars | {'gen': 2, 'score': 23, 'total': 146}
+[eval] step 18: val BEq+@1 22.3 TC@1 60.9 solved 12/46 flagged 0 | playbook 29 bullets, 3270 chars | best step 18
+{
+  "fold": 1,
+  "model": "kimina-7b",
+  "reflector": "qwen3-8b",
+  "train": 138,
+  "val": 46,
+  "steps": 18,
+  "evals": [
+    {
+      "step": 0,
+      "bullets": 0,
+      "chars": 0,
+      "beq1": 0.21739130434782608,
+      "tc1": 0.6521739130434783,
+      "solved": 15,
+      "problems": 46,
+      "flagged": 0,
+      "seconds": 251
+    },
+    {
+      "step": 9,
+      "bullets": 20,
+      "chars": 2255,
+      "beq1": 0.20652173913043478,
+      "tc1": 0.5869565217391305,
+      "solved": 14,
+      "problems": 46,
+      "flagged": 0,
+      "seconds": 661
+    },
+    {
+      "step": 18,
+      "bullets": 29,
+      "chars": 3270,
+      "beq1": 0.22282608695652173,
+      "tc1": 0.6086956521739131,
+      "solved": 12,
+      "problems": 46,
+      "flagged": 0,
+      "seconds": 176
+    }
+  ],
+  "best": {
+    "step": 18,
+    "bullets": 29,
+    "chars": 3270,
+    "beq1": 0.22282608695652173,
+    "tc1": 0.6086956521739131,
+    "solved": 12,
+    "problems": 46,
+    "flagged": 0,
+    "seconds": 176
+  }
+}
+/bin/bash: /cvmfs/software.metacentrum.cz/spack1/software/ncurses/linux-debian10-x86_64/6.2-gcc-mkdhl6/lib/libtinfo.so.6: no version information available (required by /bin/bash)
+
+**********************************************************************************************************
+
+The SCRATCHes have been SUCCESSFULLY cleaned...
+Cgroup memsw limit exceeded: oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=26551745.pbs-m1.metacentrum.cz,mems_allowed=0-3,oom_memcg=/pbs_jobs.service/jobid/26551745.pbs-m1.metacentrum.cz,task_memcg=/pbs_jobs.service/jobid/26551745.pbs-m1.metacentrum.cz,task=repl,pid=491462,uid=10910

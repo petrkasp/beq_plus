@@ -1,0 +1,237 @@
+{
+  "next_id": 54,
+  "bullets": [
+    {
+      "id": "b0003",
+      "section": "Encoding mathematical notions",
+      "content": "When formalizing topological concepts, use built-in operations like closure, Disjoint, and IsInducing to express subspace topology equivalence, avoiding hypothetical propositions for disjointness.",
+      "helpful": 21,
+      "harmful": 8,
+      "added_step": 1
+    },
+    {
+      "id": "b0009",
+      "section": "Types, coercions and casts",
+      "content": "Use coercion syntax like `(ofInt a : GaussianInt)` instead of explicit function calls for type inference.",
+      "helpful": 3,
+      "harmful": 5,
+      "added_step": 3
+    },
+    {
+      "id": "b0017",
+      "section": "Lean syntax",
+      "content": "Use ⨅ for intersections instead of ASCII symbols like � to avoid parsing errors.",
+      "helpful": 1,
+      "harmful": 3,
+      "added_step": 5
+    },
+    {
+      "id": "b0018",
+      "section": "Types, coercions and casts",
+      "content": "Use Equiv.Perm α for symmetric groups on a set α, not subgroup closures or product types.",
+      "helpful": 2,
+      "harmful": 0,
+      "added_step": 5
+    },
+    {
+      "id": "b0019",
+      "section": "Encoding mathematical notions",
+      "content": "Avoid over-specifying differentiability conditions; use explicit derivative applications instead of ContDiffOn unless continuity is required.",
+      "helpful": 0,
+      "harmful": 2,
+      "added_step": 6
+    },
+    {
+      "id": "b0021",
+      "section": "Encoding mathematical notions",
+      "content": "Use `IsTopologicalBasis` with a set of sets and `generateFrom` to formalize topological bases.",
+      "helpful": 1,
+      "harmful": 2,
+      "added_step": 7
+    },
+    {
+      "id": "b0022",
+      "section": "Lean syntax",
+      "content": "Use `UniformContinuousOn` for uniform continuity on a set, not global `UniformContinuous`.",
+      "helpful": 0,
+      "harmful": 2,
+      "added_step": 7
+    },
+    {
+      "id": "b0023",
+      "section": "Lean syntax",
+      "content": "Specify the target filter (e.g., `𝓝 x₀`) when using `Tendsto`.",
+      "helpful": 2,
+      "harmful": 4,
+      "added_step": 7
+    },
+    {
+      "id": "b0024",
+      "section": "Encoding mathematical notions",
+      "content": "Use Metric.diam for diameters and Bornology.IsBounded for boundedness in metric spaces; avoid MeasureTheory.volume and BddAbove.",
+      "helpful": 2,
+      "harmful": 2,
+      "added_step": 7
+    },
+    {
+      "id": "b0025",
+      "section": "Encoding mathematical notions",
+      "content": "Use sInf and sSup for infimum/supremum of real sets, not Inf/Sup.",
+      "helpful": 1,
+      "harmful": 1,
+      "added_step": 8
+    },
+    {
+      "id": "b0027",
+      "section": "Types, coercions and casts",
+      "content": "Use Fin n → ℝ for sequences of real numbers, not matrices, when formalizing indexed summations.",
+      "helpful": 1,
+      "harmful": 2,
+      "added_step": 8
+    },
+    {
+      "id": "b0028",
+      "section": "Lean syntax",
+      "content": "Use ⊆ for subset relations in topological contexts to ensure compatibility with Mathlib's API.",
+      "helpful": 4,
+      "harmful": 3,
+      "added_step": 8
+    },
+    {
+      "id": "b0029",
+      "section": "Lean syntax",
+      "content": "Use ∑ i in s, e for indexed sums in Lean 4, ensuring a comma separates the range from the expression.",
+      "helpful": 6,
+      "harmful": 4,
+      "added_step": 9
+    },
+    {
+      "id": "b0030",
+      "section": "Lean syntax",
+      "content": "Use ⟨⟩ notation for complex numbers to ensure explicit type inference and compatibility with Mathlib's API.",
+      "helpful": 1,
+      "harmful": 2,
+      "added_step": 9
+    },
+    {
+      "id": "b0031",
+      "section": "Lean syntax",
+      "content": "Avoid variable names starting with '-', use alternatives like 'minus_A' to prevent syntax conflicts with negation operators.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 10
+    },
+    {
+      "id": "b0034",
+      "section": "Lean syntax",
+      "content": "Use ⟪x, y⟫_ℝ from InnerProductSpace namespace for inner products, avoiding ambiguous function names.",
+      "helpful": 0,
+      "harmful": 1,
+      "added_step": 11
+    },
+    {
+      "id": "b0035",
+      "section": "Mathlib names and API (Lean 4.28)",
+      "content": "Use Module.finrank for finite-dimensional vector spaces, not FiniteDimensional.finrank.",
+      "helpful": 2,
+      "harmful": 0,
+      "added_step": 12
+    },
+    {
+      "id": "b0038",
+      "section": "Lean syntax",
+      "content": "Use ⋂ i, s i for infinite intersections in Lean 4, not ⋂₀ or other notations.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 12
+    },
+    {
+      "id": "b0041",
+      "section": "Lean syntax",
+      "content": "Use ×ˢ for set products in topological contexts to denote the product of subsets with the space's topology.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 13
+    },
+    {
+      "id": "b0042",
+      "section": "Encoding mathematical notions",
+      "content": "Include necessary typeclass instances (e.g., [NormedAddCommGroup V]) for norm and inner product operations.",
+      "helpful": 1,
+      "harmful": 3,
+      "added_step": 14
+    },
+    {
+      "id": "b0043",
+      "section": "Faithfulness to the informal statement",
+      "content": "Explicitly encode primality conditions (e.g., p.Prime ∧ p > 2) for primes, not relying on Odd p alone.",
+      "helpful": 1,
+      "harmful": 1,
+      "added_step": 14
+    },
+    {
+      "id": "b0044",
+      "section": "Encoding mathematical notions",
+      "content": "Ensure [LinearOrder Y] and [OrderTopology Y] are included for order topologies when required, and avoid adding irrelevant typeclasses like NormedAddCommGroup for purely topological concepts.",
+      "helpful": 1,
+      "harmful": 1,
+      "added_step": 14
+    },
+    {
+      "id": "b0046",
+      "section": "Types, coercions and casts",
+      "content": "Use ℚ for rational numbers and ℕ/ℤ for integers based on context, avoiding type mismatches in number-theoretic problems.",
+      "helpful": 5,
+      "harmful": 4,
+      "added_step": 15
+    },
+    {
+      "id": "b0047",
+      "section": "Encoding mathematical notions",
+      "content": "Use Icc and Ioo for intervals in topological contexts instead of Set.Icc and Set.Ioo.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 15
+    },
+    {
+      "id": "b0049",
+      "section": "Mathlib names and API (Lean 4.28)",
+      "content": "Use ZMOD for modular arithmetic instead of MOD to align with Mathlib's API.",
+      "helpful": 0,
+      "harmful": 1,
+      "added_step": 16
+    },
+    {
+      "id": "b0050",
+      "section": "Faithfulness to the informal statement",
+      "content": "Split distinct hypotheses (e.g., continuity, positivity) into separate parameters to ensure logical clarity and fidelity.",
+      "helpful": 5,
+      "harmful": 3,
+      "added_step": 16
+    },
+    {
+      "id": "b0051",
+      "section": "Lean syntax",
+      "content": "Use ⋃ for unions and ⋂ for intersections in topological contexts to avoid parsing errors.",
+      "helpful": 0,
+      "harmful": 1,
+      "added_step": 16
+    },
+    {
+      "id": "b0052",
+      "section": "Encoding mathematical notions",
+      "content": "Use Summable for series convergence instead of Tendsto to align with the correct API for summability.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 17
+    },
+    {
+      "id": "b0053",
+      "section": "Encoding mathematical notions",
+      "content": "Use EReal for intervals involving unbounded segments to correctly represent open sets in ℝ.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 18
+    }
+  ]
+}

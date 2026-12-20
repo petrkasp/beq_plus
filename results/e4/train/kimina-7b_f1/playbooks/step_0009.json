@@ -1,0 +1,165 @@
+{
+  "next_id": 31,
+  "bullets": [
+    {
+      "id": "b0001",
+      "section": "Mathlib names and API (Lean 4.28)",
+      "content": "Use fully qualified names like `Nat.Prime` for predicates to avoid namespace issues.",
+      "helpful": 16,
+      "harmful": 16,
+      "added_step": 1
+    },
+    {
+      "id": "b0002",
+      "section": "Types, coercions and casts",
+      "content": "Always explicitly provide Fintype instances when using `@card` to ensure correct cardinality.",
+      "helpful": 2,
+      "harmful": 4,
+      "added_step": 1
+    },
+    {
+      "id": "b0003",
+      "section": "Encoding mathematical notions",
+      "content": "When formalizing topological concepts, use built-in operations like closure, Disjoint, and IsInducing to express subspace topology equivalence, avoiding hypothetical propositions for disjointness.",
+      "helpful": 12,
+      "harmful": 6,
+      "added_step": 1
+    },
+    {
+      "id": "b0009",
+      "section": "Types, coercions and casts",
+      "content": "Use coercion syntax like `(ofInt a : GaussianInt)` instead of explicit function calls for type inference.",
+      "helpful": 2,
+      "harmful": 2,
+      "added_step": 3
+    },
+    {
+      "id": "b0012",
+      "section": "Faithfulness to the informal statement",
+      "content": "Include necessary typeclass instances like [T2Space α] when topological properties (e.g., compact set intersections) are critical to the proof.",
+      "helpful": 7,
+      "harmful": 9,
+      "added_step": 4
+    },
+    {
+      "id": "b0013",
+      "section": "Lean syntax",
+      "content": "Use (_ : T) to provide typeclass instances in existential quantifiers, not [T].",
+      "helpful": 1,
+      "harmful": 2,
+      "added_step": 4
+    },
+    {
+      "id": "b0017",
+      "section": "Lean syntax",
+      "content": "Use ⨅ for intersections instead of ASCII symbols like � to avoid parsing errors.",
+      "helpful": 1,
+      "harmful": 1,
+      "added_step": 5
+    },
+    {
+      "id": "b0018",
+      "section": "Types, coercions and casts",
+      "content": "Use Equiv.Perm α for symmetric groups on a set α, not subgroup closures or product types.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 5
+    },
+    {
+      "id": "b0019",
+      "section": "Encoding mathematical notions",
+      "content": "Avoid over-specifying differentiability conditions; use explicit derivative applications instead of ContDiffOn unless continuity is required.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 6
+    },
+    {
+      "id": "b0020",
+      "section": "Lean syntax",
+      "content": "Use ‖...‖ for complex norms and other Mathlib-defined notations to ensure compatibility.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 6
+    },
+    {
+      "id": "b0021",
+      "section": "Encoding mathematical notions",
+      "content": "Use `IsTopologicalBasis` with a set of sets and `generateFrom` to formalize topological bases.",
+      "helpful": 0,
+      "harmful": 1,
+      "added_step": 7
+    },
+    {
+      "id": "b0022",
+      "section": "Lean syntax",
+      "content": "Use `UniformContinuousOn` for uniform continuity on a set, not global `UniformContinuous`.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 7
+    },
+    {
+      "id": "b0023",
+      "section": "Lean syntax",
+      "content": "Specify the target filter (e.g., `𝓝 x₀`) when using `Tendsto`.",
+      "helpful": 1,
+      "harmful": 2,
+      "added_step": 7
+    },
+    {
+      "id": "b0024",
+      "section": "Encoding mathematical notions",
+      "content": "Use `Metric.diam` for diameters and `Bornology.IsBounded` for boundedness in metric spaces.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 7
+    },
+    {
+      "id": "b0025",
+      "section": "Encoding mathematical notions",
+      "content": "Use sInf and sSup for infimum/supremum of real sets, not Inf/Sup.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 8
+    },
+    {
+      "id": "b0026",
+      "section": "Faithfulness to the informal statement",
+      "content": "Avoid adding redundant hypotheses and ensure theorem conclusions exactly match the informal statement's logical structure and quantifiers.",
+      "helpful": 2,
+      "harmful": 3,
+      "added_step": 8
+    },
+    {
+      "id": "b0027",
+      "section": "Types, coercions and casts",
+      "content": "Use Fin n → ℝ for sequences of real numbers, not matrices, when formalizing indexed summations.",
+      "helpful": 1,
+      "harmful": 1,
+      "added_step": 8
+    },
+    {
+      "id": "b0028",
+      "section": "Lean syntax",
+      "content": "Use ⊆ for subset relations in topological contexts to ensure compatibility with Mathlib's API.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 8
+    },
+    {
+      "id": "b0029",
+      "section": "Lean syntax",
+      "content": "Use ∑ i in s, e for indexed sums in Lean 4, ensuring a comma separates the range from the expression.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 9
+    },
+    {
+      "id": "b0030",
+      "section": "Lean syntax",
+      "content": "Use ⟨⟩ notation for complex numbers to ensure explicit type inference and compatibility with Mathlib's API.",
+      "helpful": 0,
+      "harmful": 0,
+      "added_step": 9
+    }
+  ]
+}
