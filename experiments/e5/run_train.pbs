@@ -1,0 +1,32 @@
+#!/bin/bash
+# E5a QLoRA fine-tune of Qwen3-8B (one GPU). Resumable: resubmitting continues from the last
+# checkpoint in OUT (saved every 100 steps).
+#
+# One-time setup on a frontend, in the repo worktree (Python 3.12 via uv, as for E2):
+#   uv venv .env-e5 --python 3.12
+#   uv pip install --python .env-e5/bin/python -r experiments/e5/requirements-train.txt
+# Submit:
+#   qsub -v REPO=$PWD experiments/e5/run_train.pbs
+# Smoke test (50 steps on 2,000 rows, ~15 min):
+#   qsub -l walltime=2:00:00 -v REPO=$PWD,OUT=results/e5/train/smoke,EXTRA="--limit 2000 --max-steps 50" experiments/e5/run_train.pbs
+# Env: DATA (data/e5/train.jsonl.gz), OUT (results/e5/train/e5a), EXTRA, PY.
+# Expected: ~17M training tokens per epoch, 2 epochs; ~4-8 h on an A100/H100, up to ~2x on A40/L40.
+#PBS -N e5_train
+#PBS -l select=1:ncpus=8:ngpus=1:mem=64gb:scratch_local=60gb:gpu_mem=40gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?set REPO}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+DATA="${DATA:-data/e5/train.jsonl.gz}"
+OUT="${OUT:-results/e5/train/e5a}"
+EXTRA="${EXTRA:-}"
+PY="${PY:-$REPO/.env-e5/bin/python}"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+export TOKENIZERS_PARALLELISM=false
+trap 'clean_scratch' TERM EXIT
+cd "$REPO"
+nvidia-smi --query-gpu=name,memory.total --format=csv || true
+"$PY" -m experiments.e5.train --data "$DATA" --out "$OUT" $EXTRA

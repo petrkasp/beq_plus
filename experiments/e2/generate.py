@@ -95,11 +95,15 @@ def main() -> None:
     ap.add_argument("--model-path", default=None, help="local weights dir (default: HF id)")
     ap.add_argument("--tensor-parallel", type=int, default=1)
     ap.add_argument("--gpu-mem", type=float, default=0.90)
+    ap.add_argument("--lora", default=None, help="LoRA adapter dir (E5a fine-tune), applied with vLLM's LoRA support")
+    ap.add_argument("--max-lora-rank", type=int, default=64)
     args = ap.parse_args()
 
     from vllm import LLM, SamplingParams  # imported here so the rest is testable without a GPU
 
     cfg = CONFIGS[args.model]
+    if args.model.endswith("-e5a") and not args.lora:
+        ap.error(f"{args.model} needs --lora (the fine-tuned adapter)")
     run_name = cfg.key + ("+ctx" if args.with_context else "")
     problems = load_problems(args.dataset, args.limit)
     out = Path(args.out)
@@ -112,7 +116,13 @@ def main() -> None:
         tensor_parallel_size=args.tensor_parallel,
         gpu_memory_utilization=args.gpu_mem,
         trust_remote_code=True,
+        **({"enable_lora": True, "max_lora_rank": args.max_lora_rank} if args.lora else {}),
     )
+    lora_req = None
+    if args.lora:
+        from vllm.lora.request import LoRARequest
+
+        lora_req = LoRARequest("adapter", 1, str(Path(args.lora).resolve()))
     tok = llm.get_tokenizer()
     prompts = [build_prompt(tok, cfg, p, args.with_context) for p in problems]
     params = [
@@ -128,7 +138,7 @@ def main() -> None:
     ]
 
     t0 = time.time()
-    outputs = llm.generate(prompts, params)
+    outputs = llm.generate(prompts, params, lora_request=lora_req)
     wall = time.time() - t0
 
     n_rows = 0
@@ -168,6 +178,7 @@ def main() -> None:
             **cfg.chat_template_kwargs,
         },
         "with_context": args.with_context,
+        "lora": args.lora,
         # wall time depends on the GPU (2-3x between cards seen on MetaCentrum), so record it;
         # generated tokens are the hardware-independent cost metric
         "gpu": _gpu_name(),
