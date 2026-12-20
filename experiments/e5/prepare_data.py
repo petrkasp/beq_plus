@@ -283,15 +283,22 @@ def finalize(args) -> None:
     rows = [json.loads(l) for l in Path(args.inp).read_text().splitlines() if l.strip()]
     stats: Counter = Counter()
     out = Path(args.out_dir)
+    seen: set[str] = set()
     with (out / "train.jsonl").open("w") as f:
         for r in rows:
+            rid = f"{r['source']}:{r['source_id']}"
+            if rid in seen:  # a few NuminaMath uuids repeat
+                stats[f"{r['source']}:drop_dup_id"] += 1
+                continue
+            seen.add(rid)
             stats[f"{r['source']}:in"] += 1
             if not r.get("typecheck"):
                 stats[f"{r['source']}:drop_tc"] += 1
                 continue
             stats[f"{r['source']}:out"] += 1
             f.write(json.dumps({
-                "id": f"{r['source']}:{r['source_id']}",
+                "id": rid,
+                "repaired": bool(r.get("repaired")),
                 "source": r["source"],
                 "name": r["name"],
                 "header": header_of(r["opens"]),
@@ -308,7 +315,7 @@ def main() -> None:
     b = sub.add_parser("build")
     b.add_argument("--raw-dir", required=True)
     b.add_argument("--out-dir", default="data/e5")
-    b.add_argument("--herald", type=int, default=36000, help="Herald rows before the typecheck filter")
+    b.add_argument("--herald", type=int, default=50000, help="Herald rows before the typecheck filter")
     b.add_argument("--topic-share", type=float, default=0.75)
     b.add_argument("--max-informal-chars", type=int, default=2000)
     b.add_argument("--max-stmt-chars", type=int, default=1200)

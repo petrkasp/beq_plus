@@ -8,7 +8,7 @@ on ProofNet-Verified, under the E2 protocol?
 
 | source | what | used |
 |---|---|---|
-| Herald statements (FrenzyMath, Apache-2.0) | 580K pairs: Mathlib 4 lemmas (`*_extracted`) with LLM-written informal statements, plus augmented problems (`extract_aug_*`) | sample of 36K before the Lean filter, 75% from ProofNet's subjects (algebra, analysis, topology, linear algebra, number theory; `TOPIC_RE`) |
+| Herald statements (FrenzyMath, Apache-2.0) | 580K pairs: Mathlib 4 lemmas (`*_extracted`) with LLM-written informal statements, plus augmented problems (`extract_aug_*`) | sample of 50K before the Lean filter, 75% from ProofNet's subjects (algebra, analysis, topology, linear algebra, number theory; `TOPIC_RE`) |
 | NuminaMath-LEAN (project-numina, Apache-2.0) | 104K competition problems with Lean 4 statements | only the ~20K formalized by people (`author == "human"`); rows written by their autoformalizer (= Kimina, an E2 baseline) are skipped |
 
 Not used: Lean Workbook (autoformalized by an InternLM model, contest-only), MMA (fragments
@@ -59,3 +59,12 @@ done
 ```
 
 Flagged rows (Lean timeouts) are re-scored and never counted as 0 (`aggregate.py --flagged exclude`).
+
+## Data built (2026-12-20)
+
+`data/e5/train.jsonl.gz`: **53,370 pairs** = Herald 36,804 (of 50,000 sampled; 14,710 rows
+repaired: unbound type variables, universes, `∑ x in s` syntax) + NuminaMath-LEAN human 16,566.
+Decontamination removed 431 rows (`contaminated.jsonl`). Every statement elaborates on Lean
+4.28 / Mathlib v4.28.0 with `autoImplicit false`; no check timed out. Counts:
+`build_stats.json`, `finalize_stats.json`; per-row Lean results: `candidates.tc.jsonl.gz`.
+Built in the cloud sandbox (3 Lean workers, ~1 h).

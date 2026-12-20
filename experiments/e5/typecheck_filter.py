@@ -16,6 +16,7 @@ variables Mathlib declared with `variable` (`R`, `α`, `𝕜`, index types `m n`
 names (`u_3`) are unbound. Those rows are repaired, not dropped: for an "Unknown identifier `X`"
 error on a type-variable-like name we add `{X : Type*}` after the theorem name, and universe
 names become `Type*`/`Sort*`; then the row is checked again (up to --repair-rounds times).
+In every source, the old big-operator syntax `∑ x in s, f x` becomes `∑ x ∈ s, f x`.
 Repaired rows carry `repaired: true` and the new `stmt`.
 
 Resumable: rows already in --out are skipped.
@@ -41,19 +42,31 @@ DECL_NAME_RE = re.compile(r"^((?:@\[[^\]]*\]\s*)?theorem\s+)(\S+)")
 _server = None
 _env = None
 _timeout = 300
+_n_batches = 0
+# The REPL keeps every command's environment in memory (~100 MB per batch of 40 here), which
+# filled 15 GB after ~100 batches per worker; start a fresh REPL every RESTART_EVERY batches.
+RESTART_EVERY = 25
 
 
 TYPEVAR_RE = re.compile(r"^(?:[A-Za-z]|[α-ωΑ-Ω]|𝕜|𝕂|𝔸|𝔽)[₀-₉ₗᵢ'ᵒ]*$")
 UNKNOWN_ID_RE = re.compile(r"Unknown identifier `([^`]+)`")
 
 
+BIGOP_IN_RE = re.compile(r"([∑∏]\s*(?:\([^()]*\)|[^,∈()]+?))\s+in\s+")
+
+
 def repair(r: dict) -> dict | None:
-    """One repair step for a Herald `_extracted` row that failed; None if nothing to repair."""
-    if not r["name"].endswith("_extracted") or not r.get("tc_errors"):
+    """One repair step for a row that failed; None if nothing to repair."""
+    if not r.get("tc_errors"):
         return None
     stmt = r["stmt"]
     err = r["tc_errors"][0]
-    if "unknown universe level" in err:
+    if "unexpected token 'in'" in err and BIGOP_IN_RE.search(stmt):
+        # `∑ x in s, f x` was replaced by `∑ x ∈ s, f x` in Mathlib (2024); same meaning
+        new = BIGOP_IN_RE.sub(r"\1 ∈ ", stmt)
+    elif not r["name"].endswith("_extracted"):
+        return None
+    elif "unknown universe level" in err:
         new = re.sub(r"\bType\s+u(?:_\d+)?\b|\bType\s+[uvw]\b", "Type*", stmt)
         new = re.sub(r"\bSort\s+(?:u(?:_\d+)?|[uvw])\b", "Sort*", new)
         new = re.sub(r"\.\{[uvw](?:_\d+)?(?:,\s*[uvw](?:_\d+)?)*\}", "", new)
@@ -86,10 +99,25 @@ def _block(r: dict) -> str:
     return f"section\n{opens}\nset_option autoImplicit false in\n{stmt} := by sorry\nend\n"
 
 
+def _fresh_repl() -> None:
+    global _env
+    from lean_interact import Command
+
+    try:
+        _server.restart()
+    except Exception:
+        pass
+    _env = _server.run(Command(cmd="import Mathlib"), timeout=3600).env
+
+
 def _run_batch(rows: list[dict]) -> list[dict]:
-    global _server, _env
+    global _server, _env, _n_batches
     from lean_interact import Command
     from lean_interact.interface import CommandResponse
+
+    _n_batches += 1
+    if _n_batches % RESTART_EVERY == 0:
+        _fresh_repl()
 
     code, spans, line = "", [], 1
     for r in rows:
@@ -105,9 +133,7 @@ def _run_batch(rows: list[dict]) -> list[dict]:
         res, ok_resp = e, False
     if not ok_resp:
         try:  # make sure the next call has a live REPL with Mathlib loaded
-            from lean_interact import Command as C
-
-            _env = _server.run(C(cmd="import Mathlib"), timeout=3600).env
+            _fresh_repl()
         except Exception:
             pass
         if len(rows) == 1:
@@ -135,6 +161,10 @@ def check_with_repairs(rows: list[dict], rounds: int) -> list[dict]:
     return res
 
 
+def key(r: dict) -> tuple[str, str]:
+    return r["source"], r["source_id"]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="inp", required=True)
@@ -151,8 +181,8 @@ def main() -> None:
     out = Path(args.out)
     done = set()
     if out.exists():
-        done = {json.loads(l)["cid"] for l in out.read_text().splitlines() if l.strip()}
-    todo = [r for r in rows if r["cid"] not in done][: args.limit]
+        done = {key(json.loads(l)) for l in out.read_text().splitlines() if l.strip()}
+    todo = [r for r in rows if key(r) not in done][: args.limit]
     batches = [todo[i:i + args.batch] for i in range(0, len(todo), args.batch)]
     print(f"{len(done)} done, {len(todo)} to check in {len(batches)} batches", flush=True)
     t0, n = time.time(), 0
