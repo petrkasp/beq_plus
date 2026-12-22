@@ -19,7 +19,9 @@ import os
 import signal
 import subprocess
 import sys
+import time
 
+from filelock import Timeout as LockTimeout
 from lean_interact import LeanREPLConfig
 from lean_interact.project import LocalProject, TempRequireProject
 
@@ -78,6 +80,23 @@ def _stage(lean_project: str, scratch: str, timeout: int) -> tuple[str, str]:
     return staged, lake
 
 
+def _repl_config(max_wait: int = 7200, **kwargs) -> LeanREPLConfig:
+    """``LeanREPLConfig(**kwargs)``, waiting for LeanInteract's cache lock for up to ``max_wait`` seconds.
+
+    LeanInteract prepares its REPL checkout under a file lock in its cache directory and gives up after
+    300 s. On MetaCentrum that cache is on NFS and shared by all jobs: when three scoring jobs started
+    together, two died on this lock (22 Dec 2026).
+    """
+    deadline = time.monotonic() + max_wait
+    while True:
+        try:
+            return LeanREPLConfig(**kwargs)
+        except LockTimeout as exc:
+            if time.monotonic() >= deadline:
+                raise
+            print(f"lean_env: {exc}; trying again", file=sys.stderr, flush=True)
+
+
 def make_repl_config(
     lean_version: str = DEFAULT_LEAN_VERSION,
     lean_project: str | None = None,
@@ -86,17 +105,17 @@ def make_repl_config(
 ) -> LeanREPLConfig:
     if not lean_project:
         project = TempRequireProject(lean_version=lean_version, require="mathlib")
-        return LeanREPLConfig(project=project, memory_hard_limit_mb=memory_hard_limit_mb, verbose=verbose)
+        return _repl_config(project=project, memory_hard_limit_mb=memory_hard_limit_mb, verbose=verbose)
     staged, lake = stage_project(lean_project)
     if staged != lean_project:
         try:
             project = LocalProject(directory=staged, lake_path=lake, auto_build=False)
-            return LeanREPLConfig(project=project, lake_path=lake, memory_hard_limit_mb=memory_hard_limit_mb,
-                                  verbose=verbose)
+            return _repl_config(project=project, lake_path=lake, memory_hard_limit_mb=memory_hard_limit_mb,
+                                verbose=verbose)
         except Exception as exc:
             print(f"stage_lean: Lean setup from {staged} failed ({exc!r}); using {lean_project}", file=sys.stderr)
     project = LocalProject(directory=lean_project, auto_build=False)
-    return LeanREPLConfig(project=project, memory_hard_limit_mb=memory_hard_limit_mb, verbose=verbose)
+    return _repl_config(project=project, memory_hard_limit_mb=memory_hard_limit_mb, verbose=verbose)
 
 
 def add_lean_args(parser) -> None:
