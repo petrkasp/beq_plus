@@ -105,6 +105,18 @@ def test_copy_and_duplicates():
         assert [r["sample_idx"] for r in left] == [4] and not dups
 
 
+def test_duplicates_of_a_harness_error_are_flagged_not_dropped():
+    """E1 kimina s1 (2026-12-22): 8 of 2,936 rows were missing after exit 0."""
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, "out.jsonl")
+        write(out, [row(error="harness_exception: ConnectionAbortedError: x")])   # as parallel._call writes it
+        dup = [row(sample_idx=1), row(sample_idx=2)]
+        fill_duplicates({row_key(row()): dup}, out, ["proofnet"], "all")
+        got = {r["sample_idx"]: r for r in read(out)}
+        assert sorted(got) == [0, 1, 2]
+        assert all(got[i]["error"].startswith("harness_exception") and "typecheck" not in got[i] for i in (1, 2))
+
+
 def test_open_append_ends_cut_line():
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "x.jsonl")
