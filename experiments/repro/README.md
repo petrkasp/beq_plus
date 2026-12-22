@@ -133,13 +133,17 @@ Its overall match rate is what a clean model shows: our E5a fine-tune, whose tra
 decontaminated against ProofNet, matches 1.2% of its samples (10 problems, all short statements with one
 natural form; preliminary, reported by the E5a thread).
 
-Effect on the paper's claim (`clean_refs.py`; 353 problems; Kimina seeds 0-1, Goedel not scored yet):
+Effect on the paper's claim (`clean_refs.py` on branch `e1-refs-results`; 353 problems; Kimina and Qwen3 three
+seeds, **Goedel one seed, preliminary**; full tables in `results/clean_refs_preliminary.md`), BEq+@1:
 
-| model | ProofNet | ProofNet-Verified | change [95% CI] |
+| | ProofNet | ProofNet-Verified | change [95% CI] |
 |---|---|---|---|
-| Kimina-Autoformalizer-7B | 42.2 | 32.3 | -10.0 [-13.8, -6.2] |
+| Goedel-Formalizer-V2-8B | 15.4 | 22.7 | +7.3 [+4.8, +10.0] |
 | Qwen3-8B (thinking) | 1.1 | 1.7 | +0.6 [+0.2, +1.1] |
+| Kimina-Autoformalizer-7B (trained on ProofNet) | 42.3 | 32.3 | -10.0 [-13.9, -6.2] |
+| gap Goedel - Qwen3 | +14.3 | +21.0 | +6.7 [+4.3, +9.2] |
 
-"Correcting the references raises every model's score" does not hold for a model trained on the original
-ones. On the 162 faithful references Kimina scores the same against both sets (59.2), so the whole drop
-comes from the 191 scorable problems with flawed ones (27.9 -> 9.5).
+The claim holds for the two models that show no copying: both gain, and the gap between them widens. It fails
+for the model trained on the original references. All changes come from the 191 scorable problems with flawed
+originals (Goedel 2.8 -> 15.9, Kimina 28.2 -> 9.6); on the 162 faithful ones every model stays within 0.5
+points. On the flawed problems the order of Kimina and Goedel even reverses with the references.
