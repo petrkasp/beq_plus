@@ -29,7 +29,7 @@ score() {  # dependency ('' = none), input, output dir, reuse, more variables
   [ -z "$1" ] && { dep=(-a "$(date -d "+$((4 * NTH)) min" +%Y%m%d%H%M)"); }
   sub ${dep[@]+"${dep[@]}"} -l select=1:ncpus=8:mem=40gb:scratch_local=16gb -v "REPO=$REPO,PY=$PY,WORKERS=6,IN=$2,OUT_DIR=$3,REUSE=$4$5" experiments/e2/run_score.pbs
 }
-note() { echo "$*" | tee -a "$LOG"; }
+note() { if [ "${DRY:-0}" = 1 ]; then echo "$*"; else echo "$*" | tee -a "$LOG"; fi; }
 
 g=$(sub -v "REPO=$REPO,E4_DIR=$E4" experiments/e4/run_eval_all.pbs)
 s=$(score "$g" "$E4/results/e4/generated/kimina-7b+ace-final_all.jsonl" "$E4/results/e4/scored" "$E2/results/e2/scored" ,TIMEOUT=600,MAX_ATTEMPTS=3)
