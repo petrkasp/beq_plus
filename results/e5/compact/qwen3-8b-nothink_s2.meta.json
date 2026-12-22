@@ -1,0 +1,20 @@
+{
+  "model": "qwen3-8b-nothink",
+  "hf_id": "Qwen/Qwen3-8B",
+  "seed": 2,
+  "n": 8,
+  "n_problems": 367,
+  "n_rows": 2936,
+  "wall_seconds": 221.85544419288635,
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "max_tokens": 4096,
+    "enable_thinking": false
+  },
+  "with_context": false,
+  "lora": null,
+  "gpu": "NVIDIA L40S",
+  "host": "fobos20.meta.zcu.cz"
+}
