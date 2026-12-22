@@ -32,7 +32,7 @@ or explain why not.
 | Source | What | Reproducible? |
 |---|---|---|
 | Kimina-Prover Preview (arXiv 2504.11354, App. C.2.3) | Kimina-Autoformalizer: ~90% compile, 66% accuracy (LLM judge), greedy, internal human-curated ~1,000-problem set | No: test set and tuned judge prompt not released |
-| Goedel-Prover-V2 (arXiv 2508.03613, Table 1) | 300 Omni-MATH problems, compile + LLM judge: Goedel-Formalizer-V2 228 pass, Kimina 161 (formalizer size not stated) | Only approximately: the 300 problems are not listed; judge prompt in App. C; Lean 4.9.0-rc1 |
+| Goedel-Prover-V2 (arXiv 2508.03613, Table 1) | 300 Omni-MATH problems, compile + LLM judge: Goedel-Formalizer-V2 228 pass (the 32B model, per the 8B model card), Kimina 161 | Only approximately: the 300 problems are not listed; judge prompt in App. C; Lean 4.9.0-rc1 |
 | Qwen3 tech report | no autoformalization numbers | n/a |
 | **ReForm (ICLR 2026, arXiv 2510.24592, Tables 1 and 4)** | **all three E2 models on ProofNet test (186)**: syn (compiles) / sem (compiles + judged faithful by Qwen3-235B-A22B; Table 4 uses CriticLean-14B) | **Yes, best target.** Test set released (`Chen-GX/ReForm` `data/test/proofnet_testset.jsonl`), CriticLean prompt released (`lean_plugins/critic_lean_prompt.py`); Lean checked via a Kimina Lean server (version not stated); baseline prompts not released |
 | Poiroux et al. (EMNLP 2025, arXiv 2406.07222, Tables 8-9) | BEq+ on ProofNet# test, 12-shot Llemma-7B/34B, Llama3-8B, GPT-4o, Lean 4.8 | Yes for the open models (1 GPU, greedy, short); needs their 12-shot prompt |
@@ -123,8 +123,15 @@ Effect on E2 (BEq+@1 against ProofNet-Verified, all three seeds):
 | original reference flawed | 205 | 9.0 | 18.3 | 1.2 | -9.3 (p < 0.001) |
 
 Neither subset is a fair comparison: memorised statements count as right in the first and wrong in the
-second. So E2 does not show which of the two formalizes better. A match rate of ~1% does not prove that
-Goedel is clean either; its training sources would need checking.
+second. So E2 does not show which of the two formalizes better.
+
+Is Goedel clean? No sign of copying, but it cannot be confirmed. Its report (arXiv 2508.03613, Sec. 2.2) says
+the formalizer started from 50K statements written by Claude Sonnet 4 and then trained on its own filtered
+outputs, but not where the informal problems came from; the model card doesn't say either. Statements written
+by a model would not carry ProofNet's own wording or mistakes, and we see one such match in 8,808 samples.
+Its overall match rate is what a clean model shows: our E5a fine-tune, whose training data was
+decontaminated against ProofNet, matches 1.2% of its samples (10 problems, all short statements with one
+natural form; preliminary, reported by the E5a thread).
 
 Effect on the paper's claim (`clean_refs.py`; 353 problems; Kimina seeds 0-1, Goedel not scored yet):
 
