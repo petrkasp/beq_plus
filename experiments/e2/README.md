@@ -61,6 +61,10 @@ per-call timeout is part of the metric's definition. Rows that never resolve are
 
 ## Results (2026-12-09, strict BEq+ guard, scorer rev 5)
 
+> **Contamination (2026-12-22).** Kimina was trained on ProofNet and copies 22.8% of its samples from the
+> original references word for word, including flawed ones. Its scores below, and its lead over Goedel, are
+> not evidence of better formalization. See `experiments/repro/README.md`, section 5.
+
 Full tables with the significance tests: `results/e2/summary.md`. Per-sample data on branch
 `e2-results`, `results/e2/compact/` (strict at 7f298ac, upstream guard at a3f05be).
 

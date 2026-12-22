@@ -97,3 +97,42 @@ statements present in both differ between tag v4.28.0 and the current 4.28 archi
 
 `marcusm117/DNA` (their ICLR 2026 paper) does contain a prompt and a BEq+ copy, but for Lean 4.7 and
 ProofNet-Hard (19 problems), with no sign that Table 4 used them.
+
+## 5. Kimina was trained on ProofNet (found 2026-12-22)
+
+The Kimina-Prover Preview report says so (arXiv 2504.11354, App. C.2.1): the autoformalizer's supervised
+fine-tuning data "aggregates formal problem pairs from multiple sources: PutnamBench, miniF2F, ProofNet, and
+Compfiles". Our samples show it (`python -m experiments.repro.contamination --compact results/e2/compact`,
+data on branch `e2-results`; same text up to theorem name, comments and whitespace):
+
+| model | samples | = original statement (problems) | = original, where it is flawed | = corrected, where original is flawed |
+|---|---|---|---|---|
+| Kimina-Autoformalizer-7B | 8,808 | 22.8% (177) | 14.0% (73) | 2.0% (16) |
+| Goedel-Formalizer-V2-8B | 8,808 | 1.0% (14) | 0.0% (1) | 0.2% (4) |
+| Qwen3-8B | 8,808 | 0.3% (7) | 0 | 0 |
+
+Kimina even copies arbitrary mistakes: a self-referential set in Rudin 2.27b (22 of 24 samples) and
+`finrank U` with U in the scalar slot in Axler 5.24 (15 of 24).
+
+Effect on E2 (BEq+@1 against ProofNet-Verified, all three seeds):
+
+| problems | n | Kimina | Goedel | Qwen3 | Kimina - Goedel |
+|---|---|---|---|---|---|
+| all | 367 | 31.1 | 23.5 | 1.7 | +7.6 (p = 0.002) |
+| original reference faithful | 162 | 59.1 | 30.1 | 2.4 | +29.0 (p < 0.001) |
+| original reference flawed | 205 | 9.0 | 18.3 | 1.2 | -9.3 (p < 0.001) |
+
+Neither subset is a fair comparison: memorised statements count as right in the first and wrong in the
+second. So E2 does not show which of the two formalizes better. A match rate of ~1% does not prove that
+Goedel is clean either; its training sources would need checking.
+
+Effect on the paper's claim (`clean_refs.py`; 353 problems; Kimina seeds 0-1, Goedel not scored yet):
+
+| model | ProofNet | ProofNet-Verified | change [95% CI] |
+|---|---|---|---|
+| Kimina-Autoformalizer-7B | 42.2 | 32.3 | -10.0 [-13.8, -6.2] |
+| Qwen3-8B (thinking) | 1.1 | 1.7 | +0.6 [+0.2, +1.1] |
+
+"Correcting the references raises every model's score" does not hold for a model trained on the original
+ones. On the 162 faithful references Kimina scores the same against both sets (59.2), so the whole drop
+comes from the 191 scorable problems with flawed ones (27.9 -> 9.5).
