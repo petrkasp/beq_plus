@@ -5,6 +5,7 @@ Run from the repo root:  python -m pytest experiments/e3/test_e3.py
 
 import argparse
 import json
+from pathlib import Path
 
 from experiments.e2.models import CONFIGS
 from experiments.e3 import analyze, loop
@@ -220,6 +221,27 @@ def test_semantic_repair_and_analysis(tmp_path):
     assert len(changed) == 2 and all(r["turns"][-1]["source"] == "semantic" for r in changed)
     conv = f2.calls[0][0][0]
     assert conv[-1]["role"] == "user" and "conclusion too weak" in conv[-1]["content"]
+    # the two ablations: same flagged rows, no critique shown / the native prompt again
+    for control, seen in (("blind", "no details given"), ("fresh", None)):
+        a.control, a.out = control, str(tmp_path / f"{control}.jsonl")
+        f3 = FakeFormalizer()
+        semantic.cmd_repair(a, pool_factory=FakePool(ok_from=0), formalizer=f3)
+        ctl, conv = read(a.out), f3.calls[0][0][0]
+        assert {r["model"] for r in ctl} == {f"qwen3-8b+repair+sem-{control}"}
+        assert [r["semantic_changed"] for r in ctl] == [r["semantic_changed"] for r in sem]
+        assert "conclusion too weak" not in json.dumps(conv)
+        assert (seen in conv[-1]["content"]) if seen else (len(conv) == len(f2.calls[0][0][0]) - 2)
+        both = [dict(r, typecheck=True, beq_plus=r is not None and "blind" not in r["model"]) for r in sem + ctl]
+        t = analyze.summarize(both, [1, 2])["tests"]["critique_vs_control"]
+        assert len(t) == 1 and t[0]["b"].endswith(control)
+    # generation and typecheck on two machines give the same rows as one run
+    direct = Path(a.out).read_text()
+    a.completions, a.generate_only, a.out = str(tmp_path / "answers.jsonl"), True, str(tmp_path / "split.jsonl")
+    semantic.cmd_repair(a, pool_factory=None, formalizer=FakeFormalizer())
+    assert not Path(a.out).exists()
+    a.generate_only = False
+    semantic.cmd_repair(a, pool_factory=FakePool(ok_from=0), formalizer=None)
+    assert Path(a.out).read_text() == direct
     # analysis: +sem only at the final budget, compared with its source
     for r in rows + sem:
         r.update(typecheck=True, beq_plus=r.get("semantic_changed", False))
@@ -229,3 +251,30 @@ def test_semantic_repair_and_analysis(tmp_path):
     t = [t for t in s["table"] if t["model"].endswith("+sem")][0]
     assert t["gen_tokens"][0] > [t for t in s["table"] if t["model"] == "qwen3-8b+repair" and t["budget"] == 2][0]["gen_tokens"][0]
     assert "precision" in analyze.judge_agreement(read(judg), rows)
+
+
+def test_compact_gives_the_same_analysis_and_split(tmp_path, monkeypatch):
+    from experiments.e3 import compact
+    from pnv_data import split_by_original
+
+    split = split_by_original()
+    assert {k: len(v) for k, v in split.items()} == {"faithful original": 162, "flawed original": 205}
+    ids = [min(split["faithful original"]), min(split["flawed original"])]
+    rows = [{"id": i, "model": m, "seed": s, "sample_idx": 0, "prediction": "theorem X : True :=", "raw_output": "x",
+             "typecheck": True, "beq_plus": i == ids[0] or m.endswith("resample"), "error": None, "max_turns": 2,
+             "n_turns": 1, "stop_turn": s, "turns": [{"source": "sample", "completion_tokens": 5, "prompt_tokens": 7,
+                                                      "raw_output": "x"}]}
+            for i in ids for m in ("q+repair", "q+resample") for s in (0, 1)]
+    src = tmp_path / "a.jsonl"
+    src.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    monkeypatch.setattr("sys.argv", ["compact", str(src), "--out-dir", str(tmp_path / "c")])
+    compact.main()
+    results = []
+    for p in (src, tmp_path / "c" / "a.jsonl.gz"):
+        monkeypatch.setattr("sys.argv", ["analyze", str(p), "--out", str(tmp_path / "s")])
+        analyze.main()
+        results.append((tmp_path / "s.md").read_text())
+    assert results[0] == results[1] and "flawed original" in results[0]
+    parts = json.loads((tmp_path / "s.json").read_text())["by_original"]
+    diff = {k: v["tests"]["repair_vs_resample"][-1]["diff"] for k, v in parts.items()}
+    assert diff == {"faithful original": 0.0, "flawed original": -1.0}

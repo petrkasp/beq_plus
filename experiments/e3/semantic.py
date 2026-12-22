@@ -15,6 +15,11 @@ share a GPU):
    typechecks it replaces the prediction, otherwise the old (typechecking) one is kept.
    Output: loop-format rows with model tag ``<source>+sem`` for `score.py` and `analyze.py`.
 
+``repair --control`` runs the two ablations of step 2 on the same flagged statements: ``blind``
+(tag ``+sem-blind``) asks for a revision without showing the judge's issues, ``fresh``
+(``+sem-fresh``) draws a new sample from the native prompt. They separate the value of the
+critique from the value of a second try on statements the judge rejects.
+
 Lean timeouts are retried once with a longer timeout; if the check still fails the old
 prediction is kept and the row is flagged with ``semantic_error`` (never counted as a failure).
 
@@ -31,6 +36,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from dataclasses import asdict
 from pathlib import Path
 
 from ..e2.generate import load_problems, postprocess
@@ -163,8 +169,11 @@ def build_sem_conv(cfg, problem, statement: str, raw_answer: str, feedback: str,
 def cmd_repair(args, pool_factory=None, formalizer=None) -> None:
     from pnv_data import load_problems as load_pnv
 
-    from .formalizers import make_formalizer
+    from .formalizers import Completion, make_formalizer
     from .loop import LeanPool, is_infra, show_context, turn_seed
+
+    if getattr(args, "generate_only", False) and not args.completions:
+        raise SystemExit("--generate-only needs --completions, the file to write")
 
     cfg = CONFIGS[args.model]
     problems = {p.name: p for p in load_problems(args.dataset)}
@@ -172,6 +181,7 @@ def cmd_repair(args, pool_factory=None, formalizer=None) -> None:
     pnv = load_pnv()
     rows = read_jsonl(args.source)
     judg = {key(j): j for path in args.judgments for j in read_jsonl(path)}
+    control = getattr(args, "control", None)
     ctx_shown = show_context("auto", cfg, args.with_context)
 
     todo = [r for r in rows if judg.get(key(r), {}).get("judge_verdict") == "UNFAITHFUL"]
@@ -180,12 +190,29 @@ def cmd_repair(args, pool_factory=None, formalizer=None) -> None:
     for r in todo:
         j = judg[key(r)]
         p = problems[r["id"]]
-        fb = semantic_feedback(j["judge_issues"], _context_block(p) if ctx_shown else None)
+        fb = semantic_feedback([] if control == "blind" else j["judge_issues"], _context_block(p) if ctx_shown else None)
         last = r["turns"][-1]
-        convs.append(build_sem_conv(cfg, p, final_statement(r), last.get("raw_output") or "", fb,
+        convs.append(cfg.build_messages(p, args.with_context) if control == "fresh" else
+                     build_sem_conv(cfg, p, final_statement(r), last.get("raw_output") or "", fb,
                                     args.repair_format, args.with_context))
         seeds.append(turn_seed(r["seed"] + 100, pidx[r["id"]], r["sample_idx"], len(r["turns"])))
-    comps = (formalizer or make_formalizer(args, args.seed_engine)).chat(convs, seeds) if todo else []
+    stored = getattr(args, "completions", None)
+    if stored and not getattr(args, "generate_only", False):   # generated elsewhere (no GPU needed here)
+        saved = {tuple(d["key"]): Completion(**d["completion"]) for d in read_jsonl(stored)}
+        missing = [key(r) for r in todo if key(r) not in saved]
+        if missing or len(saved) != len(todo):
+            raise SystemExit(f"{stored}: {len(saved)} answers for {len(todo)} flagged statements, {len(missing)} missing")
+        comps = [saved[key(r)] for r in todo]
+    else:
+        comps = (formalizer or make_formalizer(args, args.seed_engine)).chat(convs, seeds) if todo else []
+    if getattr(args, "generate_only", False):
+        Path(stored).parent.mkdir(parents=True, exist_ok=True)
+        with open(stored + ".tmp", "w") as f:
+            for r, c in zip(todo, comps):
+                f.write(json.dumps({"key": key(r), "completion": asdict(c)}, ensure_ascii=False) + "\n")
+        Path(stored + ".tmp").rename(stored)   # the file exists only when it is complete
+        print(f"{len(comps)} answers -> {stored}")
+        return
 
     new = {}
     for r, conv, c in zip(todo, convs, comps):
@@ -193,7 +220,7 @@ def cmd_repair(args, pool_factory=None, formalizer=None) -> None:
         new[key(r)] = {"turn": len(r["turns"]), "source": "semantic", "prediction": pp["prediction"], "raw_output": c.text,
                        "finish_reason": c.finish_reason, "prompt_tokens": c.prompt_tokens,
                        "completion_tokens": c.completion_tokens, "truncated": pp["truncated"],
-                       "feedback": conv[-1]["content"]}
+                       "feedback": None if control == "fresh" else conv[-1]["content"]}
     checks = {}
     if todo:
         pool = (pool_factory or LeanPool)(args)
@@ -217,7 +244,7 @@ def cmd_repair(args, pool_factory=None, formalizer=None) -> None:
         for r in rows:
             r, k = dict(r), key(r)
             j = judg.get(k, {})
-            r.update(model=r["model"] + "+sem", semantic=True, judge_verdict=j.get("judge_verdict"),
+            r.update(model=r["model"] + "+sem" + (f"-{control}" if control else ""), semantic=True, judge_verdict=j.get("judge_verdict"),
                      judge_issues=j.get("judge_issues"), judge_completion_tokens=j.get("judge_completion_tokens", 0),
                      judge_prompt_tokens=j.get("judge_prompt_tokens", 0), semantic_changed=False, semantic_error=None)
             if k in new:
@@ -238,7 +265,7 @@ def cmd_repair(args, pool_factory=None, formalizer=None) -> None:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     print(json.dumps(stats))
     out.with_suffix(".meta.json").write_text(json.dumps({**stats, "model": args.model, "source": args.source,
-                                                         "repair_format": args.repair_format}, indent=2))
+                                                         "repair_format": args.repair_format, "control": control}, indent=2))
 
 
 def main() -> None:
@@ -258,6 +285,10 @@ def main() -> None:
     r.add_argument("--judgments", nargs="+", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--repair-format", choices=("chat", "single"), default="chat")
+    r.add_argument("--control", choices=("blind", "fresh"), default=None, help="ablation, see the module docstring")
+    r.add_argument("--completions", default=None, help="stored answers: read them instead of using a GPU, or write them "
+                                                        "with --generate-only (generation on one machine, Lean on another)")
+    r.add_argument("--generate-only", action="store_true", help="write --completions and stop before the typecheck")
     r.add_argument("--with-context", action="store_true")
     r.add_argument("--dataset", default="data/proofnet_verified/proofnet-verified-4.28.jsonl")
     r.add_argument("--seed-engine", type=int, default=0)

@@ -29,6 +29,8 @@ from collections import defaultdict
 
 import numpy as np
 
+from pnv_data import split_by_original
+
 from ..e2.aggregate import bootstrap_ci, holm, is_flagged, load_rows, sign_flip_test
 
 
@@ -73,7 +75,7 @@ def tokens_at(r: dict, b: int, field: str) -> int:
 
 
 def is_sem(model: str) -> bool:
-    return model.endswith("+sem")
+    return "+sem" in model   # +sem, and its ablations +sem-blind / +sem-fresh
 
 
 def resample_base(model: str, models: set) -> str | None:
@@ -153,12 +155,21 @@ def summarize(rows: list[dict], budgets: list[int]) -> dict:
                                                  "ci": bootstrap_ci(diff, rng=rng), "p": sign_flip_test(diff, rng=rng)})
     bmax = budgets[-1]
     for m in models:
-        src = m[: -len("+sem")] if is_sem(m) else None
+        src = m[: m.rindex("+sem")] if is_sem(m) else None
         if src in mset:
             common = sorted(set(seeds[m]) & set(seeds[src]))
             diff = problem_vector(pps[bmax], m, common, ids) - problem_vector(pps[bmax], src, common, ids)
             tests["semantic_vs_source"].append({"a": m, "b": src, "budget": bmax, "diff": float(diff.mean()),
                                                 "ci": bootstrap_ci(diff, rng=rng), "p": sign_flip_test(diff, rng=rng)})
+    if any("+sem-" in m for m in models):
+        tests["critique_vs_control"] = []
+    for m in models:
+        full = m[: m.rindex("+sem")] + "+sem" if "+sem-" in m else None
+        if full in mset:
+            common = sorted(set(seeds[m]) & set(seeds[full]))
+            diff = problem_vector(pps[bmax], full, common, ids) - problem_vector(pps[bmax], m, common, ids)
+            tests["critique_vs_control"].append({"a": full, "b": m, "budget": bmax, "diff": float(diff.mean()),
+                                                 "ci": bootstrap_ci(diff, rng=rng), "p": sign_flip_test(diff, rng=rng)})
     for m in models:
         if is_sem(m):
             continue
@@ -203,6 +214,13 @@ def main() -> None:
     budgets = args.budgets or list(range(1, max(int(r.get("max_turns") or 1) for r in rows) + 1))
     s = summarize(rows, budgets)
     md = to_markdown(s)
+    # Kimina was trained on ProofNet's original statements (see split_by_original), so also show both parts.
+    s["by_original"] = {}
+    for name, keep in split_by_original().items():
+        sub = [r for r in rows if r["id"] in keep]
+        if sub:
+            part = s["by_original"][name] = summarize(sub, sorted({budgets[0], budgets[-1]}))
+            md += f"\n\n## Problems with a {name} ProofNet statement\n\n" + to_markdown(part)
     if args.judgments:
         js = [json.loads(l) for p in args.judgments for l in open(p) if l.strip()]
         md += "\n\n### Judge vs BEq+ (typechecked final statements)\n\n" + judge_agreement(js, rows)

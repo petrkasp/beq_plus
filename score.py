@@ -38,6 +38,7 @@ import glob
 import json
 import os
 import re
+import sys
 import time
 from collections import defaultdict
 
@@ -277,13 +278,18 @@ def fill_duplicates(dups: dict, out: str, extra_refs: list[str], guard: str) -> 
     with open_append(out) as f:
         for first_key, rows in dups.items():
             first = latest.get(first_key)
-            if first is None or "typecheck" not in first:
-                continue  # not scored (interrupted run, harness error): these are scored on resume
+            if first is None:
+                continue  # no row at all (interrupted run): scored on resume
+            if "typecheck" not in first:  # harness error: no verdict to copy, so flag these rows too
+                for r in rows:
+                    f.write(json.dumps({**r, "error": first.get("error"), "reused_from": name}, ensure_ascii=False) + "\n")
+                    n += 1
+                continue
             fields = verdict_fields(first, extra_refs)
             for r in rows:
                 f.write(json.dumps(copied_row(r, fields, first.get("scorer_rev") or 1, name, guard), ensure_ascii=False) + "\n")
                 n += 1
-    print(f"--reuse: {n} duplicates got the verdict of their first copy")
+    print(f"--reuse: {n} duplicates got the verdict (or the error flag) of their first copy")
 
 
 def typecheck(server: AutoLeanServer, header: str, statement: str, timeout: int) -> tuple[bool, list[str], str | None]:
@@ -543,7 +549,12 @@ def main() -> None:
         if dups:
             fill_duplicates(dups, args.out, extra_refs, args.beq_guard)
 
-    print(summarize(latest_rows(args.out, row_key), extra_refs))
+    scored = latest_rows(args.out, row_key)
+    print(summarize(scored, extra_refs))
+    if not args.summary_only:
+        missing = {row_key(r) for r in rows} - {row_key(r) for r in scored}
+        if missing:
+            sys.exit(f"{len(missing)} of {len(rows)} rows have no result in {args.out}; run the same command again")
 
 
 if __name__ == "__main__":
