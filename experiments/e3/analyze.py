@@ -73,7 +73,7 @@ def tokens_at(r: dict, b: int, field: str) -> int:
 
 
 def is_sem(model: str) -> bool:
-    return model.endswith("+sem")
+    return "+sem" in model   # +sem, and its ablations +sem-blind / +sem-fresh
 
 
 def resample_base(model: str, models: set) -> str | None:
@@ -153,12 +153,21 @@ def summarize(rows: list[dict], budgets: list[int]) -> dict:
                                                  "ci": bootstrap_ci(diff, rng=rng), "p": sign_flip_test(diff, rng=rng)})
     bmax = budgets[-1]
     for m in models:
-        src = m[: -len("+sem")] if is_sem(m) else None
+        src = m[: m.rindex("+sem")] if is_sem(m) else None
         if src in mset:
             common = sorted(set(seeds[m]) & set(seeds[src]))
             diff = problem_vector(pps[bmax], m, common, ids) - problem_vector(pps[bmax], src, common, ids)
             tests["semantic_vs_source"].append({"a": m, "b": src, "budget": bmax, "diff": float(diff.mean()),
                                                 "ci": bootstrap_ci(diff, rng=rng), "p": sign_flip_test(diff, rng=rng)})
+    if any("+sem-" in m for m in models):
+        tests["critique_vs_control"] = []
+    for m in models:
+        full = m[: m.rindex("+sem")] + "+sem" if "+sem-" in m else None
+        if full in mset:
+            common = sorted(set(seeds[m]) & set(seeds[full]))
+            diff = problem_vector(pps[bmax], full, common, ids) - problem_vector(pps[bmax], m, common, ids)
+            tests["critique_vs_control"].append({"a": full, "b": m, "budget": bmax, "diff": float(diff.mean()),
+                                                 "ci": bootstrap_ci(diff, rng=rng), "p": sign_flip_test(diff, rng=rng)})
     for m in models:
         if is_sem(m):
             continue

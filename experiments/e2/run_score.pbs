@@ -24,6 +24,7 @@
 # Env: PY (default .env-score/bin/python in REPO), RESCORE_STALE, MAX_ATTEMPTS, OUT_DIR (default results/e2/scored), TIMEOUT (s per Lean call, default 120), WORKERS, LEAN_PROJECT, ELAN_HOME, STAGE_LEAN (1/0),
 #   REUSE: scored files/directories/globs, ':'-separated, whose verdicts are copied for identical statements
 #   (score.py --reuse; also scores duplicates within the file once), e.g. REUSE=results/e2/scored:results/e3/scored
+#   REFERENCES: extra reference sets to score against, '+'-separated (qsub -v splits on commas), e.g. proofnet+proofnet_sharp
 #PBS -N e2_score
 #PBS -l select=1:ncpus=16:mem=72gb:scratch_local=16gb
 #PBS -l walltime=12:00:00
@@ -66,4 +67,5 @@ mkdir -p "$OUT_DIR"
     --workers "$WORKERS" --timeout "$TIMEOUT" --warmup-timeout 3600 --max-attempts "${MAX_ATTEMPTS:-2}" \
     ${RESCORE_STALE:+--rescore-stale "$RESCORE_STALE"} \
     ${REUSE:+--reuse $REUSE} \
+    ${REFERENCES:+--references "${REFERENCES//+/,}"} \
     --lean-project "$LEAN_PROJECT"

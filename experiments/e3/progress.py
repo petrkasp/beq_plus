@@ -115,8 +115,8 @@ def main() -> None:
     root = sys.argv[1] if len(sys.argv) > 1 else "results/e3"
     gen = sorted(glob.glob(os.path.join(root, "generated", "*.jsonl")))
     finished = [p for p in gen if not p.endswith(".state.jsonl")]
-    loops = [p for p in finished if "+sem_s" not in p]
-    sems = [p for p in finished if "+sem_s" in p]
+    loops = [p for p in finished if "+sem" not in p]
+    sems = [p for p in finished if "+sem" in p]
     running = [p for p in gen if p.endswith(".state.jsonl") and p[: -len(".state.jsonl")] not in finished]
     print(f"== E3 loops finished: {len(loops)}, running (checkpoint only): {len(running)}  [{root}]")
     for p in loops:

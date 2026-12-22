@@ -1,0 +1,36 @@
+#!/bin/bash
+# Ablation of E3's semantic round, seeds 0-2 in one GPU job (semantic.py repair --control): the statements the
+# judge rejected get a second try without the critique. Uses the stored loop outputs and judgments.
+#   qsub -v REPO=$PWD,E3_DIR=$HOME/beq_plus_e3run,MODEL=kimina-7b,BASE=kimina-7b+resample,CONTROL=fresh,FORMAT=single experiments/e3/run_sem_controls.pbs
+#   qsub -v "REPO=$PWD,E3_DIR=$HOME/beq_plus_e3run,MODEL=qwen3-8b,BASE=qwen3-8b+repair-from-kimina,CONTROL=blind,FORMAT=chat" ...
+# Output: $E3_DIR/results/e3/generated/<BASE>+sem-<CONTROL>_s<s>.jsonl (finished seeds are skipped) and all
+# seeds together in <BASE>+sem-<CONTROL>_all.jsonl, the input of one e2/run_score.pbs job.
+# Env: BASE is the file name of the loop outputs without _s<seed>; WORKERS (4), TIMEOUT (120), PY.
+#PBS -N e3_semctl
+#PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:scratch_local=20gb:gpu_mem=40gb
+#PBS -l walltime=12:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?}" "${E3_DIR:?}" "${MODEL:?}" "${BASE:?}" "${CONTROL:?}" "${FORMAT:?}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+PY="${PY:-$SUBMIT_HOME/beq_plus_e2/.env-e2/bin/python}"
+LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+cd "$REPO"
+G="$E3_DIR/results/e3/generated"; J="$E3_DIR/results/e3/semantic/judge"
+files=()
+for s in 0 1 2; do
+  out="$G/${BASE}+sem-${CONTROL}_s${s}.jsonl"
+  files+=("$out")
+  [ -s "${out%.jsonl}.meta.json" ] && { echo "== $out exists"; continue; }   # written last by semantic.py
+  "$PY" -m experiments.e3.semantic repair --model "$MODEL" --repair-format "$FORMAT" --control "$CONTROL" \
+      --source "$G/${BASE}_s${s}.jsonl" --judgments "$J/${BASE}_s${s}.jsonl" --out "$out" \
+      --lean-project "$LEAN_PROJECT" --workers "${WORKERS:-4}" --timeout "${TIMEOUT:-120}"
+done
+cat "${files[@]}" > "$G/${BASE}+sem-${CONTROL}_all.jsonl"
+wc -l "$G/${BASE}+sem-${CONTROL}_all.jsonl"

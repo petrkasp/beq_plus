@@ -68,6 +68,77 @@ def make_pool(config: LeanREPLConfig, fn: Callable, workers: int, warmup_cmd: st
     )
 
 
+STALL_DEAD_S = 1200   # no result for this long after a worker process died: its task is lost, restart
+STALL_S = 5400        # no result at all for this long: restart even if every worker looks alive
+MAX_RESTARTS = 3
+
+
+def _call_indexed(item: tuple) -> tuple:
+    return item[0], _call(item[1])
+
+
+def _lost_row(task: dict, why: str) -> dict:
+    out = dict(task["row"]) if isinstance(task.get("row"), dict) else dict(task)
+    out["error"] = f"harness_exception: {why}"   # flagged and retried on resume, never a 0
+    return out
+
+
+def _descendants(pids: list[int]) -> list:
+    import psutil  # a lean-interact dependency
+
+    found = []
+    for pid in pids:
+        try:
+            found += psutil.Process(pid).children(recursive=True)
+        except psutil.Error:
+            pass
+    return found
+
+
+def imap_restarting(new_pool: Callable, tasks: list, stall_dead: float = STALL_DEAD_S, stall: float = STALL_S,
+                    max_restarts: int = MAX_RESTARTS, poll: float = 30.0) -> Iterator[dict]:
+    """`imap_unordered(_call, tasks)` that survives killed workers.
+
+    multiprocessing.Pool replaces a worker that is OOM-killed but never tells the parent that its task is
+    gone, so imap waits forever (two E3 scoring jobs sat until their walltime, 2026-12-18). Here, when
+    results stop coming, the pool is restarted with the tasks that have no result yet. After
+    `max_restarts` the rest is returned as flagged rows."""
+    left = dict(enumerate(tasks))
+    for attempt in range(max_restarts + 1):
+        pool = new_pool()
+        try:
+            procs = {p.pid for p in pool._pool}
+            it = pool.imap_unordered(_call_indexed, list(left.items()))
+            last = time.time()
+            while left:
+                try:
+                    i, res = it.next(timeout=poll)
+                except mp.TimeoutError:
+                    idle = time.time() - last
+                    died = {p.pid for p in pool._pool if p.exitcode is None} != procs
+                    if idle > (stall_dead if died else stall):
+                        print(f"[main] no result for {idle:.0f} s ({'a worker died' if died else 'workers alive'}); "
+                              f"{len(left)} tasks left, restart {attempt + 1} of {max_restarts}", flush=True)
+                        break
+                    continue
+                last = time.time()
+                del left[i]
+                yield res
+        finally:
+            repls = _descendants([p.pid for p in pool._pool])
+            pool.terminate()
+            pool.join()
+            for c in repls:  # Lean REPLs of terminated workers would keep their memory
+                try:
+                    c.kill()
+                except Exception:
+                    pass
+        if not left:
+            return
+    for t in left.values():
+        yield _lost_row(t, f"no result after {max_restarts} pool restarts (worker killed?)")
+
+
 def _call(task: dict) -> dict:
     if _init_error is not None:
         raise WorkerInitError(f"Lean worker failed to start: {_init_error}")
@@ -184,7 +255,10 @@ def run_parallel(
                 server.kill()
             except Exception as e:  # only costs time later
                 print(f"[main] page-cache warm-up failed after {time.time() - t0:.0f} s: {e}", flush=True)
-        with make_pool(config, fn, workers, warmup_cmd, warmup_timeout) as pool:
-            for res in tqdm(pool.imap_unordered(_call, tasks), total=total or len(tasks), desc=desc):
-                out.write(json.dumps(res, ensure_ascii=False) + "\n")
-                out.flush()
+        # Before the first result, workers may still be loading Mathlib: allow for the warm-up timeout.
+        slack = warmup_timeout if warmup_cmd else 0
+        results = imap_restarting(lambda: make_pool(config, fn, workers, warmup_cmd, warmup_timeout), tasks,
+                                  stall_dead=STALL_DEAD_S, stall=STALL_S + slack)
+        for res in tqdm(results, total=total or len(tasks), desc=desc):
+            out.write(json.dumps(res, ensure_ascii=False) + "\n")
+            out.flush()

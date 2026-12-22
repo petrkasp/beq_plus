@@ -220,6 +220,19 @@ def test_semantic_repair_and_analysis(tmp_path):
     assert len(changed) == 2 and all(r["turns"][-1]["source"] == "semantic" for r in changed)
     conv = f2.calls[0][0][0]
     assert conv[-1]["role"] == "user" and "conclusion too weak" in conv[-1]["content"]
+    # the two ablations: same flagged rows, no critique shown / the native prompt again
+    for control, seen in (("blind", "no details given"), ("fresh", None)):
+        a.control, a.out = control, str(tmp_path / f"{control}.jsonl")
+        f3 = FakeFormalizer()
+        semantic.cmd_repair(a, pool_factory=FakePool(ok_from=0), formalizer=f3)
+        ctl, conv = read(a.out), f3.calls[0][0][0]
+        assert {r["model"] for r in ctl} == {f"qwen3-8b+repair+sem-{control}"}
+        assert [r["semantic_changed"] for r in ctl] == [r["semantic_changed"] for r in sem]
+        assert "conclusion too weak" not in json.dumps(conv)
+        assert (seen in conv[-1]["content"]) if seen else (len(conv) == len(f2.calls[0][0][0]) - 2)
+        both = [dict(r, typecheck=True, beq_plus=r is not None and "blind" not in r["model"]) for r in sem + ctl]
+        t = analyze.summarize(both, [1, 2])["tests"]["critique_vs_control"]
+        assert len(t) == 1 and t[0]["b"].endswith(control)
     # analysis: +sem only at the final budget, compared with its source
     for r in rows + sem:
         r.update(typecheck=True, beq_plus=r.get("semantic_changed", False))
