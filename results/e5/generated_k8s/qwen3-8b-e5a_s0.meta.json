@@ -1,0 +1,20 @@
+{
+  "model": "qwen3-8b-e5a",
+  "hf_id": "Qwen/Qwen3-8B",
+  "seed": 0,
+  "n": 8,
+  "n_problems": 367,
+  "n_rows": 2936,
+  "wall_seconds": 957.2158920764923,
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "max_tokens": 2048,
+    "enable_thinking": false
+  },
+  "with_context": false,
+  "lora": "/home/jovyan/e5a_work/adapter",
+  "gpu": "NVIDIA A10",
+  "host": "jupyter-petrkasp--kasparek-thesis"
+}
