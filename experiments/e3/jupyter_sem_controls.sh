@@ -19,9 +19,12 @@ env -u LD_LIBRARY_PATH "$PY" -c "import vllm" || { echo "No Python environment i
 if env -u LD_LIBRARY_PATH "$PY" -c "import torch, sys; sys.exit(not torch.cuda.is_available())"; then unset LD_LIBRARY_PATH; fi
 if pgrep -f "experiments[.](e2|e4)[.]generate" >/dev/null; then echo "Another generation is still running here. Start this again when it is done."; exit 1; fi
 nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv
-# loop.py and score.py's Lean helpers are imported (not used) by the generation step
-"$PY" -c "import lean_interact, datasets, sklearn, tqdm" 2>/dev/null || \
-  python3 -m uv pip install -q --python "$PY" lean-interact==0.11.6 "datasets~=4.4.1" "scikit-learn~=1.7.2" "tqdm~=4.67.1"
+# loop.py and feedback.py import the Lean helpers (not used by the generation step). Nothing else of
+# requirements.txt: datasets 4.4 and vLLM need different huggingface-hub versions.
+if ! "$PY" -c "import importlib.util as u, sys; sys.exit(any(u.find_spec(m) is None for m in ('lean_interact', 'tqdm')))"; then
+  python3 -m uv --version >/dev/null 2>&1 || python3 -m pip install -q --user uv
+  python3 -m uv pip install -q --python "$PY" lean-interact==0.11.6 tqdm
+fi
 "$PY" -c "import vllm, transformers; print('vllm', vllm.__version__, 'transformers', transformers.__version__)"
 CODE="$WORK/beq_plus_e3"
 rm -rf "$CODE"; git clone -q --depth 1 -b "$BRANCH" "${REPO_URL:-https://github.com/petrkasp/beq_plus}" "$CODE"
