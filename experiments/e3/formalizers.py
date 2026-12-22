@@ -15,12 +15,14 @@ a class with ``chat(conversations, seeds) -> list[Completion]``.
 
 from __future__ import annotations
 
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Callable, Protocol
 
 from ..e2.models import CONFIGS, FormalizerConfig
+from .gencache import cached
 
 
 @dataclass
@@ -38,10 +40,25 @@ class Completion:
 CONTEXT_RESERVE = 32
 
 
+def chat_cached(make: Callable[[], "Formalizer"], convs: list, seeds: list[int], path: str | None) -> list[Completion]:
+    """`formalizer.chat`, with the answers stored in `path` as they come (gencache.py). `make` is called only
+    if something has to be generated."""
+    def generate(items):
+        return [asdict(c) for c in make().chat([c for c, _ in items], [s for _, s in items])]
+    return [Completion(**a) for a in cached([[c, s] for c, s in zip(convs, seeds)], generate, path)]
+
+
 class Formalizer(Protocol):
     cfg: FormalizerConfig
 
     def chat(self, conversations: list[list[dict]], seeds: list[int]) -> list[Completion]: ...
+
+
+def vllm_kwargs(gpu_mem: float) -> dict:
+    """Engine memory settings: --gpu-mem, overridden by the JSON in E3_VLLM_KWARGS. A 24 GB card needs
+    e.g. {"gpu_memory_utilization": 0.95, "max_num_seqs": 64}: with 0.85, Qwen3-8B leaves less cache than one
+    32k-token request may use, and vLLM refuses to start."""
+    return {"gpu_memory_utilization": gpu_mem, **json.loads(os.environ.get("E3_VLLM_KWARGS") or "{}")}
 
 
 class VLLMFormalizer:
@@ -57,7 +74,7 @@ class VLLMFormalizer:
             seed=engine_seed,
             max_model_len=cfg.max_model_len,
             tensor_parallel_size=tensor_parallel,
-            gpu_memory_utilization=gpu_mem,
+            **vllm_kwargs(gpu_mem),
             trust_remote_code=True,
         )
         self.tok = self.llm.get_tokenizer()

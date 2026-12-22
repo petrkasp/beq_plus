@@ -7,6 +7,8 @@ import argparse
 import json
 from pathlib import Path
 
+import pytest
+
 from experiments.e2.models import CONFIGS
 from experiments.e3 import analyze, loop
 from experiments.e3.feedback import answer_for_history, check_statement, feedback_message
@@ -278,3 +280,49 @@ def test_compact_gives_the_same_analysis_and_split(tmp_path, monkeypatch):
     parts = json.loads((tmp_path / "s.json").read_text())["by_original"]
     diff = {k: v["tests"]["repair_vs_resample"][-1]["diff"] for k, v in parts.items()}
     assert diff == {"faithful original": 0.0, "flawed original": -1.0}
+
+
+def test_stopped_generation_continues(tmp_path):
+    from experiments.e3.gencache import cached
+
+    path, calls = str(tmp_path / "c.jsonl"), []
+
+    def gen(items):
+        calls.append(len(items))
+        if len(calls) == 2:
+            raise RuntimeError("server stopped")
+        return [{"a": i[0] * 2} for i in items]
+
+    items = [[i, 7] for i in range(10)]
+    with pytest.raises(RuntimeError):
+        cached(items, gen, path, chunk=4)
+    with open(path, "a") as f:
+        f.write('{"request": "cut')
+    assert cached(items, gen, path, chunk=4) == [{"a": 2 * i} for i in range(10)]
+    assert calls == [4, 4, 4, 2]
+    assert cached(items, gen, path, chunk=4)[9] == {"a": 18} and len(calls) == 4
+
+
+def test_turn0_checks_are_reused(tmp_path):
+    """Another model repairs the drafts of a finished run: same result as checking the drafts again."""
+    drafts = tmp_path / "e2.jsonl"
+    first = args_for(tmp_path, max_turns=2)
+    loop.run(first, pool_factory=FakePool(ok_from=1), formalizer=FakeFormalizer())
+    done = read(tmp_path / "repair.jsonl")
+    drafts.write_text("".join(json.dumps({"id": r["id"], "seed": r["seed"], "sample_idx": r["sample_idx"], "model": "d",
+                                          **{k: r["turns"][0][k] for k in ("prediction", "raw_output")}}) + "\n" for r in done))
+    checked, outs = [], []
+
+    class Counting(FakePool):
+        def check(self, tasks):
+            checked[-1] += len(tasks)
+            return super().check(tasks)
+
+    for name, checks in (("a", None), ("b", str(tmp_path / "repair.jsonl"))):
+        checked.append(0)
+        a = args_for(tmp_path, max_turns=2)
+        a.out, a.init_from, a.init_model, a.init_checks = str(tmp_path / f"{name}.jsonl"), str(drafts), "d", checks
+        a.gen_cache = str(tmp_path / f"{name}.cache")
+        loop.run(a, pool_factory=Counting(ok_from=1), formalizer=FakeFormalizer())
+        outs.append(Path(a.out).read_text())
+    assert outs[0] == outs[1] and checked[1] == checked[0] - len(done)

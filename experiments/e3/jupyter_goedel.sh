@@ -1,0 +1,135 @@
+#!/bin/bash
+# E3's best setup without Kimina, in a CERIT-SC JupyterHub notebook (Kimina was trained on ProofNet). Paste in a
+# terminal of the server that ran E5a and E4 (it needs ~/e5a_work/venv and the mounted brno2 home):
+#   curl -sL https://raw.githubusercontent.com/petrkasp/beq_plus/<commit>/experiments/e3/jupyter_goedel.sh | bash
+# Any whole GPU with >= 24 GB, 4 CPUs, 32 GB RAM. Waits for other generations on this server, then runs:
+#   1. the blind control of the semantic round, if its answers are missing (scored by check_sem_controls.pbs)
+#   2. Qwen3 instead of Goedel answers the critique of Goedel's +resample statements (tag +sem-qwen3)
+#   3. Lean: typecheck of 2.
+#   4. per seed: Qwen3 repairs Goedel's failed drafts (3 more turns), Qwen3 judge, Qwen3 critique turn
+# Steps 1-2 need no Lean. Safe to stop at any time and run again: every answer is kept in ~/e5a_work/e3_cache and
+# finished files are skipped. Results and a log go to beq_plus_e3run/results/e3 in the brno2 home; BEq+ is scored
+# elsewhere.
+set -euo pipefail
+
+main() {
+META="${META:-$(ls -d /storage/brno2/home/*/beq_plus_e3run /home/meta/*/beq_plus_e3run 2>/dev/null | head -1 | xargs -r dirname || true)}"
+[ -n "$META" ] || { echo "beq_plus_e3run not found under /storage/brno2/home or /home/meta: is the brno2 home mounted?"; exit 1; }
+unset PYTHONPATH PIP_CONSTRAINT  # set in NVIDIA's images, for their own Python packages
+BRANCH="${BRANCH:-claude/project-thread-olblti}"
+WORK="${WORK:-$HOME/e5a_work}"
+R="$META/beq_plus_e3run/results/e3"; G="$R/generated"; J="$R/semantic/judge"; ANS="$R/semantic/answers"
+E2="$META/beq_plus_e2/results/e2/generated"
+PY="$WORK/venv/bin/python"
+CACHE="$WORK/e3_cache"; OUT="$WORK/out"; IN="$WORK/in"
+mkdir -p "$ANS" "$J" "$R/notebook_logs" "$CACHE" "$OUT" "$IN" "$WORK/bin"
+exec > >(tee -a "$R/notebook_logs/goedel.log") 2>&1
+echo "=== $(date -Is) start"
+export UV_CACHE_DIR="$WORK/uv-cache" HF_HOME="$WORK/hf"
+env -u LD_LIBRARY_PATH "$PY" -c "import vllm" || { echo "No Python environment in $WORK: use the server that ran E5a and E4 (its home folder)"; exit 1; }
+if env -u LD_LIBRARY_PATH "$PY" -c "import torch, sys; sys.exit(not torch.cuda.is_available())"; then unset LD_LIBRARY_PATH; fi
+for s in 0 1 2; do for f in "$E2/goedel-v2-8b_s$s.jsonl" "$G/goedel-v2-8b+resample_s$s.jsonl" "$J/goedel-v2-8b+resample_s$s.jsonl"; do
+  [ -s "$f" ] || { echo "missing $f"; exit 1; }
+done; done
+
+n=0
+while pgrep -f "experiments[.](e2|e4)[.]generate|experiments[.]e3[.](semantic|loop)" >/dev/null; do
+  [ $((n++ % 10)) = 0 ] && echo "$(date +%H:%M) another generation is running on this server; waiting for it"
+  sleep "${WAIT_S:-60}"
+done
+nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv
+if ! "$PY" -c "import importlib.util as u, sys; sys.exit(any(u.find_spec(m) is None for m in ('lean_interact', 'tqdm', 'zstandard')))"; then
+  python3 -m uv --version >/dev/null 2>&1 || python3 -m pip install -q --user uv
+  python3 -m uv pip install -q --python "$PY" lean-interact==0.11.6 tqdm zstandard
+fi
+CODE="$WORK/beq_plus_e3"
+rm -rf "$CODE"; git clone -q --depth 1 -b "$BRANCH" "${REPO_URL:-https://github.com/petrkasp/beq_plus}" "$CODE"
+cd "$CODE"; git log --oneline -1 | cat
+
+# Qwen3-8B with its 32k context needs 4.5 GB of cache next to 15.3 GB of weights: on a 24 GB card vLLM only
+# starts with nearly all of the memory.
+if [ "$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)" -lt 30000 ]; then
+  export E3_VLLM_KWARGS='{"gpu_memory_utilization": 0.95, "max_num_seqs": 64}'
+fi
+gen() {  # a generation step; after a failure once more, with vLLM's most careful memory settings
+  "$PY" -m "$@" && return 0
+  echo "=== $(date -Is) failed; trying once more without CUDA graphs"
+  sleep "${RETRY_S:-20}"
+  E3_VLLM_KWARGS='{"gpu_memory_utilization": 0.95, "max_num_seqs": 32, "enforce_eager": true}' "$PY" -m "$@"
+}
+put() { cp "$1" "$2.tmp"; mv "$2.tmp" "$2"; }   # complete files only
+
+answers() {  # step 1 and 2: model source-name tag, other arguments -> semantic/answers/<source><tag>_s<s>.jsonl
+  local model=$1 base=$2 tag=$3 s name; shift 3
+  for s in 0 1 2; do
+    name="$base$tag"_s$s
+    if [ -s "$ANS/$name.jsonl" ]; then echo "$name: answers already there"; continue; fi
+    cp "$G/${base}_s$s.jsonl" "$IN/source.jsonl"; cp "$J/${base}_s$s.jsonl" "$IN/judge.jsonl"
+    gen experiments.e3.semantic repair --model "$model" "$@" --source "$IN/source.jsonl" --judgments "$IN/judge.jsonl" \
+        --out "$OUT/unused.jsonl" --generate-only --completions "$OUT/$name.jsonl" --gen-cache "$CACHE/$name.jsonl"
+    put "$OUT/$name.jsonl" "$ANS/$name.jsonl"
+    echo "=== $(date -Is) $name: answers written"
+  done
+}
+answers kimina-7b kimina-7b+resample +sem-fresh --repair-format single --control fresh
+answers qwen3-8b qwen3-8b+repair-from-kimina +sem-blind --control blind
+echo "=== $(date -Is) BLIND CONTROL DONE"
+answers qwen3-8b goedel-v2-8b+resample +sem-qwen3 --reviser qwen3
+echo "=== $(date -Is) GOEDEL CRITIQUE DONE"
+
+# Lean + Mathlib from the bundle in the brno2 home, unpacked once into this server's home (not /tmp: pods that
+# exceed their local-disk limit are evicted). stage_lean.sh calls zstd, which notebook images lack.
+if ! command -v zstd >/dev/null; then
+  printf '#!%s\nimport shutil, sys, zstandard\nwith open(sys.argv[-1], "rb") as f:\n    shutil.copyfileobj(zstandard.ZstdDecompressor().stream_reader(f), sys.stdout.buffer, 1 << 20)\n' "$PY" > "$WORK/bin/zstd"
+  chmod +x "$WORK/bin/zstd"; export PATH="$WORK/bin:$PATH"
+fi
+export SCRATCHDIR="$WORK/lean" LEAN_BUNDLE_DIR="$META/lean_bundles"
+mkdir -p "$SCRATCHDIR"
+limit=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || echo max)
+W=2; case "$limit" in ''|*[!0-9]*) ;; *) W=$(( (limit / 1000000000 - 16) / 8 )); [ "$W" -lt 2 ] && W=2; [ "$W" -gt 8 ] && W=8 ;; esac
+LEAN=(--lean-project "$META/lean428" --workers "${WORKERS:-$W}")
+echo "memory limit $limit, ${LEAN[*]}"
+"$PY" - "$META/lean428" <<'P' || { echo "Lean does not work on this server; steps 1 and 2 are done and can be typechecked elsewhere"; exit 1; }
+import sys, time
+from lean_interact import AutoLeanServer, Command
+from lean_env import make_repl_config
+t = time.time()
+r = AutoLeanServer(make_repl_config("v4.28.0", sys.argv[1])).run(
+    Command(cmd="import Mathlib\ntheorem X (n : \u2115) : n + 0 = n := by sorry"), timeout=3600)
+bad = [m.data for m in r.messages if m.severity == "error"]
+print(f"Lean check after {time.time() - t:.0f} s:", bad or "ok")
+sys.exit(bool(bad))
+P
+
+for s in 0 1 2; do
+  name=goedel-v2-8b+resample+sem-qwen3_s$s
+  if [ -s "$G/$name.meta.json" ]; then echo "$name exists"; continue; fi
+  "$PY" -m experiments.e3.semantic repair --model qwen3-8b --reviser qwen3 --source "$G/goedel-v2-8b+resample_s$s.jsonl" \
+      --judgments "$J/goedel-v2-8b+resample_s$s.jsonl" --completions "$ANS/$name.jsonl" --out "$OUT/$name.jsonl" "${LEAN[@]}"
+  put "$OUT/$name.jsonl" "$G/$name.jsonl"; put "$OUT/$name.meta.json" "$G/$name.meta.json"
+done
+echo "=== $(date -Is) GOEDEL CRITIQUE TYPECHECKED"
+
+for s in 0 1 2; do
+  name=qwen3-8b+repair-from-goedel_s$s; sem=qwen3-8b+repair-from-goedel+sem_s$s
+  if [ ! -s "$G/$name.meta.json" ]; then
+    cp "$E2/goedel-v2-8b_s$s.jsonl" "$IN/drafts.jsonl"; cp "$G/goedel-v2-8b+resample_s$s.jsonl" "$IN/checks.jsonl"
+    gen experiments.e3.loop --model qwen3-8b --strategy repair --seed $s --n 8 --max-turns 4 --out "$OUT/$name.jsonl" \
+        --init-from "$IN/drafts.jsonl" --init-model goedel-v2-8b --init-checks "$IN/checks.jsonl" \
+        --gen-cache "$CACHE/$name.jsonl" ${LOOP_EXTRA:-} "${LEAN[@]}"
+    put "$OUT/$name.jsonl" "$G/$name.jsonl"; put "$OUT/$name.meta.json" "$G/$name.meta.json"
+  fi
+  if [ ! -s "$J/$name.jsonl" ]; then
+    gen experiments.e3.semantic judge --inputs "$G/$name.jsonl" --out "$OUT/judge_$name.jsonl" --gen-cache "$CACHE/judge_$name.jsonl"
+    put "$OUT/judge_$name.jsonl" "$J/$name.jsonl"
+  fi
+  if [ ! -s "$G/$sem.meta.json" ]; then
+    gen experiments.e3.semantic repair --model qwen3-8b --source "$G/$name.jsonl" --judgments "$J/$name.jsonl" \
+        --out "$OUT/$sem.jsonl" --gen-cache "$CACHE/$sem.jsonl" "${LEAN[@]}"
+    put "$OUT/$sem.jsonl" "$G/$sem.jsonl"; put "$OUT/$sem.meta.json" "$G/$sem.meta.json"
+  fi
+  echo "=== $(date -Is) GOEDEL REPAIR SEED $s DONE"
+done
+echo "=== $(date -Is) ALL DONE. You can stop the server now (File > Hub Control Panel > Stop)."
+}
+main "$@" </dev/null
