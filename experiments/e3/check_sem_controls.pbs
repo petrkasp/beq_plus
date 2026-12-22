@@ -1,0 +1,39 @@
+#!/bin/bash
+# CPU half of the semantic-round ablation: typechecks the answers of jupyter_sem_controls.sh and scores the
+# result (strict BEq+), both controls and all seeds. Resumes when submitted again.
+#   qsub -v REPO=$PWD,E3_DIR=$HOME/beq_plus_e3run,E2_DIR=$HOME/beq_plus_e2 experiments/e3/check_sem_controls.pbs
+# Writes the files run_sem_controls.pbs would write, so that job must not run at the same time.
+#PBS -N e3_semchk
+#PBS -l select=1:ncpus=8:mem=96gb:scratch_local=16gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?}" "${E3_DIR:?}" "${E2_DIR:?}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+PY="${PY:-$E2_DIR/.env-score/bin/python}"
+LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+cd "$REPO"
+W="${WORKERS:-6}"
+R="$E3_DIR/results/e3"; G="$R/generated"
+for c in "kimina-7b kimina-7b+resample fresh single" "qwen3-8b qwen3-8b+repair-from-kimina blind chat"; do
+  read -r model base control fmt <<< "$c"
+  files=()
+  for s in 0 1 2; do
+    out="$G/${base}+sem-${control}_s${s}.jsonl"; files+=("$out")
+    [ -s "${out%.jsonl}.meta.json" ] && { echo "== $out exists"; continue; }
+    "$PY" -m experiments.e3.semantic repair --model "$model" --repair-format "$fmt" --control "$control" \
+        --source "$G/${base}_s${s}.jsonl" --judgments "$R/semantic/judge/${base}_s${s}.jsonl" --out "$out" \
+        --completions "$R/semantic/answers/${base}+sem-${control}_s${s}.jsonl" \
+        --lean-project "$LEAN_PROJECT" --workers "$W" --timeout "${TIMEOUT:-120}"
+  done
+  all="$G/${base}+sem-${control}_all.jsonl"
+  cat "${files[@]}" > "$all"
+  "$PY" score.py --predictions "$all" --out "$R/scored/${base}+sem-${control}_all.jsonl" \
+      --workers "$W" --timeout 600 --max-attempts 3 --lean-project "$LEAN_PROJECT" \
+      --reuse "$E2_DIR/results/e2/scored" "$R/scored"
+done

@@ -5,6 +5,7 @@ Run from the repo root:  python -m pytest experiments/e3/test_e3.py
 
 import argparse
 import json
+from pathlib import Path
 
 from experiments.e2.models import CONFIGS
 from experiments.e3 import analyze, loop
@@ -233,6 +234,14 @@ def test_semantic_repair_and_analysis(tmp_path):
         both = [dict(r, typecheck=True, beq_plus=r is not None and "blind" not in r["model"]) for r in sem + ctl]
         t = analyze.summarize(both, [1, 2])["tests"]["critique_vs_control"]
         assert len(t) == 1 and t[0]["b"].endswith(control)
+    # generation and typecheck on two machines give the same rows as one run
+    direct = Path(a.out).read_text()
+    a.completions, a.generate_only, a.out = str(tmp_path / "answers.jsonl"), True, str(tmp_path / "split.jsonl")
+    semantic.cmd_repair(a, pool_factory=None, formalizer=FakeFormalizer())
+    assert not Path(a.out).exists()
+    a.generate_only = False
+    semantic.cmd_repair(a, pool_factory=FakePool(ok_from=0), formalizer=None)
+    assert Path(a.out).read_text() == direct
     # analysis: +sem only at the final budget, compared with its source
     for r in rows + sem:
         r.update(typecheck=True, beq_plus=r.get("semantic_changed", False))

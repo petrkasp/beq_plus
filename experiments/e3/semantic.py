@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from dataclasses import asdict
 from pathlib import Path
 
 from ..e2.generate import load_problems, postprocess
@@ -168,8 +169,11 @@ def build_sem_conv(cfg, problem, statement: str, raw_answer: str, feedback: str,
 def cmd_repair(args, pool_factory=None, formalizer=None) -> None:
     from pnv_data import load_problems as load_pnv
 
-    from .formalizers import make_formalizer
+    from .formalizers import Completion, make_formalizer
     from .loop import LeanPool, is_infra, show_context, turn_seed
+
+    if getattr(args, "generate_only", False) and not args.completions:
+        raise SystemExit("--generate-only needs --completions, the file to write")
 
     cfg = CONFIGS[args.model]
     problems = {p.name: p for p in load_problems(args.dataset)}
@@ -192,7 +196,23 @@ def cmd_repair(args, pool_factory=None, formalizer=None) -> None:
                      build_sem_conv(cfg, p, final_statement(r), last.get("raw_output") or "", fb,
                                     args.repair_format, args.with_context))
         seeds.append(turn_seed(r["seed"] + 100, pidx[r["id"]], r["sample_idx"], len(r["turns"])))
-    comps = (formalizer or make_formalizer(args, args.seed_engine)).chat(convs, seeds) if todo else []
+    stored = getattr(args, "completions", None)
+    if stored and not getattr(args, "generate_only", False):   # generated elsewhere (no GPU needed here)
+        saved = {tuple(d["key"]): Completion(**d["completion"]) for d in read_jsonl(stored)}
+        missing = [key(r) for r in todo if key(r) not in saved]
+        if missing or len(saved) != len(todo):
+            raise SystemExit(f"{stored}: {len(saved)} answers for {len(todo)} flagged statements, {len(missing)} missing")
+        comps = [saved[key(r)] for r in todo]
+    else:
+        comps = (formalizer or make_formalizer(args, args.seed_engine)).chat(convs, seeds) if todo else []
+    if getattr(args, "generate_only", False):
+        Path(stored).parent.mkdir(parents=True, exist_ok=True)
+        with open(stored + ".tmp", "w") as f:
+            for r, c in zip(todo, comps):
+                f.write(json.dumps({"key": key(r), "completion": asdict(c)}, ensure_ascii=False) + "\n")
+        Path(stored + ".tmp").rename(stored)   # the file exists only when it is complete
+        print(f"{len(comps)} answers -> {stored}")
+        return
 
     new = {}
     for r, conv, c in zip(todo, convs, comps):
@@ -266,6 +286,9 @@ def main() -> None:
     r.add_argument("--out", required=True)
     r.add_argument("--repair-format", choices=("chat", "single"), default="chat")
     r.add_argument("--control", choices=("blind", "fresh"), default=None, help="ablation, see the module docstring")
+    r.add_argument("--completions", default=None, help="stored answers: read them instead of using a GPU, or write them "
+                                                        "with --generate-only (generation on one machine, Lean on another)")
+    r.add_argument("--generate-only", action="store_true", help="write --completions and stop before the typecheck")
     r.add_argument("--with-context", action="store_true")
     r.add_argument("--dataset", default="data/proofnet_verified/proofnet-verified-4.28.jsonl")
     r.add_argument("--seed-engine", type=int, default=0)
