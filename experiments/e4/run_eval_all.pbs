@@ -7,8 +7,8 @@
 # Output: $E4_DIR/results/e4/generated/kimina-7b+ace-final_f<k>_s<s>.jsonl (finished files are skipped) and all
 # six together in kimina-7b+ace-final_all.jsonl, the input of one e2/run_score.pbs job.
 #PBS -N e4_eval
-#PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:scratch_local=40gb:gpu_mem=40gb
-#PBS -l walltime=4:00:00
+#PBS -l select=1:ncpus=2:ngpus=1:mem=40gb:scratch_local=20gb:gpu_mem=40gb
+#PBS -l walltime=2:00:00
 #PBS -j oe
 
 set -euo pipefail
