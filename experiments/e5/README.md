@@ -50,15 +50,53 @@ sampling T 0.7 / top-p 0.8 / top-k 20, 2,048 tokens). Matched baseline: `qwen3-8
 (thinking).
 
 ```bash
-# generate (one job per seed), then score with E2's scoring job
-for s in 0 1 2; do
-  qsub -v MODEL=qwen3-8b-e5a,SEED=$s,REPO=$PWD,EXTRA="--lora $PWD/results/e5/train/e5a/adapter" experiments/e2/run_generate.pbs
-  qsub -v MODEL=qwen3-8b-nothink,SEED=$s,REPO=$PWD experiments/e2/run_generate.pbs
-done
-# outputs land in results/e2/generated/; score each with experiments/e2/run_score.pbs (OUT_DIR=results/e5/scored)
+# generate: PBS (one job per model and seed) ...
+qsub -v MODEL=qwen3-8b-nothink,SEED=$s,REPO=$PWD experiments/e2/run_generate.pbs
+qsub -v MODEL=qwen3-8b-e5a,SEED=$s,REPO=$PWD,EXTRA="--lora $PWD/results/e5/train/e5a/adapter" experiments/e2/run_generate.pbs
+# ... or, without the PBS queue, in a CERIT-SC JupyterHub GPU notebook (used for the 3 reported E5a seeds):
+#   experiments/e5/jupyter_generate.sh
+# score with experiments/e2/run_score.pbs (OUT_DIR=results/e5/scored), then once more with TIMEOUT=600,MAX_ATTEMPTS=3
+# tables (scored files: branches e2-results and e5-results):
+python -m experiments.e5.analyze --out results/e5/summary --train data/e5/train.jsonl.gz \
+    results/e2/compact/*.shard*.jsonl results/e5/compact/qwen3-8b-*_s?.jsonl results/e5/recheck_compact/*.jsonl
 ```
 
-Flagged rows (Lean timeouts) are re-scored and never counted as 0 (`aggregate.py --flagged exclude`).
+Flagged rows (Lean timeouts, crashes) are re-scored and never counted as 0 (`aggregate.py --flagged exclude`).
+
+## Results (2026-12-22)
+
+Full tables: `results/e5/summary.md`. Per-sample data, generations and training logs: branch `e5-results`.
+
+| model | TC@1 | BEq+@1 | BEq+@8 | BEq+@1, faithful / flawed originals |
+|---|---|---|---|---|
+| Qwen3-8B, non-thinking (matched baseline) | 11.9 | 1.5 | 2.5 | 2.5 / 0.6 |
+| Qwen3-8B, thinking (E2) | 9.6 | 1.7 | 6.7 | 2.4 / 1.2 |
+| **Qwen3-8B + E5a** | **52.6** | **17.9** | **29.1** | **24.7 / 12.6** |
+| Goedel-Formalizer-V2-8B (E2) | 63.3 | 23.5 | 37.5 | 30.1 / 18.3 |
+| Kimina-Autoformalizer-7B (E2), **trained on ProofNet** | 71.2 | 31.1 | 43.8 | 59.1 / 9.0 |
+
+Mean over 3 seeds; per-seed sd of E5a is at most 0.4 points.
+
+- The fine-tune adds 16.5 points BEq+@1 over the matched baseline (95% CI 13.3 to 19.8). Training
+  took 6.4 h on one GPU; held-out loss 0.128.
+- Goedel stays ahead by 5.6 points at @1 (CI 2.2 to 8.9, Holm p = 0.003) and 8.4 at @8. This is the
+  main comparison, although nobody has checked whether Goedel's training data is clean.
+- Kimina is not a fair comparison. Its training data includes the original ProofNet pairs (arXiv
+  2504.11354, App. C.2.1), and 22.8% of its samples copy the original reference word for word. That
+  inflates its score where the original is faithful and lowers it where the original is flawed (last
+  column; flawed = the ProofNet-Verified audit says the original statement is not faithful). Neither
+  subset shows which model is better.
+- E5a itself: no training statement equals a ProofNet or ProofNet-Verified reference, and 1.2% of its
+  samples match an original (10 problems, all short statements with one natural form; Goedel 1.0%).
+
+Notes on the measurement:
+
+- E5a's answer limit is 2,048 tokens, the baselines' is 4,096 (non-thinking) or 16,384 (thinking). 24 of
+  8,808 E5a answers were cut; the 10 in seed 0 were read and all are endless repetition loops.
+- The E5a seeds ran in a notebook on an A10, the matched baseline on an L40S, with the same vLLM version.
+- Part of seed 0 was scored with a 24 GB cap per Lean process. At the cap Lean fails to read its library
+  files, which was recorded as ill-typed (15 rows). 588 rows were re-scored without the cap: 5 changed
+  (1 now passes BEq+). `score.py` now flags this case. 1 E5a row is still flagged and left out.
 
 ## Data built (2026-12-20)
 
