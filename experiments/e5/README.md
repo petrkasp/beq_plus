@@ -80,7 +80,8 @@ Mean over 3 seeds; per-seed sd of E5a is at most 0.4 points.
 - The fine-tune adds 16.5 points BEq+@1 over the matched baseline (95% CI 13.3 to 19.8). Training
   took 6.4 h on one GPU; held-out loss 0.128.
 - Goedel stays ahead by 5.6 points at @1 (CI 2.2 to 8.9, Holm p = 0.003) and 8.4 at @8. This is the
-  main comparison, although nobody has checked whether Goedel's training data is clean.
+  main comparison. Goedel shows no sign of copying references, but its authors don't disclose where
+  their informal problems come from, so overlap with ProofNet can't be ruled out.
 - Kimina is not a fair comparison. Its training data includes the original ProofNet pairs (arXiv
   2504.11354, App. C.2.1), and 22.8% of its samples copy the original reference word for word. That
   inflates its score where the original is faithful and lowers it where the original is flawed (last
