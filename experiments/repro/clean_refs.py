@@ -52,7 +52,13 @@ def main() -> None:
 
     problems = load_problems()
     rows = load(args.scored)
-    scorable = sorted({r["id"] for r in rows.values() if r.get("beq_plus_proofnet") is not None})
+    # A sample without a prediction gets False without its reference being checked, so it says nothing here.
+    checked = [r for r in rows.values() if r.get("error") != "no_prediction"]
+    scorable = sorted({r["id"] for r in checked if r.get("beq_plus_proofnet") is not None})
+    mixed = {r["id"] for r in checked if r.get("typecheck") is not None and r.get("beq_plus_proofnet") is None
+             and "proofnet" not in (r.get("flagged_refs") or [])} & set(scorable)
+    if mixed:
+        print(f"WARNING: reference scorable in some rows only: {sorted(mixed)}")
     index = {p: i for i, p in enumerate(scorable)}
     faithful = np.array([problems[p].audit["proofnet"]["q2_faithfulness"] == "faithful" for p in scorable])
 
