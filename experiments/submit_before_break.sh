@@ -4,7 +4,7 @@
 #  1. E4: held-out evaluation of the learned playbooks (1 GPU job, then 1 scoring job)
 #  2. E3: ablation of the semantic round's critique (2 GPU jobs, each with 1 scoring job)
 #  3. E1 on the E2 models: E2's samples against the original ProofNet and ProofNet# references (9 CPU jobs)
-# The cluster is full, so the jobs ask for little (GPU: 2 CPUs, 2-4 h; scoring: 8 CPUs).
+# The cluster is full, so the jobs ask for little (GPU: 2 CPUs, 2-4 h; scoring: 8 CPUs; 6 workers filled 40 GB and stalled, hence 72).
 # Every parent has one dependent (PBS here only releases the first). All jobs resume when submitted again.
 set -euo pipefail
 REPO=$PWD
@@ -27,7 +27,7 @@ score() {  # dependency ('' = none), input, output dir, reuse, more variables
   [ -n "$1" ] && dep=(-W "depend=afterok:$1")
   # Independent jobs start 4 min apart: they share LeanInteract's cache lock on NFS (see lean_env._repl_config).
   [ -z "$1" ] && { dep=(-a "$(date -d "+$((4 * NTH)) min" +%Y%m%d%H%M)"); }
-  sub ${dep[@]+"${dep[@]}"} -l select=1:ncpus=8:mem=40gb:scratch_local=16gb -v "REPO=$REPO,PY=$PY,WORKERS=6,IN=$2,OUT_DIR=$3,REUSE=$4$5" experiments/e2/run_score.pbs
+  sub ${dep[@]+"${dep[@]}"} -l select=1:ncpus=8:mem=72gb:scratch_local=16gb -v "REPO=$REPO,PY=$PY,WORKERS=6,IN=$2,OUT_DIR=$3,REUSE=$4$5" experiments/e2/run_score.pbs
 }
 note() { if [ "${DRY:-0}" = 1 ]; then echo "$*"; else echo "$*" | tee -a "$LOG"; fi; }
 
