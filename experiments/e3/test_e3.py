@@ -251,3 +251,30 @@ def test_semantic_repair_and_analysis(tmp_path):
     t = [t for t in s["table"] if t["model"].endswith("+sem")][0]
     assert t["gen_tokens"][0] > [t for t in s["table"] if t["model"] == "qwen3-8b+repair" and t["budget"] == 2][0]["gen_tokens"][0]
     assert "precision" in analyze.judge_agreement(read(judg), rows)
+
+
+def test_compact_gives_the_same_analysis_and_split(tmp_path, monkeypatch):
+    from experiments.e3 import compact
+    from pnv_data import split_by_original
+
+    split = split_by_original()
+    assert {k: len(v) for k, v in split.items()} == {"faithful original": 162, "flawed original": 205}
+    ids = [min(split["faithful original"]), min(split["flawed original"])]
+    rows = [{"id": i, "model": m, "seed": s, "sample_idx": 0, "prediction": "theorem X : True :=", "raw_output": "x",
+             "typecheck": True, "beq_plus": i == ids[0] or m.endswith("resample"), "error": None, "max_turns": 2,
+             "n_turns": 1, "stop_turn": s, "turns": [{"source": "sample", "completion_tokens": 5, "prompt_tokens": 7,
+                                                      "raw_output": "x"}]}
+            for i in ids for m in ("q+repair", "q+resample") for s in (0, 1)]
+    src = tmp_path / "a.jsonl"
+    src.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    monkeypatch.setattr("sys.argv", ["compact", str(src), "--out-dir", str(tmp_path / "c")])
+    compact.main()
+    results = []
+    for p in (src, tmp_path / "c" / "a.jsonl.gz"):
+        monkeypatch.setattr("sys.argv", ["analyze", str(p), "--out", str(tmp_path / "s")])
+        analyze.main()
+        results.append((tmp_path / "s.md").read_text())
+    assert results[0] == results[1] and "flawed original" in results[0]
+    parts = json.loads((tmp_path / "s.json").read_text())["by_original"]
+    diff = {k: v["tests"]["repair_vs_resample"][-1]["diff"] for k, v in parts.items()}
+    assert diff == {"faithful original": 0.0, "flawed original": -1.0}

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import gzip
 import json
 from collections import defaultdict
 from math import comb
@@ -44,7 +45,7 @@ def load_rows(paths: list[str]) -> list[dict]:
     """All scored rows; score.py may append a retry of a row, so the last row per sample wins."""
     latest: dict = {}
     for p in paths:
-        with open(p) as f:
+        with (gzip.open(p, "rt", encoding="utf-8") if str(p).endswith(".gz") else open(p, encoding="utf-8")) as f:
             for line in f:
                 if line.strip():
                     r = json.loads(line)

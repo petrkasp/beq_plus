@@ -49,6 +49,17 @@ def _sharp_key(sharp_id: str) -> str:
     return re.sub(r"[|\-]", "_", sharp_id)
 
 
+def split_by_original(problems: dict[str, "Problem"] | None = None) -> dict[str, set[str]]:
+    """Problem names by whether their original ProofNet reference was faithful (the audit's label).
+
+    Kimina-Autoformalizer was trained on ProofNet and copies its original statements word for word, so its
+    level is inflated where the original was faithful and deflated where it was flawed: report both parts.
+    """
+    problems = problems or load_problems()
+    ok = {k for k, p in problems.items() if p.audit["proofnet"]["q2_faithfulness"] == "faithful"}
+    return {"faithful original": ok, "flawed original": set(problems) - ok}
+
+
 def load_problems(data_dir: str = DATA_DIR) -> dict[str, Problem]:
     """Returns the 367 ProofNet-Verified problems keyed by `name` (e.g. "Artin_exercise_2_2_9")."""
     pnv = _read_jsonl(os.path.join(data_dir, "proofnet-verified-4.28.jsonl"))

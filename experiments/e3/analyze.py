@@ -29,6 +29,8 @@ from collections import defaultdict
 
 import numpy as np
 
+from pnv_data import split_by_original
+
 from ..e2.aggregate import bootstrap_ci, holm, is_flagged, load_rows, sign_flip_test
 
 
@@ -212,6 +214,13 @@ def main() -> None:
     budgets = args.budgets or list(range(1, max(int(r.get("max_turns") or 1) for r in rows) + 1))
     s = summarize(rows, budgets)
     md = to_markdown(s)
+    # Kimina was trained on ProofNet's original statements (see split_by_original), so also show both parts.
+    s["by_original"] = {}
+    for name, keep in split_by_original().items():
+        sub = [r for r in rows if r["id"] in keep]
+        if sub:
+            part = s["by_original"][name] = summarize(sub, sorted({budgets[0], budgets[-1]}))
+            md += f"\n\n## Problems with a {name} ProofNet statement\n\n" + to_markdown(part)
     if args.judgments:
         js = [json.loads(l) for p in args.judgments for l in open(p) if l.strip()]
         md += "\n\n### Judge vs BEq+ (typechecked final statements)\n\n" + judge_agreement(js, rows)
