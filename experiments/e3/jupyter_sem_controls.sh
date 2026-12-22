@@ -6,6 +6,8 @@
 # Any whole GPU with >= 24 GB. Output: beq_plus_e3run/results/e3/semantic/answers/<BASE>+sem-<CONTROL>_s<s>.jsonl,
 # each written only when complete. Safe to run again: finished files are skipped.
 set -euo pipefail
+# 24 GB cards: see jupyter_goedel.sh, which also runs these controls and resumes them
+export E3_VLLM_KWARGS="${E3_VLLM_KWARGS:-{\"gpu_memory_utilization\": 0.92, \"max_num_seqs\": 32, \"max_model_len\": 20480\}}"
 META="${META:-$(ls -d /storage/brno2/home/*/beq_plus_e3run /home/meta/*/beq_plus_e3run 2>/dev/null | head -1 | xargs -r dirname || true)}"
 [ -n "$META" ] || { echo "beq_plus_e3run not found under /storage/brno2/home or /home/meta: is the brno2 home mounted?"; exit 1; }
 unset PYTHONPATH PIP_CONSTRAINT  # set in NVIDIA's images, for their own Python packages

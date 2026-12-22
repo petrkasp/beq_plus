@@ -54,11 +54,12 @@ class Formalizer(Protocol):
     def chat(self, conversations: list[list[dict]], seeds: list[int]) -> list[Completion]: ...
 
 
-def vllm_kwargs(gpu_mem: float) -> dict:
-    """Engine memory settings: --gpu-mem, overridden by the JSON in E3_VLLM_KWARGS. A 24 GB card needs
-    e.g. {"gpu_memory_utilization": 0.95, "max_num_seqs": 64}: with 0.85, Qwen3-8B leaves less cache than one
-    32k-token request may use, and vLLM refuses to start."""
-    return {"gpu_memory_utilization": gpu_mem, **json.loads(os.environ.get("E3_VLLM_KWARGS") or "{}")}
+def vllm_kwargs(cfg: FormalizerConfig, gpu_mem: float) -> dict:
+    """Engine memory settings: --gpu-mem and the config's context, overridden by the JSON in E3_VLLM_KWARGS
+    (a shorter max_model_len only applies to models with a longer one). A 24 GB card needs that: with 0.85,
+    Qwen3-8B leaves 2 GB of cache, one 32k-token request may use 4.5 GB, and vLLM refuses to start."""
+    kw = {"gpu_memory_utilization": gpu_mem, **json.loads(os.environ.get("E3_VLLM_KWARGS") or "{}")}
+    return {**kw, "max_model_len": min(kw.get("max_model_len", cfg.max_model_len), cfg.max_model_len)}
 
 
 class VLLMFormalizer:
@@ -69,12 +70,13 @@ class VLLMFormalizer:
         from vllm import LLM  # imported here so the rest is importable without a GPU
 
         self.cfg = cfg
+        memory = vllm_kwargs(cfg, gpu_mem)
+        self.max_model_len = memory["max_model_len"]
         self.llm = LLM(
             model=model_path or cfg.hf_id,
             seed=engine_seed,
-            max_model_len=cfg.max_model_len,
             tensor_parallel_size=tensor_parallel,
-            **vllm_kwargs(gpu_mem),
+            **memory,
             trust_remote_code=True,
         )
         self.tok = self.llm.get_tokenizer()
@@ -97,7 +99,7 @@ class VLLMFormalizer:
         latest exchange alone does not fit, and `chat` then answers it with "context_overflow"."""
         prompt = self.render(conv)
         n = self.n_tokens(prompt)
-        limit = self.cfg.max_model_len - CONTEXT_RESERVE
+        limit = self.max_model_len - CONTEXT_RESERVE
         first = next((i for i, m in enumerate(conv) if m.get("role") == "user"), 0)
         dropped = 0
         while n > limit and len(conv) - first - 1 >= 4:  # at least two exchanges after the first prompt
@@ -111,14 +113,14 @@ class VLLMFormalizer:
         from vllm import SamplingParams
 
         cfg = self.cfg
-        limit = cfg.max_model_len - CONTEXT_RESERVE
+        limit = self.max_model_len - CONTEXT_RESERVE
         fitted = [self.fit(c) for c in conversations]
         todo = [i for i, (_, n, _) in enumerate(fitted) if n <= limit]
         params = [
             SamplingParams(
                 n=1, temperature=cfg.temperature, top_p=cfg.top_p, top_k=cfg.top_k, seed=seeds[i],
                 # repair turns carry history: never ask for more than the context has left
-                max_tokens=max(16, min(cfg.max_tokens, cfg.max_model_len - fitted[i][1] - 8)),
+                max_tokens=max(16, min(cfg.max_tokens, self.max_model_len - fitted[i][1] - 8)),
             )
             for i in todo
         ]
@@ -130,7 +132,7 @@ class VLLMFormalizer:
                                     len(o.outputs[0].token_ids), fitted[i][2])
         n_trim = sum(d > 0 for _, _, d in fitted)
         if n_trim or len(todo) < len(fitted):
-            print(f"[formalizer] {n_trim} of {len(fitted)} conversations shortened to fit the {cfg.max_model_len}-token "
+            print(f"[formalizer] {n_trim} of {len(fitted)} conversations shortened to fit the {self.max_model_len}-token "
                   f"context ({sum(d for _, _, d in fitted)} exchanges dropped); {len(fitted) - len(todo)} did not fit "
                   "and got no answer", flush=True)
         return res

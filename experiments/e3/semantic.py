@@ -142,8 +142,8 @@ def cmd_judge(args) -> None:
         nonlocal llm
         from vllm import LLM, SamplingParams
 
-        llm = llm or LLM(model=args.model_path or cfg.hf_id, seed=args.seed, max_model_len=cfg.max_model_len,
-                         trust_remote_code=True, **vllm_kwargs(args.gpu_mem))
+        llm = llm or LLM(model=args.model_path or cfg.hf_id, seed=args.seed, trust_remote_code=True,
+                         **vllm_kwargs(cfg, args.gpu_mem))
         params = [SamplingParams(n=1, temperature=cfg.temperature, top_p=cfg.top_p, top_k=cfg.top_k,
                                  max_tokens=cfg.max_tokens, seed=s) for _, s in items]
         return [{"text": res.outputs[0].text, "finish_reason": res.outputs[0].finish_reason,

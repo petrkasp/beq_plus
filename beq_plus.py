@@ -61,11 +61,9 @@ Citation:
 
 import json
 
-from datasets import load_dataset
 from rich.console import Console
 from rich.syntax import Syntax
 from rich.table import Table
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
 from tqdm import tqdm
 
 from lean_interact import AutoLeanServer, Command, LeanREPLConfig
@@ -489,6 +487,10 @@ open scoped BigOperators"""
 
 def proofnetverif(metric, repl_config: LeanREPLConfig, n_samples=100):
     server = AutoLeanServer(config=repl_config)
+
+    # only needed here: score.py and E3 also run in environments without them
+    from datasets import load_dataset
+    from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
 
     dataset = load_dataset("PAug/ProofNetVerif", split="valid")
     dataset = dataset.shuffle(seed=42).select(range(n_samples))

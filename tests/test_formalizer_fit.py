@@ -45,6 +45,7 @@ class FakeLLM:
 
 def make(max_model_len=200):
     f = VLLMFormalizer.__new__(VLLMFormalizer)
+    f.max_model_len = max_model_len
     f.cfg = SimpleNamespace(max_model_len=max_model_len, max_tokens=100, temperature=0.6, top_p=0.95, top_k=-1,
                             chat_template_kwargs={})
     f.tok = WordTokenizer()

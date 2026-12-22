@@ -38,24 +38,30 @@ while pgrep -f "experiments[.](e2|e4)[.]generate|experiments[.]e3[.](semantic|lo
   sleep "${WAIT_S:-60}"
 done
 nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv
-if ! "$PY" -c "import importlib.util as u, sys; sys.exit(any(u.find_spec(m) is None for m in ('lean_interact', 'tqdm', 'zstandard')))"; then
+if ! "$PY" -c "import importlib.util as u, sys; sys.exit(any(u.find_spec(m) is None for m in ('lean_interact', 'tqdm', 'rich', 'zstandard')))"; then
   python3 -m uv --version >/dev/null 2>&1 || python3 -m pip install -q --user uv
-  python3 -m uv pip install -q --python "$PY" lean-interact==0.11.6 tqdm zstandard
+  python3 -m uv pip install -q --python "$PY" lean-interact==0.11.6 tqdm rich zstandard
 fi
 CODE="$WORK/beq_plus_e3"
 rm -rf "$CODE"; git clone -q --depth 1 -b "$BRANCH" "${REPO_URL:-https://github.com/petrkasp/beq_plus}" "$CODE"
 cd "$CODE"; git log --oneline -1 | cat
 
-# Qwen3-8B with its 32k context needs 4.5 GB of cache next to 15.3 GB of weights: on a 24 GB card vLLM only
-# starts with nearly all of the memory.
+# Qwen3-8B with its 32k context needs 4.5 GB of cache next to 15.3 GB of weights, and vLLM needs up to 1.5 GB
+# itself: on a 24 GB card it starts only with nearly all of the memory. If that fails, a 20k context: it still
+# holds a 4k prompt and the longest answer allowed (16k), so it can only matter for long repair histories.
+MEM=('{}' '{"gpu_memory_utilization": 0.92, "max_num_seqs": 32, "max_model_len": 20480}'
+     '{"gpu_memory_utilization": 0.92, "max_num_seqs": 32, "max_model_len": 20480, "enforce_eager": true}')
 if [ "$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)" -lt 30000 ]; then
-  export E3_VLLM_KWARGS='{"gpu_memory_utilization": 0.95, "max_num_seqs": 64}'
+  MEM[0]='{"gpu_memory_utilization": 0.97, "max_num_seqs": 32, "max_num_batched_tokens": 4096}'
 fi
-gen() {  # a generation step; after a failure once more, with vLLM's most careful memory settings
-  "$PY" -m "$@" && return 0
-  echo "=== $(date -Is) failed; trying once more without CUDA graphs"
-  sleep "${RETRY_S:-20}"
-  E3_VLLM_KWARGS='{"gpu_memory_utilization": 0.95, "max_num_seqs": 32, "enforce_eager": true}' "$PY" -m "$@"
+level=0
+gen() {  # a generation step; after a failure again with the next memory setting, which later steps keep
+  while ! E3_VLLM_KWARGS="${MEM[$level]}" "$PY" -m "$@"; do
+    level=$((level + 1))
+    [ "$level" -lt "${#MEM[@]}" ] || { echo "=== $(date -Is) failed with every memory setting; see the errors above"; exit 1; }
+    echo "=== $(date -Is) that failed; trying again with ${MEM[$level]}"
+    sleep "${RETRY_S:-20}"
+  done
 }
 put() { cp "$1" "$2.tmp"; mv "$2.tmp" "$2"; }   # complete files only
 
@@ -86,7 +92,7 @@ fi
 export SCRATCHDIR="$WORK/lean" LEAN_BUNDLE_DIR="$META/lean_bundles"
 mkdir -p "$SCRATCHDIR"
 limit=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || echo max)
-W=2; case "$limit" in ''|*[!0-9]*) ;; *) W=$(( (limit / 1000000000 - 16) / 8 )); [ "$W" -lt 2 ] && W=2; [ "$W" -gt 8 ] && W=8 ;; esac
+W=2; case "$limit" in ''|*[!0-9]*|????????????????*) ;; *) W=$(( (limit / 1000000000 - 16) / 8 )); [ "$W" -lt 2 ] && W=2; [ "$W" -gt 8 ] && W=8 ;; esac
 LEAN=(--lean-project "$META/lean428" --workers "${WORKERS:-$W}")
 echo "memory limit $limit, ${LEAN[*]}"
 "$PY" - "$META/lean428" <<'P' || { echo "Lean does not work on this server; steps 1 and 2 are done and can be typechecked elsewhere"; exit 1; }
