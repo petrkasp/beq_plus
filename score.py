@@ -77,6 +77,15 @@ _problems = None
 _ref_ok_cache: dict[tuple[str, str], bool] = {}
 
 
+def _cannot_read_mathlib(res) -> bool:
+    """Whether Lean failed to load its own library files, so the statement or proof was never checked.
+
+    Seen when a process is at --memory-limit-mb (E5a seed 0, 2026-12-22): the import fails with an ordinary
+    error message, which would otherwise be recorded as ill-typed or as a failed BEq+ proof attempt."""
+    texts = [res.message] if isinstance(res, LeanError) else [m.data for m in getattr(res, "messages", [])]
+    return any("failed to read file" in t and ".olean" in t for t in texts)
+
+
 class TimeoutCountingServer:
     """Wraps a server and counts Lean calls that time out.
 
@@ -102,7 +111,11 @@ class TimeoutCountingServer:
             except Exception:
                 pass
         try:
-            return self._server.run(*args, **kwargs)
+            res = self._server.run(*args, **kwargs)
+            if _cannot_read_mathlib(res):
+                self._server.kill()  # every later call on this process would fail too
+                raise ConnectionAbortedError("Lean could not read its .olean files (process memory limit?)")
+            return res
         except TimeoutError:
             self.timeouts += 1
             self._server._needs_warmup = True
