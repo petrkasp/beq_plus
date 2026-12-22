@@ -36,7 +36,7 @@ or explain why not.
 | Qwen3 tech report | no autoformalization numbers | n/a |
 | **ReForm (ICLR 2026, arXiv 2510.24592, Tables 1 and 4)** | **all three E2 models on ProofNet test (186)**: syn (compiles) / sem (compiles + judged faithful by Qwen3-235B-A22B; Table 4 uses CriticLean-14B) | **Yes, best target.** Test set released (`Chen-GX/ReForm` `data/test/proofnet_testset.jsonl`), CriticLean prompt released (`lean_plugins/critic_lean_prompt.py`); Lean checked via a Kimina Lean server (version not stated); baseline prompts not released |
 | Poiroux et al. (EMNLP 2025, arXiv 2406.07222, Tables 8-9) | BEq+ on ProofNet# test, 12-shot Llemma-7B/34B, Llama3-8B, GPT-4o, Lean 4.8 | Yes for the open models (1 GPU, greedy, short); needs their 12-shot prompt |
-| ProofNet-Verified paper (Ground False, NeurIPS 2026 D&B) | BEq+ numbers | PDF not reachable from the sandbox (OpenReview blocks it, no arXiv version found) |
+| ProofNet-Verified paper (Ground False, NeurIPS 2026 D&B) | BEq+ of six Claude Opus 4.6 / Qwen 3.5 configurations on 353 items, against original and corrected references (Table 4) | **No, not exactly**: predictions, prompts and scorer are not released (see section 4). The cleaning effect can be tested on our own predictions |
 
 ### ReForm vs our E2 on the same 184 ProofNet-test problems (existing data, no new runs)
 
@@ -68,4 +68,32 @@ The ranking of Kimina and Goedel flips. Candidate reasons, each testable:
 | R1 | ReForm Table 4 ProofNet column: CriticLean-14B judge over our E2 samples (test split, all seeds), plus ReForm's own test file | 1 GPU, a few hours | ready to write |
 | R2 | ReForm syn: typecheck E2 Kimina/Goedel predictions on an older Lean (4.15 / 4.19) | CPU only, cloud sandbox | ready to write |
 | R3 | Poiroux Table 8: 12-shot Llemma-7B greedy on ProofNet# test, BEq+ on 4.8 (target 6.5 test / 6.0 valid) | 1 GPU, < 1 h | need their 12-shot prompt |
-| R4 | PNV paper's BEq+ numbers | depends on the paper | need the PDF |
+| R4 | PNV paper's claim (corrected references raise scores and widen the model gap) on E2 predictions: `score.py --references` against the original ProofNet | CPU only | supported by the harness |
+
+## 4. ProofNet-Verified paper, Table 4 (checked 2026-12-22)
+
+BEq+ pass rates on 353 items (367 minus 14 whose original reference is an `instance`; E1 found the
+same 14 unscorable):
+
+| Autoformalizer | ProofNet | ProofNet-Verified |
+|---|---|---|
+| Claude Opus 4.6, high / low effort | 22.4 / 21.0 | 35.7 / 35.1 |
+| Qwen 3.5 397B, thinking / no thinking | 18.4 / 19.3 | 30.6 / 27.2 |
+| Qwen 3.5 27B, thinking / no thinking | 18.7 / 18.4 | 25.8 / 25.8 |
+
+Not released, as far as we could find: we checked the full git history, all tags and the releases
+page of `marcusm117/ProofNet-Verified`, the Hugging Face dataset, and the author's public repo list.
+There are only statements, proofs, audit labels and two dataset scripts. The paper does not give:
+
+- the predictions, or per-item BEq+ verdicts;
+- the autoformalization prompt, temperature, or whether compile feedback was used;
+- the BEq+ version, timeout, or any handling of `simp_all_arith!`, which is an error on Lean 4.28 and
+  silently disables a BEq+ step in the upstream code. If they ran upstream BEq+ unchanged, their
+  rates are too low.
+
+Two more obstacles: every configuration is a single run (at 26% on 353 items the binomial standard
+error is about 2.3 points), and the references changed after the first release (10 of the 366
+statements present in both differ between tag v4.28.0 and the current 4.28 archive; one was added).
+
+`marcusm117/DNA` (their ICLR 2026 paper) does contain a prompt and a BEq+ copy, but for Lean 4.7 and
+ProofNet-Hard (19 problems), with no sign that Table 4 used them.
