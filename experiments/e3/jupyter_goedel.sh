@@ -38,9 +38,9 @@ done; done
 
 # /proc instead of pgrep and ps, which a notebook image may lack
 running() { local p; for p in /proc/[0-9]*; do   # generations on this server
-  tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -qE "[-]m experiments[.](e[24][.]generate|e3[.](semantic|loop)) " && echo "${p#/proc/}"
+  { tr '\0' ' ' < "$p/cmdline"; } 2>/dev/null | grep -qE "[-]m experiments[.](e[24][.]generate|e3[.](semantic|loop)) " && echo "${p#/proc/}"
 done; true; }
-parent_of() { sed -n 's/^PPid:[[:space:]]*//p' "/proc/$1/status" 2>/dev/null; }
+parent_of() { sed -n 's/^PPid:[[:space:]]*//p' "/proc/$1/status" 2>/dev/null || true; }   # the process may just have ended
 tree() { local p; echo "$1"; for p in /proc/[0-9]*; do [ "$(parent_of "${p#/proc/}")" = "$1" ] && tree "${p#/proc/}"; done; true; }
 n=0
 while r=$(running | head -1) && [ -n "$r" ]; do
