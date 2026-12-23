@@ -2,7 +2,7 @@
 # E3's best setup without Kimina, in a CERIT-SC JupyterHub notebook (Kimina was trained on ProofNet). Paste in a
 # terminal of the server that ran E5a and E4 (it needs ~/e5a_work/venv and the mounted brno2 home):
 #   curl -sL https://raw.githubusercontent.com/petrkasp/beq_plus/<commit>/experiments/e3/jupyter_goedel.sh | bash
-# Any whole GPU with >= 24 GB, 4 CPUs, 32 GB RAM. It may be pasted while an earlier copy still runs: it waits until
+# Any whole GPU, or a "MIG (20GB)" slice of an A100 (too small for step 1, which is then skipped); 4 CPUs, 32 GB RAM. It may be pasted while an earlier copy still runs: it waits until
 # step 1 is done, stops the earlier copy and takes over. Runs:
 #   1. the blind control of the semantic round, if its answers are missing (scored by check_sem_controls.pbs)
 #   2. Qwen3 instead of Goedel answers the critique of Goedel's +resample statements (tag +sem-qwen3)
@@ -54,7 +54,10 @@ while r=$(running) && [ -n "$r" ]; do
   [ $((n++ % 10)) = 0 ] && echo "$(date +%H:%M) an earlier run is still working on this server; waiting for the blind control ($blind of 3 files)"
   sleep "${WAIT_S:-60}"
 done
-nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv
+nvidia-smi -L || true
+# nvidia-smi shows the whole card for a MIG slice; torch shows the slice
+GPU_MB=$("$PY" -c "import torch; print(torch.cuda.get_device_properties(0).total_memory // 2**20)")
+echo "GPU memory: $GPU_MB MiB"
 if ! "$PY" -c "import importlib.util as u, sys; sys.exit(any(u.find_spec(m) is None for m in ('lean_interact', 'tqdm', 'rich', 'zstandard')))"; then
   python3 -m uv --version >/dev/null 2>&1 || python3 -m pip install -q --user uv
   python3 -m uv pip install -q --python "$PY" lean-interact==0.11.6 tqdm rich zstandard
@@ -68,7 +71,7 @@ cd "$CODE"; git log --oneline -1 | cat
 # holds a 4k prompt and the longest answer allowed (16k), so it can only matter for long repair histories.
 MEM=('{}' '{"gpu_memory_utilization": 0.92, "max_num_seqs": 32, "max_model_len": 20480}'
      '{"gpu_memory_utilization": 0.92, "max_num_seqs": 32, "max_model_len": 20480, "enforce_eager": true}')
-if [ "$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)" -lt 30000 ]; then
+if [ "$GPU_MB" -lt 30000 ]; then
   MEM[0]='{"gpu_memory_utilization": 0.97, "max_num_seqs": 12, "max_num_batched_tokens": 4096}'
 fi
 level=0
@@ -94,12 +97,16 @@ answers() {  # step 1 and 2: model source-name tag, other arguments -> semantic/
     echo "=== $(date -Is) $name: answers written"
   done
 }
-answers kimina-7b kimina-7b+resample +sem-fresh --repair-format single --control fresh
-answers qwen3-8b qwen3-8b+repair-from-kimina +sem-blind --control blind
-echo "=== $(date -Is) BLIND CONTROL DONE"
+if [ "$GPU_MB" -lt 21500 ]; then
+  echo "=== $(date -Is) this GPU is too small for the bf16 weights: skipping the controls (step 1)"
+else
+  answers kimina-7b kimina-7b+resample +sem-fresh --repair-format single --control fresh
+  answers qwen3-8b qwen3-8b+repair-from-kimina +sem-blind --control blind
+  echo "=== $(date -Is) BLIND CONTROL DONE"
+fi
 
 QWEN=()   # model arguments of the later steps
-if [ "$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)" -lt 30000 ]; then
+if [ "$GPU_MB" -lt 30000 ]; then
   echo "=== $(date -Is) trying Qwen3-8B-FP8"
   cat > "$OUT/fp8_test.py" <<'P'
 import time
@@ -118,6 +125,8 @@ P
     QWEN=(--model-path Qwen/Qwen3-8B-FP8); CACHE="$WORK/e3_cache_fp8"; mkdir -p "$CACHE"; level=0
     MEM[0]='{"gpu_memory_utilization": 0.92, "max_num_seqs": 24}'
     echo "=== $(date -Is) using Qwen3-8B-FP8"
+  elif [ "$GPU_MB" -lt 21500 ]; then
+    echo "=== $(date -Is) FP8 does not work here, and this GPU is too small for the bf16 weights"; exit 1
   else
     echo "=== $(date -Is) FP8 does not work here; staying with the bf16 weights"
   fi
