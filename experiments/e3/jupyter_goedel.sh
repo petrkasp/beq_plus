@@ -37,14 +37,14 @@ for s in 0 1 2; do for f in "$E2/goedel-v2-8b_s$s.jsonl" "$G/goedel-v2-8b+resamp
 done; done
 
 # /proc instead of pgrep and ps, which a notebook image may lack
-running() { local p; for p in /proc/[0-9]*; do   # generations on this server
-  { tr '\0' ' ' < "$p/cmdline"; } 2>/dev/null | grep -qE "[-]m experiments[.](e[24][.]generate|e3[.](semantic|loop)) " && echo "${p#/proc/}"
+running() { local p; for p in /proc/[0-9]*; do   # the first generation found on this server
+  { tr '\0' ' ' < "$p/cmdline"; } 2>/dev/null | grep -qE "[-]m experiments[.](e[24][.]generate|e3[.](semantic|loop)) " && { echo "${p#/proc/}"; return 0; }
 done; true; }
 parent_of() { sed -n 's/^PPid:[[:space:]]*//p' "/proc/$1/status" 2>/dev/null || true; }   # the process may just have ended
 tree() { local p; echo "$1"; for p in /proc/[0-9]*; do [ "$(parent_of "${p#/proc/}")" = "$1" ] && tree "${p#/proc/}"; done; true; }
 n=0
-while r=$(running | head -1) && [ -n "$r" ]; do
-  blind=$(ls "$ANS"/qwen3-8b+repair-from-kimina+sem-blind_s[012].jsonl 2>/dev/null | wc -l)
+while r=$(running) && [ -n "$r" ]; do
+  blind=$(ls "$ANS"/qwen3-8b+repair-from-kimina+sem-blind_s[012].jsonl 2>/dev/null | wc -l || true)
   parent=$(parent_of "$r")
   if [ "$blind" = 3 ] && [ "$(cat "/proc/$parent/comm" 2>/dev/null)" = bash ] && grep -q "e3.semantic\|e3.loop" "/proc/$r/cmdline" 2>/dev/null; then
     echo "=== $(date -Is) the blind control is done; stopping the earlier copy of this script and taking over"
