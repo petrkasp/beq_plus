@@ -2,8 +2,9 @@
 # E3's best setup without Kimina, in a CERIT-SC JupyterHub notebook (Kimina was trained on ProofNet). Paste in a
 # terminal of the server that ran E5a and E4 (it needs ~/e5a_work/venv and the mounted brno2 home):
 #   curl -sL https://raw.githubusercontent.com/petrkasp/beq_plus/<commit>/experiments/e3/jupyter_goedel.sh | bash
-# Any whole GPU, or a "MIG (20GB)" slice of an A100 (too small for step 1, which is then skipped); 4 CPUs, 32 GB RAM. It may be pasted while an earlier copy still runs: it waits until
-# step 1 is done, stops the earlier copy and takes over. Runs:
+# Any whole GPU, or a "MIG (20GB)" slice of an A100 (too small for step 1, which is then skipped); 4 CPUs, 32 GB RAM.
+# It may be pasted while an earlier copy still runs: it waits until step 1 is done, stops the earlier copy and takes
+# over. Runs:
 #   1. the blind control of the semantic round, if its answers are missing (scored by check_sem_controls.pbs)
 #   2. Qwen3 instead of Goedel answers the critique of Goedel's +resample statements (tag +sem-qwen3)
 #   3. Lean: typecheck of 2.
@@ -13,8 +14,8 @@
 # gave 100 tokens/s on an A10 (23 Dec 2026), i.e. almost 5 days for step 4.
 # Steps 1-2 need no Lean. Safe to stop at any time and run again: every finished batch is kept in results/e3/gen_cache*
 # in the brno2 home (a server can be killed without warning: 23 Dec 2026), and finished files are skipped. SEEDS="2"
-# limits it to some seeds; never run a seed here while run_goedel.pbs works on it. Results and a log go to beq_plus_e3run/results/e3 in the brno2 home; BEq+ is scored
-# elsewhere.
+# limits it to some seeds; never run a seed here while run_goedel.pbs works on it. Results and a log go to
+# beq_plus_e3run/results/e3 in the brno2 home; BEq+ is scored elsewhere (score_goedel.pbs).
 set -euo pipefail
 
 main() {
