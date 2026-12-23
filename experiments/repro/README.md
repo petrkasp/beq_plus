@@ -68,7 +68,7 @@ The ranking of Kimina and Goedel flips. Candidate reasons, each testable:
 | R1 | ReForm Table 4 ProofNet column: CriticLean-14B judge over our E2 samples (test split, all seeds), plus ReForm's own test file | 1 GPU, a few hours | ready to write |
 | R2 | ReForm syn: typecheck E2 Kimina/Goedel predictions on an older Lean (4.15 / 4.19) | CPU only, cloud sandbox | ready to write |
 | R3 | Poiroux Table 8: 12-shot Llemma-7B greedy on ProofNet# test, BEq+ on 4.8 (target 6.5 test / 6.0 valid) | 1 GPU, < 1 h | need their 12-shot prompt |
-| R4 | PNV paper's claim (corrected references raise scores and widen the model gap) on E2 predictions: `score.py --references` against the original ProofNet | CPU only | supported by the harness |
+| R4 (done, section 5) | PNV paper's claim (corrected references raise scores and widen the model gap) on E2 predictions: `score.py --references` against the original ProofNet | CPU only | done on MetaCentrum 2026-12-22/23 |
 
 ## 4. ProofNet-Verified paper, Table 4 (checked 2026-12-22)
 
@@ -133,17 +133,17 @@ Its overall match rate is what a clean model shows: our E5a fine-tune, whose tra
 decontaminated against ProofNet, matches 1.2% of its samples (10 problems, all short statements with one
 natural form; preliminary, reported by the E5a thread).
 
-Effect on the paper's claim (`clean_refs.py` on branch `e1-refs-results`; 353 problems; Kimina and Qwen3 three
-seeds, **Goedel one seed, preliminary**; full tables in `results/clean_refs_preliminary.md`), BEq+@1:
+Effect on the paper's claim (`clean_refs.py` on branch `e1-refs-results`; 353 problems, three seeds
+each; full tables in `results/clean_refs.md`), BEq+@1:
 
 | | ProofNet | ProofNet-Verified | change [95% CI] |
 |---|---|---|---|
-| Goedel-Formalizer-V2-8B | 15.4 | 22.7 | +7.3 [+4.8, +10.0] |
+| Goedel-Formalizer-V2-8B | 15.1 | 22.5 | +7.5 [+4.9, +10.1] |
 | Qwen3-8B (thinking) | 1.1 | 1.7 | +0.6 [+0.2, +1.1] |
 | Kimina-Autoformalizer-7B (trained on ProofNet) | 42.3 | 32.3 | -10.0 [-13.9, -6.2] |
-| gap Goedel - Qwen3 | +14.3 | +21.0 | +6.7 [+4.3, +9.2] |
+| gap Goedel - Qwen3 | +14.0 | +20.8 | +6.8 [+4.4, +9.3] |
 
 The claim holds for the two models that show no copying: both gain, and the gap between them widens. It fails
 for the model trained on the original references. All changes come from the 191 scorable problems with flawed
-originals (Goedel 2.8 -> 15.9, Kimina 28.2 -> 9.6); on the 162 faithful ones every model stays within 0.5
+originals (Goedel 2.8 -> 16.1, Kimina 28.2 -> 9.6); on the 162 faithful ones every model stays within 0.6
 points. On the flawed problems the order of Kimina and Goedel even reverses with the references.
