@@ -1,16 +1,37 @@
 # E3 by faithful/flawed original reference
 
-Kimina-Autoformalizer was trained on ProofNet's original statements (arXiv 2504.11354, App. C.2.1), so the Kimina-based levels are inflated where the original was faithful and deflated where it was flawed. Input: results/e3/compact on branch e3-results (9d57281).
+Kimina-Autoformalizer was trained on ProofNet's original statements (arXiv 2504.11354, App. C.2.1), so the Kimina-based levels are inflated where the original was faithful and deflated where it was flawed. Input: results/e3/compact on branch e3-results (3e89f79).
 
-## Critique against a fresh sample (Kimina revising its own statements)
+## Does the critique text matter?
 
-Both variants act on the statements the judge rejects: `+sem` shows Kimina the critique, `+sem-fresh` draws a new Kimina sample from the original prompt.
+The semantic round has two parts: the judge rejects a statement, and a model then revises it. The controls keep the
+judge's decision and take away the critique.
+
+### Best setup: Qwen3 revises (Kimina drafts, Qwen3 repairs)
+
+`+sem` shows Qwen3 the judge's issues, `+sem-blind` only says that the statement is not faithful. Among the 2,424
+rejected statements (without flagged ones), BEq+ accepts 9.4% before the round, 26.7% after `+sem` and 26.4% after
+`+sem-blind`.
+
+| problems | no semantic round | +sem | +sem-blind | +sem minus +sem-blind [95% CI] | p |
+|---|---|---|---|---|---|
+| all | 34.8% | 39.5% | 39.5% | +0.1% [-0.4%, +0.5%] | 0.86 |
+| faithful original | 61.9% | 64.2% | 64.0% | +0.2% [-0.3%, +0.7%] | 0.53 |
+| flawed original | 13.4% | 20.0% | 20.1% | -0.0% [-0.9%, +0.7%] | 0.96 |
+
+So the critique text adds nothing measurable here: the whole gain of the round (+4.7 points) is there without it.
+What remains is being told that the statement is wrong, and Qwen3 revising it. The controls do not separate those
+two (no run revises statements the judge accepted).
+
+### Kimina revises its own statements
+
+`+sem-fresh` replaces the critique by a new Kimina sample from the original prompt.
 
 | problems | no semantic round | +sem | +sem-fresh | +sem minus +sem-fresh [95% CI] | p |
 |---|---|---|---|---|---|
-| all | 34.0% | 35.8% | 35.6% | +0.2% [-0.7%, +1.1%] | 0.744 |
-| faithful original | 63.3% | 64.1% | 65.4% | -1.4% [-2.4%, -0.3%] | 0.0129 |
-| flawed original | 10.8% | 13.5% | 12.1% | +1.4% [+0.1%, +2.7%] | 0.041 |
+| all | 34.0% | 35.8% | 35.6% | +0.2% [-0.7%, +1.0%] | 0.74 |
+| faithful original | 63.3% | 64.1% | 65.4% | -1.4% [-2.4%, -0.3%] | 0.013 |
+| flawed original | 10.8% | 13.5% | 12.1% | +1.4% [+0.1%, +2.8%] | 0.044 |
 
 ## Critique turn: gains from copied statements
 
@@ -66,6 +87,7 @@ Problems: 162. Flagged trajectories are excluded (never counted as wrong).
 | kimina-7b>qwen3-8b+repair | 1 | 80.9% ± 0.2% | 59.2% ± 0.2% | 86 ± 1 | 101 ± 0 | 1.00 | 8 |
 | kimina-7b>qwen3-8b+repair | 4 | 86.7% ± 0.4% | 61.9% ± 0.2% | 1862 ± 81 | 507 ± 10 | 1.48 | 8 |
 | kimina-7b>qwen3-8b+repair+sem | 4 | 86.6% ± 0.4% | 64.2% ± 0.3% | 3342 ± 112 | 846 ± 11 | 1.64 | 4 |
+| kimina-7b>qwen3-8b+repair+sem-blind | 4 | 86.6% ± 0.4% | 64.0% ± 0.1% | 3412 ± 134 | 835 ± 11 | 1.64 | 4 |
 | qwen3-8b+repair | 1 | 12.0% ± 0.4% | 2.4% ± 0.1% | 3009 ± 39 | 177 ± 0 | 1.00 | 44 |
 | qwen3-8b+repair | 4 | 23.8% ± 0.3% | 4.8% ± 0.2% | 11221 ± 26 | 2237 ± 30 | 3.48 | 44 |
 | qwen3-8b+repair+sem | 4 | 23.8% ± 0.4% | 4.8% ± 0.3% | 11584 ± 38 | 2322 ± 35 | 3.51 | 17 |
@@ -93,9 +115,9 @@ Problems: 162. Flagged trajectories are excluded (never counted as wrong).
 | comparison | budget | diff | 95% CI | p | p (Holm) |
 |---|---|---|---|---|---|
 | goedel-v2-8b+repair vs budget 1 | 4 | +1.6% | [+0.9%, +2.4%] | 5e-05 | 0.0004 |
-| goedel-v2-8b+resample vs budget 1 | 4 | +2.9% | [+1.7%, +4.2%] | 5e-05 | 0.0004 |
-| kimina-7b+repair vs budget 1 | 4 | +0.1% | [+0.0%, +0.1%] | 0.501 | 0.501 |
-| kimina-7b+repair-single vs budget 1 | 4 | +0.4% | [+0.1%, +0.7%] | 0.0151 | 0.0303 |
+| goedel-v2-8b+resample vs budget 1 | 4 | +2.9% | [+1.7%, +4.1%] | 5e-05 | 0.0004 |
+| kimina-7b+repair vs budget 1 | 4 | +0.1% | [+0.0%, +0.1%] | 0.499 | 0.499 |
+| kimina-7b+repair-single vs budget 1 | 4 | +0.4% | [+0.1%, +0.7%] | 0.017 | 0.0341 |
 | kimina-7b+resample vs budget 1 | 4 | +4.2% | [+2.9%, +5.7%] | 5e-05 | 0.0004 |
 | kimina-7b>qwen3-8b+repair vs budget 1 | 4 | +2.7% | [+1.5%, +4.1%] | 5e-05 | 0.0004 |
 | qwen3-8b+repair vs budget 1 | 4 | +2.4% | [+1.3%, +3.7%] | 5e-05 | 0.0004 |
@@ -110,16 +132,18 @@ Problems: 162. Flagged trajectories are excluded (never counted as wrong).
 | kimina-7b+repair+sem vs kimina-7b+repair | 4 | +0.4% | [-0.4%, +1.2%] | 0.324 | 1 |
 | kimina-7b+repair-single+sem vs kimina-7b+repair-single | 4 | +0.3% | [-0.6%, +1.1%] | 0.53 | 1 |
 | kimina-7b+resample+sem vs kimina-7b+resample | 4 | +0.8% | [+0.1%, +1.6%] | 0.0399 | 0.279 |
-| kimina-7b+resample+sem-fresh vs kimina-7b+resample | 4 | +2.2% | [+1.3%, +3.0%] | 5e-05 | 0.00045 |
-| kimina-7b>qwen3-8b+repair+sem vs kimina-7b>qwen3-8b+repair | 4 | +2.3% | [+0.6%, +4.2%] | 0.0112 | 0.09 |
-| qwen3-8b+repair+sem vs qwen3-8b+repair | 4 | +0.1% | [-0.1%, +0.2%] | 0.554 | 1 |
-| qwen3-8b+resample+sem vs qwen3-8b+resample | 4 | +0.1% | [-0.1%, +0.3%] | 0.384 | 1 |
+| kimina-7b+resample+sem-fresh vs kimina-7b+resample | 4 | +2.2% | [+1.3%, +3.0%] | 5e-05 | 0.0005 |
+| kimina-7b>qwen3-8b+repair+sem vs kimina-7b>qwen3-8b+repair | 4 | +2.3% | [+0.6%, +4.2%] | 0.0112 | 0.101 |
+| kimina-7b>qwen3-8b+repair+sem-blind vs kimina-7b>qwen3-8b+repair | 4 | +2.2% | [+0.5%, +4.0%] | 0.0139 | 0.111 |
+| qwen3-8b+repair+sem vs qwen3-8b+repair | 4 | +0.1% | [-0.1%, +0.2%] | 0.552 | 1 |
+| qwen3-8b+resample+sem vs qwen3-8b+resample | 4 | +0.1% | [-0.1%, +0.3%] | 0.381 | 1 |
 
 ### critique_vs_control (BEq+@1, paired over problems)
 
 | comparison | budget | diff | 95% CI | p | p (Holm) |
 |---|---|---|---|---|---|
-| kimina-7b+resample+sem vs kimina-7b+resample+sem-fresh | 4 | -1.4% | [-2.4%, -0.3%] | 0.0129 | 0.0129 |
+| kimina-7b+resample+sem vs kimina-7b+resample+sem-fresh | 4 | -1.4% | [-2.4%, -0.3%] | 0.0132 | 0.0265 |
+| kimina-7b>qwen3-8b+repair+sem vs kimina-7b>qwen3-8b+repair+sem-blind | 4 | +0.2% | [-0.3%, +0.7%] | 0.528 | 0.528 |
 
 ## Problems with a flawed original ProofNet statement
 
@@ -146,6 +170,7 @@ Problems: 205. Flagged trajectories are excluded (never counted as wrong).
 | kimina-7b>qwen3-8b+repair | 1 | 63.7% ± 1.2% | 9.0% ± 0.3% | 105 ± 2 | 117 ± 0 | 1.00 | 10 |
 | kimina-7b>qwen3-8b+repair | 4 | 76.6% ± 0.8% | 13.4% ± 0.3% | 3243 ± 18 | 944 ± 28 | 1.90 | 10 |
 | kimina-7b>qwen3-8b+repair+sem | 4 | 76.6% ± 0.8% | 20.0% ± 0.8% | 5446 ± 38 | 1377 ± 22 | 2.26 | 8 |
+| kimina-7b>qwen3-8b+repair+sem-blind | 4 | 76.6% ± 0.8% | 20.1% ± 0.9% | 5539 ± 27 | 1351 ± 23 | 2.26 | 7 |
 | qwen3-8b+repair | 1 | 7.8% ± 0.5% | 1.2% ± 0.1% | 3609 ± 32 | 192 ± 0 | 1.00 | 38 |
 | qwen3-8b+repair | 4 | 17.6% ± 0.1% | 3.2% ± 0.4% | 12644 ± 28 | 2524 ± 10 | 3.63 | 38 |
 | qwen3-8b+repair+sem | 4 | 17.7% ± 0.1% | 3.2% ± 0.4% | 12981 ± 60 | 2600 ± 9 | 3.66 | 16 |
@@ -174,11 +199,11 @@ Problems: 205. Flagged trajectories are excluded (never counted as wrong).
 |---|---|---|---|---|---|
 | goedel-v2-8b+repair vs budget 1 | 4 | +2.1% | [+1.2%, +3.1%] | 5e-05 | 0.0004 |
 | goedel-v2-8b+resample vs budget 1 | 4 | +3.4% | [+2.2%, +4.7%] | 5e-05 | 0.0004 |
-| kimina-7b+repair vs budget 1 | 4 | +0.1% | [+0.0%, +0.3%] | 0.131 | 0.259 |
-| kimina-7b+repair-single vs budget 1 | 4 | +0.2% | [+0.0%, +0.4%] | 0.13 | 0.259 |
+| kimina-7b+repair vs budget 1 | 4 | +0.1% | [+0.0%, +0.3%] | 0.125 | 0.25 |
+| kimina-7b+repair-single vs budget 1 | 4 | +0.2% | [+0.0%, +0.4%] | 0.127 | 0.25 |
 | kimina-7b+resample vs budget 1 | 4 | +1.8% | [+1.0%, +2.8%] | 5e-05 | 0.0004 |
 | kimina-7b>qwen3-8b+repair vs budget 1 | 4 | +4.3% | [+2.5%, +6.5%] | 5e-05 | 0.0004 |
-| qwen3-8b+repair vs budget 1 | 4 | +2.0% | [+1.1%, +3.3%] | 5e-05 | 0.0004 |
+| qwen3-8b+repair vs budget 1 | 4 | +2.0% | [+1.1%, +3.2%] | 5e-05 | 0.0004 |
 | qwen3-8b+resample vs budget 1 | 4 | +1.5% | [+0.7%, +2.5%] | 5e-05 | 0.0004 |
 
 ### semantic_vs_source (BEq+@1, paired over problems)
@@ -186,17 +211,19 @@ Problems: 205. Flagged trajectories are excluded (never counted as wrong).
 | comparison | budget | diff | 95% CI | p | p (Holm) |
 |---|---|---|---|---|---|
 | goedel-v2-8b+repair+sem vs goedel-v2-8b+repair | 4 | +0.6% | [+0.3%, +1.0%] | 0.0002 | 0.0006 |
-| goedel-v2-8b+resample+sem vs goedel-v2-8b+resample | 4 | +0.7% | [+0.4%, +1.0%] | 5e-05 | 0.00045 |
-| kimina-7b+repair+sem vs kimina-7b+repair | 4 | +2.5% | [+1.4%, +3.8%] | 5e-05 | 0.00045 |
-| kimina-7b+repair-single+sem vs kimina-7b+repair-single | 4 | +2.4% | [+1.2%, +3.7%] | 5e-05 | 0.00045 |
-| kimina-7b+resample+sem vs kimina-7b+resample | 4 | +2.6% | [+1.5%, +4.0%] | 5e-05 | 0.00045 |
-| kimina-7b+resample+sem-fresh vs kimina-7b+resample | 4 | +1.3% | [+0.7%, +1.9%] | 5e-05 | 0.00045 |
-| kimina-7b>qwen3-8b+repair+sem vs kimina-7b>qwen3-8b+repair | 4 | +6.6% | [+4.2%, +9.2%] | 5e-05 | 0.00045 |
-| qwen3-8b+repair+sem vs qwen3-8b+repair | 4 | +0.0% | [-0.0%, +0.1%] | 0.619 | 1 |
-| qwen3-8b+resample+sem vs qwen3-8b+resample | 4 | +0.0% | [+0.0%, +0.1%] | 0.504 | 1 |
+| goedel-v2-8b+resample+sem vs goedel-v2-8b+resample | 4 | +0.7% | [+0.4%, +1.0%] | 5e-05 | 0.0005 |
+| kimina-7b+repair+sem vs kimina-7b+repair | 4 | +2.5% | [+1.4%, +3.8%] | 5e-05 | 0.0005 |
+| kimina-7b+repair-single+sem vs kimina-7b+repair-single | 4 | +2.4% | [+1.2%, +3.7%] | 5e-05 | 0.0005 |
+| kimina-7b+resample+sem vs kimina-7b+resample | 4 | +2.6% | [+1.5%, +4.0%] | 5e-05 | 0.0005 |
+| kimina-7b+resample+sem-fresh vs kimina-7b+resample | 4 | +1.3% | [+0.7%, +1.9%] | 5e-05 | 0.0005 |
+| kimina-7b>qwen3-8b+repair+sem vs kimina-7b>qwen3-8b+repair | 4 | +6.6% | [+4.2%, +9.2%] | 5e-05 | 0.0005 |
+| kimina-7b>qwen3-8b+repair+sem-blind vs kimina-7b>qwen3-8b+repair | 4 | +6.7% | [+4.3%, +9.3%] | 5e-05 | 0.0005 |
+| qwen3-8b+repair+sem vs qwen3-8b+repair | 4 | +0.0% | [-0.0%, +0.1%] | 0.617 | 0.985 |
+| qwen3-8b+resample+sem vs qwen3-8b+resample | 4 | +0.0% | [+0.0%, +0.1%] | 0.492 | 0.985 |
 
 ### critique_vs_control (BEq+@1, paired over problems)
 
 | comparison | budget | diff | 95% CI | p | p (Holm) |
 |---|---|---|---|---|---|
-| kimina-7b+resample+sem vs kimina-7b+resample+sem-fresh | 4 | +1.4% | [+0.1%, +2.7%] | 0.041 | 0.041 |
+| kimina-7b+resample+sem vs kimina-7b+resample+sem-fresh | 4 | +1.4% | [+0.1%, +2.8%] | 0.0436 | 0.0873 |
+| kimina-7b>qwen3-8b+repair+sem vs kimina-7b>qwen3-8b+repair+sem-blind | 4 | -0.0% | [-0.9%, +0.7%] | 0.962 | 0.962 |
