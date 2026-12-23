@@ -162,7 +162,7 @@ def cmd_judge(args) -> None:
         for r in todo:
             k = (r["id"], " ".join((final_statement(r) or "").split()))
             f.write(json.dumps({"id": r["id"], "model": r["model"], "seed": r["seed"], "sample_idx": r["sample_idx"],
-                                "judge": args.judge, "statement": final_statement(r), **verdicts[k]},
+                                "judge": args.judge, "judge_hf_id": args.model_path or cfg.hf_id, "statement": final_statement(r), **verdicts[k]},
                                ensure_ascii=False) + "\n")
     Path(args.out + ".tmp").rename(args.out)   # the file exists only when it is complete
     n = {v: sum(x["judge_verdict"] == v for x in verdicts.values()) for v in ("FAITHFUL", "UNFAITHFUL", None)}
@@ -284,7 +284,7 @@ def cmd_repair(args, pool_factory=None, formalizer=None) -> None:
                 r["prompt_tokens"] = (r.get("prompt_tokens") or 0) + (t["prompt_tokens"] or 0)
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     print(json.dumps(stats))
-    out.with_suffix(".meta.json").write_text(json.dumps({**stats, "model": args.model, "source": args.source,
+    out.with_suffix(".meta.json").write_text(json.dumps({**stats, "model": args.model, "hf_id": getattr(args, "model_path", None) or cfg.hf_id, "source": args.source,
                                                          "repair_format": args.repair_format, "control": control}, indent=2))
 
 

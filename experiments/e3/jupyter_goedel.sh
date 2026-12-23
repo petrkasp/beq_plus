@@ -2,11 +2,15 @@
 # E3's best setup without Kimina, in a CERIT-SC JupyterHub notebook (Kimina was trained on ProofNet). Paste in a
 # terminal of the server that ran E5a and E4 (it needs ~/e5a_work/venv and the mounted brno2 home):
 #   curl -sL https://raw.githubusercontent.com/petrkasp/beq_plus/<commit>/experiments/e3/jupyter_goedel.sh | bash
-# Any whole GPU with >= 24 GB, 4 CPUs, 32 GB RAM. Waits for other generations on this server, then runs:
+# Any whole GPU with >= 24 GB, 4 CPUs, 32 GB RAM. It may be pasted while an earlier copy still runs: it waits until
+# step 1 is done, stops the earlier copy and takes over. Runs:
 #   1. the blind control of the semantic round, if its answers are missing (scored by check_sem_controls.pbs)
 #   2. Qwen3 instead of Goedel answers the critique of Goedel's +resample statements (tag +sem-qwen3)
 #   3. Lean: typecheck of 2.
 #   4. per seed: Qwen3 repairs Goedel's failed drafts (3 more turns), Qwen3 judge, Qwen3 critique turn
+#   5. only with FP8: the critique turn on Kimina's statements again (tag +sem-fp8), to compare with the bf16 run
+# On a 24 GB card steps 2-5 use Qwen/Qwen3-8B-FP8: the bf16 weights leave room for only ~10 requests at a time, which
+# gave 100 tokens/s on an A10 (23 Dec 2026), i.e. almost 5 days for step 4.
 # Steps 1-2 need no Lean. Safe to stop at any time and run again: every answer is kept in ~/e5a_work/e3_cache and
 # finished files are skipped. Results and a log go to beq_plus_e3run/results/e3 in the brno2 home; BEq+ is scored
 # elsewhere.
@@ -32,9 +36,22 @@ for s in 0 1 2; do for f in "$E2/goedel-v2-8b_s$s.jsonl" "$G/goedel-v2-8b+resamp
   [ -s "$f" ] || { echo "missing $f"; exit 1; }
 done; done
 
+# /proc instead of pgrep and ps, which a notebook image may lack
+running() { local p; for p in /proc/[0-9]*; do   # generations on this server
+  tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -qE "[-]m experiments[.](e[24][.]generate|e3[.](semantic|loop)) " && echo "${p#/proc/}"
+done; true; }
+parent_of() { sed -n 's/^PPid:[[:space:]]*//p' "/proc/$1/status" 2>/dev/null; }
+tree() { local p; echo "$1"; for p in /proc/[0-9]*; do [ "$(parent_of "${p#/proc/}")" = "$1" ] && tree "${p#/proc/}"; done; true; }
 n=0
-while pgrep -f "experiments[.](e2|e4)[.]generate|experiments[.]e3[.](semantic|loop)" >/dev/null; do
-  [ $((n++ % 10)) = 0 ] && echo "$(date +%H:%M) another generation is running on this server; waiting for it"
+while r=$(running | head -1) && [ -n "$r" ]; do
+  blind=$(ls "$ANS"/qwen3-8b+repair-from-kimina+sem-blind_s[012].jsonl 2>/dev/null | wc -l)
+  parent=$(parent_of "$r")
+  if [ "$blind" = 3 ] && [ "$(cat "/proc/$parent/comm" 2>/dev/null)" = bash ] && grep -q "e3.semantic\|e3.loop" "/proc/$r/cmdline" 2>/dev/null; then
+    echo "=== $(date -Is) the blind control is done; stopping the earlier copy of this script and taking over"
+    kill $(tree "$parent") 2>/dev/null || true   # parent first, so that it starts nothing new
+    sleep "${RETRY_S:-20}"; continue
+  fi
+  [ $((n++ % 10)) = 0 ] && echo "$(date +%H:%M) an earlier run is still working on this server; waiting for the blind control ($blind of 3 files)"
   sleep "${WAIT_S:-60}"
 done
 nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv
@@ -52,7 +69,7 @@ cd "$CODE"; git log --oneline -1 | cat
 MEM=('{}' '{"gpu_memory_utilization": 0.92, "max_num_seqs": 32, "max_model_len": 20480}'
      '{"gpu_memory_utilization": 0.92, "max_num_seqs": 32, "max_model_len": 20480, "enforce_eager": true}')
 if [ "$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)" -lt 30000 ]; then
-  MEM[0]='{"gpu_memory_utilization": 0.97, "max_num_seqs": 32, "max_num_batched_tokens": 4096}'
+  MEM[0]='{"gpu_memory_utilization": 0.97, "max_num_seqs": 12, "max_num_batched_tokens": 4096}'
 fi
 level=0
 gen() {  # a generation step; after a failure again with the next memory setting, which later steps keep
@@ -80,7 +97,32 @@ answers() {  # step 1 and 2: model source-name tag, other arguments -> semantic/
 answers kimina-7b kimina-7b+resample +sem-fresh --repair-format single --control fresh
 answers qwen3-8b qwen3-8b+repair-from-kimina +sem-blind --control blind
 echo "=== $(date -Is) BLIND CONTROL DONE"
-answers qwen3-8b goedel-v2-8b+resample +sem-qwen3 --reviser qwen3
+
+QWEN=()   # model arguments of the later steps
+if [ "$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)" -lt 30000 ]; then
+  echo "=== $(date -Is) trying Qwen3-8B-FP8"
+  cat > "$OUT/fp8_test.py" <<'P'
+import time
+from vllm import LLM, SamplingParams
+if __name__ == "__main__":
+    llm = LLM(model="Qwen/Qwen3-8B-FP8", gpu_memory_utilization=0.92, max_num_seqs=24, max_model_len=32768)
+    ask = lambda q: llm.get_tokenizer().apply_chat_template([{"role": "user", "content": q}], tokenize=False, add_generation_prompt=True)
+    t = time.time()
+    out = llm.generate([ask(f"What is {i} * 17? Think step by step.") for i in range(24)], SamplingParams(temperature=0, max_tokens=512))
+    n = sum(len(o.outputs[0].token_ids) for o in out)
+    good = sum(str(i * 17) in o.outputs[0].text for i, o in enumerate(out))
+    print(f"FP8 test: {n / (time.time() - t):.0f} tokens/s, {good} of 24 answers contain the right number")
+    raise SystemExit(good < 12)
+P
+  if "$PY" "$OUT/fp8_test.py"; then
+    QWEN=(--model-path Qwen/Qwen3-8B-FP8); CACHE="$WORK/e3_cache_fp8"; mkdir -p "$CACHE"; level=0
+    MEM[0]='{"gpu_memory_utilization": 0.92, "max_num_seqs": 24}'
+    echo "=== $(date -Is) using Qwen3-8B-FP8"
+  else
+    echo "=== $(date -Is) FP8 does not work here; staying with the bf16 weights"
+  fi
+fi
+answers qwen3-8b goedel-v2-8b+resample +sem-qwen3 --reviser qwen3 "${QWEN[@]}"
 echo "=== $(date -Is) GOEDEL CRITIQUE DONE"
 
 # Lean + Mathlib from the bundle in the brno2 home, unpacked once into this server's home (not /tmp: pods that
@@ -110,7 +152,7 @@ P
 for s in 0 1 2; do
   name=goedel-v2-8b+resample+sem-qwen3_s$s
   if [ -s "$G/$name.meta.json" ]; then echo "$name exists"; continue; fi
-  "$PY" -m experiments.e3.semantic repair --model qwen3-8b --reviser qwen3 --source "$G/goedel-v2-8b+resample_s$s.jsonl" \
+  "$PY" -m experiments.e3.semantic repair --model qwen3-8b --reviser qwen3 "${QWEN[@]}" --source "$G/goedel-v2-8b+resample_s$s.jsonl" \
       --judgments "$J/goedel-v2-8b+resample_s$s.jsonl" --completions "$ANS/$name.jsonl" --out "$OUT/$name.jsonl" "${LEAN[@]}"
   put "$OUT/$name.jsonl" "$G/$name.jsonl"; put "$OUT/$name.meta.json" "$G/$name.meta.json"
 done
@@ -122,20 +164,31 @@ for s in 0 1 2; do
     cp "$E2/goedel-v2-8b_s$s.jsonl" "$IN/drafts.jsonl"; cp "$G/goedel-v2-8b+resample_s$s.jsonl" "$IN/checks.jsonl"
     gen experiments.e3.loop --model qwen3-8b --strategy repair --seed $s --n 8 --max-turns 4 --out "$OUT/$name.jsonl" \
         --init-from "$IN/drafts.jsonl" --init-model goedel-v2-8b --init-checks "$IN/checks.jsonl" \
-        --gen-cache "$CACHE/$name.jsonl" ${LOOP_EXTRA:-} "${LEAN[@]}"
+        --gen-cache "$CACHE/$name.jsonl" "${QWEN[@]}" ${LOOP_EXTRA:-} "${LEAN[@]}"
     put "$OUT/$name.jsonl" "$G/$name.jsonl"; put "$OUT/$name.meta.json" "$G/$name.meta.json"
   fi
   if [ ! -s "$J/$name.jsonl" ]; then
-    gen experiments.e3.semantic judge --inputs "$G/$name.jsonl" --out "$OUT/judge_$name.jsonl" --gen-cache "$CACHE/judge_$name.jsonl"
+    gen experiments.e3.semantic judge --inputs "$G/$name.jsonl" --out "$OUT/judge_$name.jsonl" --gen-cache "$CACHE/judge_$name.jsonl" "${QWEN[@]}"
     put "$OUT/judge_$name.jsonl" "$J/$name.jsonl"
   fi
   if [ ! -s "$G/$sem.meta.json" ]; then
     gen experiments.e3.semantic repair --model qwen3-8b --source "$G/$name.jsonl" --judgments "$J/$name.jsonl" \
-        --out "$OUT/$sem.jsonl" --gen-cache "$CACHE/$sem.jsonl" "${LEAN[@]}"
+        --out "$OUT/$sem.jsonl" --gen-cache "$CACHE/$sem.jsonl" "${QWEN[@]}" "${LEAN[@]}"
     put "$OUT/$sem.jsonl" "$G/$sem.jsonl"; put "$OUT/$sem.meta.json" "$G/$sem.meta.json"
   fi
   echo "=== $(date -Is) GOEDEL REPAIR SEED $s DONE"
 done
+if [ "${#QWEN[@]}" -gt 0 ]; then
+  base=qwen3-8b+repair-from-kimina
+  answers qwen3-8b $base +sem-fp8 --reviser fp8 "${QWEN[@]}"
+  for s in 0 1 2; do
+    name=$base+sem-fp8_s$s
+    [ -s "$G/$name.meta.json" ] && continue
+    "$PY" -m experiments.e3.semantic repair --model qwen3-8b --reviser fp8 "${QWEN[@]}" --source "$G/${base}_s$s.jsonl" \
+        --judgments "$J/${base}_s$s.jsonl" --completions "$ANS/$name.jsonl" --out "$OUT/$name.jsonl" "${LEAN[@]}"
+    put "$OUT/$name.jsonl" "$G/$name.jsonl"; put "$OUT/$name.meta.json" "$G/$name.meta.json"
+  done
+fi
 echo "=== $(date -Is) ALL DONE. You can stop the server now (File > Hub Control Panel > Stop)."
 }
 main "$@" </dev/null

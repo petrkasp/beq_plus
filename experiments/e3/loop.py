@@ -311,7 +311,7 @@ def run(args, pool_factory=None, formalizer=None) -> None:
                 "turns": s["turns"],
             }, ensure_ascii=False) + "\n")
     meta = {
-        "model": model_tag, "hf_id": cfg.hf_id, "seed": args.seed, "n": args.n, "n_problems": len(problems),
+        "model": model_tag, "hf_id": getattr(args, "model_path", None) or cfg.hf_id, "seed": args.seed, "n": args.n, "n_problems": len(problems),
         "max_turns": args.max_turns, "strategy": args.strategy, "backend": args.backend,
         "repair_format": args.repair_format,
         "init_from": args.init_from, "feedback_context": ctx_in_feedback,
