@@ -11,12 +11,14 @@
 #   5. only with FP8: the critique turn on Kimina's statements again (tag +sem-fp8), to compare with the bf16 run
 # On a 24 GB card steps 2-5 use Qwen/Qwen3-8B-FP8: the bf16 weights leave room for only ~10 requests at a time, which
 # gave 100 tokens/s on an A10 (23 Dec 2026), i.e. almost 5 days for step 4.
-# Steps 1-2 need no Lean. Safe to stop at any time and run again: every answer is kept in ~/e5a_work/e3_cache and
-# finished files are skipped. Results and a log go to beq_plus_e3run/results/e3 in the brno2 home; BEq+ is scored
+# Steps 1-2 need no Lean. Safe to stop at any time and run again: every finished batch is kept in results/e3/gen_cache*
+# in the brno2 home (a server can be killed without warning: 23 Dec 2026), and finished files are skipped. SEEDS="2"
+# limits it to some seeds; never run a seed here while run_goedel.pbs works on it. Results and a log go to beq_plus_e3run/results/e3 in the brno2 home; BEq+ is scored
 # elsewhere.
 set -euo pipefail
 
 main() {
+SEEDS="${SEEDS:-0 1 2}"
 META="${META:-$(ls -d /storage/brno2/home/*/beq_plus_e3run /home/meta/*/beq_plus_e3run 2>/dev/null | head -1 | xargs -r dirname || true)}"
 [ -n "$META" ] || { echo "beq_plus_e3run not found under /storage/brno2/home or /home/meta: is the brno2 home mounted?"; exit 1; }
 unset PYTHONPATH PIP_CONSTRAINT  # set in NVIDIA's images, for their own Python packages
@@ -25,7 +27,7 @@ WORK="${WORK:-$HOME/e5a_work}"
 R="$META/beq_plus_e3run/results/e3"; G="$R/generated"; J="$R/semantic/judge"; ANS="$R/semantic/answers"
 E2="$META/beq_plus_e2/results/e2/generated"
 PY="$WORK/venv/bin/python"
-CACHE="$WORK/e3_cache"; OUT="$WORK/out"; IN="$WORK/in"
+CACHE="$R/gen_cache"; OUT="$WORK/out"; IN="$WORK/in"
 mkdir -p "$ANS" "$J" "$R/notebook_logs" "$CACHE" "$OUT" "$IN" "$WORK/bin"
 exec > >(tee -a "$R/notebook_logs/goedel.log") 2>&1
 echo "=== $(date -Is) start"
@@ -87,7 +89,7 @@ put() { cp "$1" "$2.tmp"; mv "$2.tmp" "$2"; }   # complete files only
 
 answers() {  # step 1 and 2: model source-name tag, other arguments -> semantic/answers/<source><tag>_s<s>.jsonl
   local model=$1 base=$2 tag=$3 s name; shift 3
-  for s in 0 1 2; do
+  for s in $SEEDS; do
     name="$base$tag"_s$s
     if [ -s "$ANS/$name.jsonl" ]; then echo "$name: answers already there"; continue; fi
     cp "$G/${base}_s$s.jsonl" "$IN/source.jsonl"; cp "$J/${base}_s$s.jsonl" "$IN/judge.jsonl"
@@ -122,7 +124,7 @@ if __name__ == "__main__":
     raise SystemExit(good < 12)
 P
   if "$PY" "$OUT/fp8_test.py"; then
-    QWEN=(--model-path Qwen/Qwen3-8B-FP8); CACHE="$WORK/e3_cache_fp8"; mkdir -p "$CACHE"; level=0
+    QWEN=(--model-path Qwen/Qwen3-8B-FP8); CACHE="$R/gen_cache_fp8"; mkdir -p "$CACHE"; level=0
     MEM[0]='{"gpu_memory_utilization": 0.92, "max_num_seqs": 24}'
     echo "=== $(date -Is) using Qwen3-8B-FP8"
   elif [ "$GPU_MB" -lt 21500 ]; then
@@ -158,7 +160,7 @@ print(f"Lean check after {time.time() - t:.0f} s:", bad or "ok")
 sys.exit(bool(bad))
 P
 
-for s in 0 1 2; do
+for s in $SEEDS; do
   name=goedel-v2-8b+resample+sem-qwen3_s$s
   if [ -s "$G/$name.meta.json" ]; then echo "$name exists"; continue; fi
   "$PY" -m experiments.e3.semantic repair --model qwen3-8b --reviser qwen3 "${QWEN[@]}" --source "$G/goedel-v2-8b+resample_s$s.jsonl" \
@@ -167,7 +169,7 @@ for s in 0 1 2; do
 done
 echo "=== $(date -Is) GOEDEL CRITIQUE TYPECHECKED"
 
-for s in 0 1 2; do
+for s in $SEEDS; do
   name=qwen3-8b+repair-from-goedel_s$s; sem=qwen3-8b+repair-from-goedel+sem_s$s
   if [ ! -s "$G/$name.meta.json" ]; then
     cp "$E2/goedel-v2-8b_s$s.jsonl" "$IN/drafts.jsonl"; cp "$G/goedel-v2-8b+resample_s$s.jsonl" "$IN/checks.jsonl"
@@ -190,7 +192,7 @@ done
 if [ "${#QWEN[@]}" -gt 0 ]; then
   base=qwen3-8b+repair-from-kimina
   answers qwen3-8b $base +sem-fp8 --reviser fp8 "${QWEN[@]}"
-  for s in 0 1 2; do
+  for s in $SEEDS; do
     name=$base+sem-fp8_s$s
     [ -s "$G/$name.meta.json" ] && continue
     "$PY" -m experiments.e3.semantic repair --model qwen3-8b --reviser fp8 "${QWEN[@]}" --source "$G/${base}_s$s.jsonl" \
