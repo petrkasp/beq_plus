@@ -1,0 +1,109 @@
+# E5a: plain QLoRA fine-tune of Qwen3-8B
+
+Question: how much does a small, plain supervised fine-tune on public informal → Lean 4
+statement pairs move a general 8B model towards the trained formalizers (Kimina, Goedel)
+on ProofNet-Verified, under the E2 protocol?
+
+## Training data (`prepare_data.py`, `typecheck_filter.py`)
+
+| source | what | used |
+|---|---|---|
+| Herald statements (FrenzyMath, Apache-2.0) | 580K pairs: Mathlib 4 lemmas (`*_extracted`) with LLM-written informal statements, plus augmented problems (`extract_aug_*`) | sample of 50K before the Lean filter, 75% from ProofNet's subjects (algebra, analysis, topology, linear algebra, number theory; `TOPIC_RE`) |
+| NuminaMath-LEAN (project-numina, Apache-2.0) | 104K competition problems with Lean 4 statements | only the ~20K formalized by people (`author == "human"`); rows written by their autoformalizer (= Kimina, an E2 baseline) are skipped |
+
+Not used: Lean Workbook (autoformalized by an InternLM model, contest-only), MMA (fragments
+that mostly don't typecheck).
+
+Pipeline:
+
+1. **Parse**: header must be imports + `open` lines only, exactly one theorem; dropped otherwise.
+   Herald's tactic-state lemmas (`*_tac_*`, 202K rows, often trivial like `¬False`) are dropped.
+   Dedupe on the formal statement without its name.
+2. **Decontaminate** against ProofNet (374), ProofNet# (371), ProofNet-Verified (367) and its
+   4.28 port of the originals: informal word 5-gram containment ≥ 0.35 or any shared 13-gram;
+   formal token 5-gram containment ≥ 0.5 (names removed). Herald's `extract_aug` part does
+   contain ProofNet problems (e.g. Rudin 2.24, Artin 11.4.6c, Putnam 2000 A2); a paraphrase of
+   Artin 11.4.6a scored 0.44, which set the thresholds. Removed rows: `contaminated.jsonl`.
+   Training uses no benchmark data, so no cross-fitting is needed.
+3. **Lean 4.28 filter**: every statement must elaborate on the ProofNet-Verified toolchain
+   (Mathlib v4.28.0) with `autoImplicit false`. Herald's `*_extracted` lemmas lose Mathlib's
+   `variable` binders; they are repaired by adding `{X : Type*}` for unbound type variables and
+   `Type*` for unbound universe names, then re-checked. Unknown results (timeouts) are not
+   counted as failures (none expected for statements alone).
+4. **Finalize**: `train.jsonl.gz` rows `{id, source, name, header, informal_stmt, formal_stmt}`.
+
+## Model and training (`train.py`, `run_train.pbs`)
+
+- Prompt: E2's Qwen3 instruction (`QWEN_INSTRUCTION`: exact Lean context + theorem name +
+  informal statement), non-thinking. Target: the theorem in a ```lean4 block ending
+  `:= by sorry`. Loss on the target only.
+- QLoRA: NF4 + double quantization, bf16 compute; LoRA r 64, alpha 128, dropout 0.05 on all
+  attention + MLP projections; paged 8-bit AdamW, lr 2e-4 cosine, 3% warmup; effective batch 64;
+  2 epochs; 1% held out for eval loss.
+
+## Evaluation (E2 protocol)
+
+ProofNet-Verified 4.28, 367 problems, seeds 0-2, n = 8, scored by `score.py` (strict-guard
+BEq+ = thesis default; typecheck). Config `qwen3-8b-e5a` (vLLM LoRA, Qwen's non-thinking
+sampling T 0.7 / top-p 0.8 / top-k 20, 2,048 tokens). Matched baseline: `qwen3-8b-nothink`
+(same prompt and sampling, no adapter). Also compared with E2's Kimina, Goedel and Qwen3
+(thinking).
+
+```bash
+# generate: PBS (one job per model and seed) ...
+qsub -v MODEL=qwen3-8b-nothink,SEED=$s,REPO=$PWD experiments/e2/run_generate.pbs
+qsub -v MODEL=qwen3-8b-e5a,SEED=$s,REPO=$PWD,EXTRA="--lora $PWD/results/e5/train/e5a/adapter" experiments/e2/run_generate.pbs
+# ... or, without the PBS queue, in a CERIT-SC JupyterHub GPU notebook (used for the 3 reported E5a seeds):
+#   experiments/e5/jupyter_generate.sh
+# score with experiments/e2/run_score.pbs (OUT_DIR=results/e5/scored), then once more with TIMEOUT=600,MAX_ATTEMPTS=3
+# tables (scored files: branches e2-results and e5-results):
+python -m experiments.e5.analyze --out results/e5/summary --train data/e5/train.jsonl.gz \
+    results/e2/compact/*.shard*.jsonl results/e5/compact/qwen3-8b-*_s?.jsonl results/e5/recheck_compact/*.jsonl
+```
+
+Flagged rows (Lean timeouts, crashes) are re-scored and never counted as 0 (`aggregate.py --flagged exclude`).
+
+## Results (2026-12-22)
+
+Full tables: `results/e5/summary.md`. Per-sample data, generations and training logs: branch `e5-results`.
+
+| model | TC@1 | BEq+@1 | BEq+@8 | BEq+@1, faithful / flawed originals |
+|---|---|---|---|---|
+| Qwen3-8B, non-thinking (matched baseline) | 11.9 | 1.5 | 2.5 | 2.5 / 0.6 |
+| Qwen3-8B, thinking (E2) | 9.6 | 1.7 | 6.7 | 2.4 / 1.2 |
+| **Qwen3-8B + E5a** | **52.6** | **17.9** | **29.1** | **24.7 / 12.6** |
+| Goedel-Formalizer-V2-8B (E2) | 63.3 | 23.5 | 37.5 | 30.1 / 18.3 |
+| Kimina-Autoformalizer-7B (E2), **trained on ProofNet** | 71.2 | 31.1 | 43.8 | 59.1 / 9.0 |
+
+Mean over 3 seeds; per-seed sd of E5a is at most 0.4 points.
+
+- The fine-tune adds 16.5 points BEq+@1 over the matched baseline (95% CI 13.3 to 19.8). Training
+  took 6.4 h on one GPU; held-out loss 0.128.
+- Goedel stays ahead by 5.6 points at @1 (CI 2.2 to 8.9, Holm p = 0.003) and 8.4 at @8. This is the
+  main comparison. Goedel shows no sign of copying references, but its authors don't disclose where
+  their informal problems come from, so overlap with ProofNet can't be ruled out.
+- Kimina is not a fair comparison. Its training data includes the original ProofNet pairs (arXiv
+  2504.11354, App. C.2.1), and 22.8% of its samples copy the original reference word for word. That
+  inflates its score where the original is faithful and lowers it where the original is flawed (last
+  column; flawed = the ProofNet-Verified audit says the original statement is not faithful). Neither
+  subset shows which model is better.
+- E5a itself: no training statement equals a ProofNet or ProofNet-Verified reference, and 1.2% of its
+  samples match an original (10 problems, all short statements with one natural form; Goedel 1.0%).
+
+Notes on the measurement:
+
+- E5a's answer limit is 2,048 tokens, the baselines' is 4,096 (non-thinking) or 16,384 (thinking). 24 of
+  8,808 E5a answers were cut; the 10 in seed 0 were read and all are endless repetition loops.
+- The E5a seeds ran in a notebook on an A10, the matched baseline on an L40S, with the same vLLM version.
+- Part of seed 0 was scored with a 24 GB cap per Lean process. At the cap Lean fails to read its library
+  files, which was recorded as ill-typed (15 rows). 588 rows were re-scored without the cap: 5 changed
+  (1 now passes BEq+). `score.py` now flags this case. 1 E5a row is still flagged and left out.
+
+## Data built (2026-12-20)
+
+`data/e5/train.jsonl.gz`: **53,370 pairs** = Herald 36,804 (of 50,000 sampled; 14,710 rows
+repaired: unbound type variables, universes, `∑ x in s` syntax) + NuminaMath-LEAN human 16,566.
+Decontamination removed 431 rows (`contaminated.jsonl`). Every statement elaborates on Lean
+4.28 / Mathlib v4.28.0 with `autoImplicit false`; no check timed out. Counts:
+`build_stats.json`, `finalize_stats.json`; per-row Lean results: `candidates.tc.jsonl.gz`.
+Built in the cloud sandbox (3 Lean workers, ~1 h).

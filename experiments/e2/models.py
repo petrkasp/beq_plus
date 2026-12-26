@@ -174,4 +174,17 @@ CONFIGS: dict[str, FormalizerConfig] = {
         chat_template_kwargs={"enable_thinking": False},
         notes="Optional cheap variant; Qwen's recommended non-thinking sampling.",
     ),
+    "qwen3-8b-e5a": FormalizerConfig(
+        key="qwen3-8b-e5a",
+        hf_id="Qwen/Qwen3-8B",
+        build_messages=qwen3_messages,
+        temperature=0.7,
+        top_p=0.8,
+        top_k=20,
+        max_tokens=2048,
+        max_model_len=8192,
+        chat_template_kwargs={"enable_thinking": False},
+        notes="E5a: Qwen3-8B + QLoRA adapter (generate.py --lora DIR), trained on this exact prompt in "
+        "non-thinking mode; sampling = Qwen's non-thinking recommendation, as qwen3-8b-nothink.",
+    ),
 }

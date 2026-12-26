@@ -1,0 +1,45 @@
+#!/bin/bash
+# E5a QLoRA fine-tune of Qwen3-8B (one GPU). Resumable: resubmitting continues from the last
+# checkpoint in OUT (saved every 100 steps).
+#
+# Python env: by default (PY unset) the job builds a throwaway venv on its scratch disk with
+# pip --no-cache-dir (~3 GB, a few minutes), so nothing goes into the quota-limited home.
+# BASE_PYTHON picks the interpreter (default: python3.12, else python3 after `module add`).
+# To use a persistent venv instead, pass PY=/path/to/venv/bin/python.
+# Submit:
+#   qsub -v REPO=$PWD experiments/e5/run_train.pbs
+# Smoke test (50 steps on 2,000 rows, ~15 min):
+#   qsub -l walltime=2:00:00 -v REPO=$PWD,OUT=results/e5/train/smoke,EXTRA="--limit 2000 --max-steps 50" experiments/e5/run_train.pbs
+# Env: DATA (data/e5/train.jsonl.gz), OUT (results/e5/train/e5a), EXTRA, PY.
+# Expected: ~17M training tokens per epoch, 2 epochs; ~4-8 h on an A100/H100, up to ~2x on A40/L40.
+#PBS -N e5_train
+#PBS -l select=1:ncpus=8:ngpus=1:mem=64gb:scratch_local=60gb:gpu_mem=40gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?set REPO}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+DATA="${DATA:-data/e5/train.jsonl.gz}"
+OUT="${OUT:-results/e5/train/e5a}"
+EXTRA="${EXTRA:-}"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+export TOKENIZERS_PARALLELISM=false
+export PIP_NO_CACHE_DIR=1
+trap 'clean_scratch' TERM EXIT
+cd "$REPO"
+if [ -z "${PY:-}" ]; then
+  BASE_PYTHON="${BASE_PYTHON:-$(command -v python3.12 || true)}"
+  if [ -z "$BASE_PYTHON" ]; then
+    module add python/3.10.4-gcc-8.3.0-ovkjwzd || true
+    BASE_PYTHON=python3
+  fi
+  "$BASE_PYTHON" -m venv "$SCRATCHDIR/venv"
+  "$SCRATCHDIR/venv/bin/pip" install -q --upgrade pip
+  "$SCRATCHDIR/venv/bin/pip" install -q -r experiments/e5/requirements-train.txt
+  PY="$SCRATCHDIR/venv/bin/python"
+fi
+"$PY" -c "import torch, transformers, peft, bitsandbytes; print(torch.__version__, transformers.__version__, peft.__version__, bitsandbytes.__version__, torch.cuda.is_available())"
+nvidia-smi --query-gpu=name,memory.total --format=csv || true
+"$PY" -m experiments.e5.train --data "$DATA" --out "$OUT" $EXTRA

@@ -1,0 +1,15 @@
+{
+ "herald:drop_contaminated": 371,
+ "herald:drop_dup": 88776,
+ "herald:drop_len": 117,
+ "herald:drop_parse": 83313,
+ "herald:drop_tactic_state": 201593,
+ "herald:in": 579883,
+ "herald:topical_available": 58369,
+ "numina_human:drop_contaminated": 60,
+ "numina_human:drop_dup": 212,
+ "numina_human:drop_len": 13,
+ "numina_human:drop_parse": 2338,
+ "numina_human:in": 20152,
+ "out": 67529
+}
