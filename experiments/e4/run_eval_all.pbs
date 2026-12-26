@@ -1,0 +1,32 @@
+#!/bin/bash
+# E4 held-out evaluation in one GPU job: both folds x seeds 0-2 with the playbook after 2 epochs
+# (final_playbook). Model selection kept "no playbook" on fold 0, where the protocol's result is E2 itself;
+# fold 1's best playbook is its final one. So these runs give the protocol's result (fold 1 rows + E2 on
+# fold 0) and the effect of always using the learned playbook (all rows).
+#   qsub -v REPO=$PWD,E4_DIR=$HOME/beq_plus_e4 experiments/e4/run_eval_all.pbs
+# Output: $E4_DIR/results/e4/generated/kimina-7b+ace-final_f<k>_s<s>.jsonl (finished files are skipped) and all
+# six together in kimina-7b+ace-final_all.jsonl, the input of one e2/run_score.pbs job.
+#PBS -N e4_eval
+#PBS -l select=1:ncpus=2:ngpus=1:mem=40gb:scratch_local=20gb:gpu_mem=40gb
+#PBS -l walltime=2:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?set REPO}" "${E4_DIR:?set E4_DIR}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+PY="${PY:-$SUBMIT_HOME/beq_plus_e2/.env-e2/bin/python}"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+cd "$REPO"
+GEN_DIR="$E4_DIR/results/e4/generated"
+files=()
+for f in 0 1; do for s in 0 1 2; do
+  out="$GEN_DIR/kimina-7b+ace-final_f${f}_s${s}.jsonl"
+  files+=("$out")
+  [ -s "${out%.jsonl}.meta.json" ] && { echo "== $out exists"; continue; }   # written last by generate.py
+  "$PY" -m experiments.e4.generate --model kimina-7b --seed "$s" --fold "$f" --n 8 --tag ace-final \
+      --playbook "$E4_DIR/results/e4/train/kimina-7b_f${f}/final_playbook.json" --out "$out"
+done; done
+cat "${files[@]}" > "$GEN_DIR/kimina-7b+ace-final_all.jsonl"
+wc -l "$GEN_DIR/kimina-7b+ace-final_all.jsonl"   # 367 problems x 8 samples x 3 seeds = 8,808

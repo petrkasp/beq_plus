@@ -1,0 +1,46 @@
+#!/bin/bash
+# Strict BEq+ for the files of run_goedel.pbs. Starts at once and waits for files that are not there yet (no new
+# PBS job starts during the 23 Dec - 3 Jan break, but running ones finish). Resumable. One job at a time.
+#   qsub -v REPO=$PWD,E3_DIR=$HOME/beq_plus_e3run,E2_DIR=$HOME/beq_plus_e2 experiments/e3/score_goedel.pbs
+#PBS -N e3_goedel_sc
+#PBS -l select=1:ncpus=6:mem=72gb:scratch_local=16gb
+#PBS -l walltime=30:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?}" "${E3_DIR:?}" "${E2_DIR:?}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+PY="${PY:-$E2_DIR/.env-score/bin/python}"
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+cd "$REPO"
+R="$E3_DIR/results/e3"
+left=()
+for s in ${SEEDS:-0 1 2}; do for m in goedel-v2-8b+resample+sem-qwen3 qwen3-8b+repair-from-goedel qwen3-8b+repair-from-goedel+sem; do
+  left+=("${m}_s$s")
+done; done
+declare -A tries
+while [ "${#left[@]}" -gt 0 ]; do
+  rest=(); worked=0
+  for name in "${left[@]}"; do
+    if [ ! -s "$R/generated/$name.meta.json" ]; then rest+=("$name"); continue; fi   # written last
+    worked=1; tries[$name]=$(( ${tries[$name]:-0} + 1 ))
+    echo "=== $(date -Is) scoring $name"
+    if "$PY" score.py --predictions "$R/generated/$name.jsonl" --out "$R/scored/$name.jsonl" --workers "${WORKERS:-6}" \
+        --timeout 600 --max-attempts 3 --lean-project "${LEAN_PROJECT:-$SUBMIT_HOME/lean428}" \
+        --reuse "$E2_DIR/results/e2/scored" "$R/scored"; then
+      echo "=== $(date -Is) $name scored"
+    elif [ "${tries[$name]}" -lt 3 ]; then
+      echo "=== $(date -Is) $name failed, trying again later"; rest+=("$name")
+    else
+      echo "=== $(date -Is) $name failed 3 times, giving up"
+    fi
+  done
+  left=("${rest[@]}")
+  [ "${#left[@]}" -gt 0 ] || break
+  if [ "$SECONDS" -ge $(( ${WAIT_HOURS:-24} * 3600 )) ]; then echo "=== no longer waiting for: ${left[*]}"; exit 1; fi
+  [ "$worked" = 1 ] || sleep "${POLL_S:-120}"
+done
+echo "=== $(date -Is) ALL SCORED"

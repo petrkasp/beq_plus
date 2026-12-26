@@ -19,6 +19,7 @@ from pathlib import Path
 KEEP = ["id", "model", "seed", "sample_idx", "prediction", "typecheck", "beq_plus", "error", "lean_timeouts",
         "completion_tokens", "prompt_tokens", "finish_reason", "truncated", "model_opens", "n_aux_decls",
         "used_fence", "score_time_s", "scorer_rev"]
+OPTIONAL = ["fold"]   # E4 rows
 
 
 def main() -> None:
@@ -43,7 +44,7 @@ def main() -> None:
                 latest[(r["id"], r["model"], r["seed"], r["sample_idx"])] = r
         with (out_dir / p.name).open("w") as f:
             for r in latest.values():
-                c = {k: r.get(k) for k in KEEP}
+                c = {k: r.get(k) for k in KEEP} | {k: r[k] for k in OPTIONAL if k in r}
                 c["typecheck_errors"] = [e[: args.max_error_chars] for e in (r.get("typecheck_errors") or [])[:3]]
                 f.write(json.dumps(c, ensure_ascii=False) + "\n")
                 pool[r["model"]].append(r)

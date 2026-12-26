@@ -16,6 +16,8 @@ import argparse
 import json
 from pathlib import Path
 
+from pnv_data import split_by_original
+
 from ..e2.aggregate import load_rows, summarize, to_markdown
 
 
@@ -35,8 +37,18 @@ def main() -> None:
             and (a.baseline_model is None or r["model"] == a.baseline_model)]
     summary = summarize(rows + base, a.ks, len(ids), None, a.flagged)
     summary["folds"] = sorted({r.get("fold") for r in rows if r.get("fold") is not None})
-    Path(a.out + ".json").write_text(json.dumps(summary, indent=2))
     md = f"Problems: {len(ids)} (folds {summary['folds']})\n\n" + to_markdown(summary, a.ks)
+    # Kimina was trained on ProofNet's original statements (see split_by_original), so also show both parts.
+    summary["parts"] = {}
+    parts = {f"Problems with a {name} ProofNet statement": keep & ids for name, keep in split_by_original().items()}
+    for f in summary["folds"]:   # each fold has its own playbook
+        parts[f"Fold {f}"] = {r["id"] for r in rows if r.get("fold") == f}
+    for name, keep in parts.items():
+        if keep:
+            part = summarize([r for r in rows + base if r["id"] in keep], a.ks, len(keep), None, a.flagged)
+            summary["parts"][name] = part
+            md += f"\n## {name} ({len(keep)})\n\n" + to_markdown(part, a.ks)
+    Path(a.out + ".json").write_text(json.dumps(summary, indent=2))
     Path(a.out + ".md").write_text(md)
     print(md)
 

@@ -20,10 +20,12 @@ def test_playbook_ops_dedup_and_refine():
         {"op": "ADD", "section": "Mathlib names", "content": "Write `Module.finrank`, not `FiniteDimensional.finrank`."},
         {"op": "ADD", "section": "Lean syntax", "content": "write `Module.finrank` not `FiniteDimensional.finrank`"},
         {"op": "ADD", "section": "types", "content": "Cast naturals to ℝ explicitly with `(n : ℝ)`."},
+    ], step=1)
+    log += pb.apply([
         {"op": "EDIT", "id": "b0001", "content": "Use `Module.finrank` (Mathlib 4.28)."},
         {"op": "REMOVE", "id": "b0099"},
         {"op": "FOO"},
-    ], step=1)
+    ], step=2)
     assert [l["result"] for l in log] == ["ok", "duplicate_of:b0001", "ok", "ok", "unknown_id", "unknown_op"]
     assert pb.bullets[0].section == "Mathlib names and API (Lean 4.28)"
     assert pb.bullets[1].section == "Types, coercions and casts"
@@ -34,6 +36,56 @@ def test_playbook_ops_dedup_and_refine():
     pb.add("Lean syntax", "x" * 50)
     assert pb.refine(budget) == ["b0003"]  # lowest score goes first
     assert Playbook.from_dict(pb.to_dict()).render() == pb.render()
+
+
+def test_edit_remove_only_reach_bullets_the_curator_saw():
+    """Smoke job 26530927: the curator copied the prompt's example ops (EDIT b0003, REMOVE b0002); at step 2
+    the REMOVE deleted the bullet its own ADD had just been given as b0002."""
+    import re
+    from types import SimpleNamespace
+    from experiments.e4.prompts import curator_messages, reflector_messages
+
+    pb = Playbook()
+    pb.add("types", "Use {x | ...} for sets, not {x // ...} subtypes.", 1)   # b0001, shown to the curator
+    log = pb.apply([
+        {"op": "ADD", "section": "Faithfulness", "content": "Include typeclass instances such as [FiniteDimensional K V]."},
+        {"op": "EDIT", "id": "b0001", "content": "Use {x | ...} for sets and Set.Infinite S for infinite sets."},
+        {"op": "REMOVE", "id": "b0002"},
+        {"op": "EDIT", "id": "b0002", "content": "something else"},
+    ], step=2)
+    assert [l["result"] for l in log] == ["ok", "ok", "unknown_id", "unknown_id"]
+    assert [b.id for b in pb.bullets] == ["b0001", "b0002"]
+    assert pb.get("b0001").content.endswith("Set.Infinite S for infinite sets.")
+    assert pb.get("b0002").content.startswith("Include typeclass instances")
+    assert pb.apply([{"op": "REMOVE", "id": "b0002"}], step=3)[0]["result"] == "ok"   # shown now
+
+    ids = re.compile(r"\bb\d{4}\b")
+    cur = curator_messages(Playbook(), [{"diagnosis": "d", "lessons": ["l"]}], 1, 2, 6000, 4, 400)[0]["content"]
+    assert not ids.search(cur) and "use only ADD" in cur
+    prob = SimpleNamespace(header="import Mathlib", helper="", informal_stmt="Prove 1 = 1.")
+    ref = reflector_messages(prob, "theorem X : 1 = 1 := sorry", "", [{"prediction": "theorem X : 1 = 1"}])[0]["content"]
+    assert not ids.search(ref) and "bullet_tags is []" in ref
+
+
+def test_reference_lessons_never_reach_the_playbook():
+    """Smoke job 26530927: 3 of 29 lessons only made sense next to the reference, which Kimina never sees."""
+    from experiments.e4.prompts import CURATOR_PROMPT, REFLECTOR_PROMPT, format_reflections
+
+    text = format_reflections([{"diagnosis": "Compared with the reference, the hypothesis is missing.", "lessons": [
+        "Match the conclusion structure of the reference formalization to ensure equivalence.",
+        "Include [FiniteDimensional K V] when using Module.finrank."]},
+        {"diagnosis": "d", "lessons": ["Cross-check the hypotheses against the Reference."]}])
+    assert "Match the conclusion" not in text and "Cross-check" not in text
+    assert "FiniteDimensional K V" in text and "  (none)" in text
+    pb = Playbook()
+    assert pb.apply([{"op": "ADD", "section": "Faithfulness", "content": "Verify that quantifiers match the reference's structure."}],
+                    step=1)[0]["result"] == "mentions_reference"
+    pb.add("types", "Use {x | ...} for sets.", 1)   # add() itself (hand-written playbooks) is not filtered
+    log = pb.apply([{"op": "EDIT", "id": "b0001", "content": "Use {x | ...} for sets, as in the reference."},
+                    {"op": "ADD", "section": "types", "content": "Check the reference formalization first."}], step=2)
+    assert [l["result"] for l in log] == ["mentions_reference", "mentions_reference"]
+    assert pb.get("b0001").content == "Use {x | ...} for sets." and len(pb) == 1
+    assert "never see a reference" in REFLECTOR_PROMPT and "never refer to a reference formalization" in CURATOR_PROMPT
 
 
 def test_playbook_add_limit_and_md(tmp_path):

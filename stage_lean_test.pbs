@@ -1,0 +1,69 @@
+#!/bin/bash
+# Times Lean start-up on a compute node: the NFS project (as jobs ran before stage_lean.sh) against
+# the staged bundle. Small CPU job; run it after `stage_lean.sh pack`:
+#   qsub -v REPO=$PWD stage_lean_test.pbs
+# Output (e.g. lean_stage_test.o<id>) lists the seconds for each step.
+#PBS -N lean_stage_test
+#PBS -l select=1:ncpus=4:mem=24gb:scratch_local=16gb
+#PBS -l walltime=1:00:00
+#PBS -j oe
+
+set -uo pipefail
+: "${REPO:?set REPO}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+NFS_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+PY="${PY:-$SUBMIT_HOME/beq_plus_e2/.env-score/bin/python}"
+
+echo "node $(hostname), $(nproc) cpus, $(date -Is); zstd: $(command -v zstd || echo MISSING)"
+printf 'import Mathlib\n#check Nat.succ_le_of_lt\n' > "$SCRATCHDIR/t.lean"
+cat > "$SCRATCHDIR/li.py" <<'EOF'
+import sys, time
+from lean_interact import AutoLeanServer, Command, LeanREPLConfig
+from lean_interact.project import LocalProject
+t = time.time()
+cfg = LeanREPLConfig(project=LocalProject(directory=sys.argv[1], auto_build=False))
+srv = AutoLeanServer(cfg)
+srv.run(Command(cmd="import Mathlib"), timeout=3600)
+print(f"LeanInteract config + server start + import Mathlib: {time.time() - t:.0f} s", flush=True)
+EOF
+step() {  # step LABEL CMD...: prints the seconds a command took
+  local label=$1 s=$SECONDS; shift
+  if "$@" > "$SCRATCHDIR/step.out" 2>&1; then echo "  $((SECONDS - s)) s  $label"
+  else echo "  $((SECONDS - s)) s  $label  (FAILED, exit $?)"; tail -5 "$SCRATCHDIR/step.out"; fi
+}
+
+echo "1) NFS project ($NFS_PROJECT), elan toolchain on NFS"
+(
+  export PATH="$ELAN_HOME/bin:$PATH"; cd "$NFS_PROJECT" || exit 1
+  step "git diff HEAD in mathlib (lake env runs this in all 9 packages)" git -C .lake/packages/mathlib diff HEAD --exit-code
+  step "lake env lean: import Mathlib, cold" lake env lean "$SCRATCHDIR/t.lean"
+  step "lake env lean: import Mathlib, warm" lake env lean "$SCRATCHDIR/t.lean"
+)
+
+echo "2) staged bundle"
+LEAN_PROJECT="$NFS_PROJECT"
+s=$SECONDS
+source "$REPO/stage_lean.sh" && stage_lean
+echo "  $((SECONDS - s)) s  read bundle from NFS + unpack to scratch"
+if [ "$LEAN_PROJECT" != "$NFS_PROJECT" ]; then
+  ( cd "$LEAN_PROJECT" && step "lake env lean: import Mathlib (staged)" lake env lean "$SCRATCHDIR/t.lean" )
+  python3 -I - "$(dirname "$LEAN_PROJECT")" <<'EVICT'
+import os, sys
+for d, _, fs in os.walk(sys.argv[1]):
+    for f in fs:
+        try:
+            fd = os.open(os.path.join(d, f), os.O_RDONLY)
+            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+            os.close(fd)
+        except OSError:
+            pass
+EVICT
+  ( cd "$LEAN_PROJECT" && step "lake env lean: import Mathlib (staged, page cache dropped)" lake env lean "$SCRATCHDIR/t.lean" )
+  [ -x "$PY" ] && "$PY" "$SCRATCHDIR/li.py" "$LEAN_PROJECT"
+else
+  echo "  staging did not happen (see the message above)"
+fi
+echo "done $(date -Is)"
