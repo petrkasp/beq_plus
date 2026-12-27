@@ -1,7 +1,8 @@
 #!/bin/bash
 # Scores follow-up runs inside a Kubernetes CPU job (k8s_score.yaml), when PBS starts no jobs.
 #   RUNS="n3k noaug" BENCH="pnv fate" WORK=/scratch DEST=/work/followup bash experiments/e5/k8s_score.sh
-# The first job downloads Lean 4.28 + Mathlib and keeps an archive in LEAN_STORE for the later ones.
+# Lean 4.28 + Mathlib come from LEAN_STORE: the bundle of `stage_lean.sh pack` (lean428.tar.zst, upload it once),
+# else an archive left by an earlier job, else the first job downloads them (slow: mathlib4 cloned at 0.6 MB/s).
 # Resumable: finished rows are skipped. Runs whose generated files are missing are skipped with a message.
 # Each Lean process is capped (LEAN_MEM_MB of address space, about 6 GB of it the mapped Mathlib files), so that
 # one heavy problem can't take the whole container down. Rows that hit the cap are flagged, never counted as
@@ -13,12 +14,19 @@ WORKERS="${WORKERS:-3}"
 LEAN_MEM_MB="${LEAN_MEM_MB:-14000}"
 LEAN_STORE="${LEAN_STORE:-/work/lean}"
 export ELAN_HOME="$WORK/lean/elan"
-export PATH="$ELAN_HOME/bin:$PATH"
+export PATH="$WORK/lean/toolchain/bin:$ELAN_HOME/bin:$PATH"   # toolchain/: from the bundle
 PROJECT="$WORK/lean/lean428"
 
 if [ ! -f "$WORK/lean/.ready" ]; then
   mkdir -p "$WORK/lean" "$LEAN_STORE"
-  if [ -f "$LEAN_STORE/lean428.tar" ]; then
+  if [ -f "$LEAN_STORE/lean428.tar.zst" ]; then
+    uv run -q --no-project --with zstandard python -c "
+import sys, tarfile, zstandard
+with open(sys.argv[1], 'rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as z, tarfile.open(fileobj=z, mode='r|') as t:
+    t.extractall(sys.argv[2], filter='tar')
+" "$LEAN_STORE/lean428.tar.zst" "$WORK/lean"
+    mv "$WORK/lean/project" "$PROJECT"
+  elif [ -f "$LEAN_STORE/lean428.tar" ]; then
     tar xf "$LEAN_STORE/lean428.tar" -C "$WORK/lean"
   else
     curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
