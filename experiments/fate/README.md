@@ -42,6 +42,7 @@ word, without names, comments and spaces; 3 seeds x 8 samples:
 | MathForm-8B | not run (trained on some of it) | 0.28% | 5 | 2.4% |
 | Qwen3-8B fine-tuned (E5a) | 1.2% | 0.08% | 1 | 4.1% |
 | Qwen3-8B, no thinking | 0.1% | 0.00% | 0 | 0.1% |
+| Qwen3-8B, thinking | 0.3% | 0.09% | 1 | 0.4% |
 
 Kimina does not stand out on FATE as it does on ProofNet. The check finds only literal copies: a model can have seen a
 problem without reproducing its reference.
