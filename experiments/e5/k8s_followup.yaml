@@ -2,6 +2,8 @@
 # One template per run; k8s_submit.sh fills in __RUN__ and applies it. Results stay on the volume e5-work:
 #   /work/followup/<run>/ (checkpoints, adapter), /work/followup/generated/ (outputs).
 # Personal project quota: 20 CPU / 40 GB requests, so two of these run at a time and the rest wait.
+# A 20 GB slice of an A100 may be free when no whole GPU is: replace nvidia.com/gpu by nvidia.com/mig-2g.20gb
+# (both places), delete the `affinity` block and set GPU_MEM to 0.96.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -40,6 +42,7 @@ spec:
         - {name: RUN, value: "__RUN__"}
         - {name: BRANCH, value: "__BRANCH__"}
         - {name: MICRO, value: "4"}
+        - {name: GPU_MEM, value: "0.90"}
         - {name: HOME, value: /scratch}
         - {name: UV_CACHE_DIR, value: /scratch/uv-cache}
         - {name: HF_HOME, value: /work/hf}

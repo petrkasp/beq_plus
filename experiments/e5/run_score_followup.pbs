@@ -2,7 +2,8 @@
 # Scores the generated files (ProofNet-Verified and FATE) of one follow-up run (strict-guard BEq+), then retries flagged rows with a
 # longer timeout. Memory: E5a's Sylow and cardinality problems need over 10 GB per Lean process, so 6 workers
 # get 120 GB. Statements already scored for E5a and its baseline are reused.
-#   qsub -N e5s_n3k -W depend=afterok:<job> -v REPO=$PWD,RUN=n3k experiments/e5/run_score_followup.pbs
+#   qsub -N e5s_n3k -v REPO=$PWD,RUN=n3k experiments/e5/run_score_followup.pbs
+# Submit it once the generated files exist: PBS here loses afterok links between jobs.
 # Env: PY (default $PBS_O_HOME/beq_plus_e2/.env-score/bin/python). Resumable.
 #PBS -N e5_score_followup
 #PBS -l select=1:ncpus=8:mem=120gb:scratch_local=16gb
@@ -28,7 +29,7 @@ for b in "" _fate; do
     for t in "120 2" "600 3"; do
       set -- $t
       "$PY" score.py --predictions "$D/generated$b/$f.jsonl" --out "$D/scored$b/$f.jsonl" --workers 6 \
-          --timeout "$1" --warmup-timeout 3600 --max-attempts "$2" --reuse results/e5/scored \
+          --timeout "$1" --warmup-timeout 3600 --max-attempts "$2" --reuse results/e5/scored --universe-retry \
           --lean-project "$LEAN_PROJECT" || status=$?
     done
   done

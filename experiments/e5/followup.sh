@@ -13,6 +13,7 @@
 # hold the outputs, qwen3-8b-e5-<RUN>_s<seed>.jsonl.
 # Safe to run again: training resumes from the last checkpoint, finished seeds are skipped.
 # MICRO: sequences per step on the GPU (default 8; 4 on 24 GB cards). The effective batch stays 64.
+# GPU_MEM: share of the GPU memory for vLLM (default 0.90; 0.96 on a 20 GB MIG slice).
 set -euo pipefail
 : "${RUN:?set RUN}" "${WORK:?set WORK}" "${DEST:?set DEST}"
 SEEDS="${SEEDS:-0 1 2}"
@@ -65,7 +66,7 @@ generate() {  # dataset, output directory
   for s in $SEEDS; do
     out="$DEST/$2/${NAME}_s$s"
     if [ -f "$out.meta.json" ]; then echo "$out: already done"; continue; fi
-    "$PY_GEN" -m experiments.e2.generate --model "$MODEL" --run-name "$NAME" --seed "$s" --n 8 --dataset "$1" \
+    "$PY_GEN" -m experiments.e2.generate --model "$MODEL" --run-name "$NAME" --seed "$s" --n 8 --dataset "$1" --gpu-mem "${GPU_MEM:-0.90}" \
         --lora "$DEST/$RUN/adapter" --out "$WORK/$2/${NAME}_s$s.jsonl"
     cp "$WORK/$2/${NAME}_s$s.jsonl" "$DEST/$2/"
     cp "$WORK/$2/${NAME}_s$s.meta.json" "$DEST/$2/"    # last: marks the seed as finished
