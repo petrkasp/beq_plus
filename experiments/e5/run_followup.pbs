@@ -1,0 +1,19 @@
+#!/bin/bash
+# PBS wrapper of followup.sh: fine-tune + generation in one GPU job.
+#   qsub -N e5_n3k -l walltime=4:00:00 -v REPO=$PWD,RUN=n3k experiments/e5/run_followup.pbs
+# Then score the 3 files (CPU): run_score_followup.pbs with the same RUN and -W depend=afterok:<job>.
+# Env: BASE_PYTHON (python3.12), GEN_REPO (checkout with E2's .env-e2, default $PBS_O_HOME/beq_plus_e2).
+#PBS -N e5_followup
+#PBS -l select=1:ncpus=4:ngpus=1:mem=48gb:scratch_local=40gb:gpu_mem=40gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+set -euo pipefail
+: "${REPO:?set REPO}" "${RUN:?set RUN}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+export BASE_PYTHON="${BASE_PYTHON:-$SUBMIT_HOME/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12}"
+export PY_GEN="${GEN_REPO:-$SUBMIT_HOME/beq_plus_e2}/.env-e2/bin/python"
+trap 'clean_scratch' TERM EXIT
+cd "$REPO"
+RUN="$RUN" WORK="$SCRATCHDIR/work" DEST="$REPO/results/e5/followup" bash experiments/e5/followup.sh

@@ -96,6 +96,7 @@ def main() -> None:
     ap.add_argument("--tensor-parallel", type=int, default=1)
     ap.add_argument("--gpu-mem", type=float, default=0.90)
     ap.add_argument("--lora", default=None, help="LoRA adapter dir (E5a fine-tune), applied with vLLM's LoRA support")
+    ap.add_argument("--run-name", default=None, help="`model` field of the rows (default: --model); names adapter variants")
     ap.add_argument("--max-lora-rank", type=int, default=64)
     args = ap.parse_args()
 
@@ -104,7 +105,7 @@ def main() -> None:
     cfg = CONFIGS[args.model]
     if args.model.endswith("-e5a") and not args.lora:
         ap.error(f"{args.model} needs --lora (the fine-tuned adapter)")
-    run_name = cfg.key + ("+ctx" if args.with_context else "")
+    run_name = (args.run_name or cfg.key) + ("+ctx" if args.with_context else "")
     problems = load_problems(args.dataset, args.limit)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

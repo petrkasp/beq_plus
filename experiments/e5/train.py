@@ -12,6 +12,13 @@ dropout 0.05 on all attention and MLP projections; AdamW (paged, 8-bit), lr 2e-4
 3% warmup, effective batch 64 sequences, 2 epochs; 1% of the data held out for eval loss.
 
   python -m experiments.e5.train --data data/e5/train.jsonl --out results/e5/train/e5a
+
+Ablations (see README, "Follow-up runs"): `--n-train N` uses the first N training rows after the seeded
+shuffle, so smaller sets are nested in larger ones; `--source herald|numina_human` keeps one source;
+`--lean-only` hides the informal statement and the theorem name from the prompt, so the model sees the same
+Lean code but nothing to translate. `--val-ids` fixes the held-out rows (E5a's), so that eval losses are
+comparable between runs.
+
 Resumes from the last checkpoint in --out. Writes the LoRA adapter to <out>/adapter.
 """
 
@@ -21,6 +28,7 @@ import argparse
 import gzip
 import json
 import random
+import re
 from pathlib import Path
 
 from experiments.e2.models import Problem, qwen3_messages
@@ -32,11 +40,30 @@ def answer_text(formal_stmt: str) -> str:
     return f"```lean4\n{formal_stmt.strip()}\n```"
 
 
-def build_example(tok, row: dict, max_len: int) -> dict | None:
-    p = Problem(name=row["name"], informal_stmt=row["informal_stmt"], header=row["header"], helper="")
-    prompt = tok.apply_chat_template(qwen3_messages(p), tokenize=False, add_generation_prompt=True,
-                                     enable_thinking=False)
-    completion = answer_text(row["formal_stmt"]) + tok.eos_token + "\n"  # eos = <|im_end|>
+LEAN_ONLY_PROMPT = """Write a single Lean 4 theorem statement using Mathlib.
+
+The theorem will be checked in exactly this context:
+```lean4
+{header}
+```
+
+Requirements:
+- Use the theorem name `X`.
+- Do not prove it: end the statement with `:= by sorry`.
+- Do not repeat the imports or the context; output only the theorem.
+- Put the final theorem in a single ```lean4 code block at the end of your answer."""
+
+
+def build_example(tok, row: dict, max_len: int, lean_only: bool = False) -> dict | None:
+    formal = row["formal_stmt"]
+    if lean_only:
+        messages = [{"role": "user", "content": LEAN_ONLY_PROMPT.format(header=row["header"].strip())}]
+        formal = re.sub(r"\btheorem\s+\S+", "theorem X", formal, count=1)  # names describe the content
+    else:
+        messages = qwen3_messages(Problem(name=row["name"], informal_stmt=row["informal_stmt"],
+                                          header=row["header"], helper=""))
+    prompt = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    completion = answer_text(formal) + tok.eos_token + "\n"  # eos = <|im_end|>
     p_ids = tok(prompt, add_special_tokens=False)["input_ids"]
     c_ids = tok(completion, add_special_tokens=False)["input_ids"]
     if len(p_ids) + len(c_ids) > max_len:
@@ -59,6 +86,10 @@ def main() -> None:
     ap.add_argument("--max-len", type=int, default=2048)
     ap.add_argument("--val-frac", type=float, default=0.01)
     ap.add_argument("--limit", type=int, default=None, help="first N rows (smoke test)")
+    ap.add_argument("--n-train", type=int, default=None, help="use the first N training rows after the shuffle")
+    ap.add_argument("--source", default=None, help="train on rows of this source only")
+    ap.add_argument("--lean-only", action="store_true", help="hide what is to be translated (control)")
+    ap.add_argument("--val-ids", default=None, help="JSON list of row ids to hold out instead of --val-frac")
     ap.add_argument("--max-steps", type=int, default=-1)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-4bit", action="store_true", help="bf16 LoRA instead of QLoRA")
@@ -77,15 +108,25 @@ def main() -> None:
     text = gzip.open(args.data, "rt").read() if args.data.endswith(".gz") else Path(args.data).read_text()
     rows = [json.loads(l) for l in text.splitlines() if l.strip()][: args.limit]
     random.Random(args.seed).shuffle(rows)
-    exs, dropped = [], 0
-    for r in rows:
-        e = build_example(tok, r, args.max_len)
-        if e is None:
-            dropped += 1
-        else:
-            exs.append({**e, "id": r["id"]})
-    n_val = max(1, int(len(exs) * args.val_frac))
-    val, train = exs[:n_val], exs[n_val:]
+    if args.val_ids:
+        held_out = set(json.loads(Path(args.val_ids).read_text()))
+        val_rows, train_rows = [r for r in rows if r["id"] in held_out], [r for r in rows if r["id"] not in held_out]
+    else:
+        n_val = max(1, int(len(rows) * args.val_frac))
+        val_rows, train_rows = rows[:n_val], rows[n_val:]
+    if args.source:
+        train_rows = [r for r in train_rows if r["source"] == args.source]
+    train_rows = train_rows[: args.n_train]
+    dropped = 0
+
+    def examples(rs: list[dict], lean_only: bool) -> list[dict]:
+        nonlocal dropped
+        out = [{**e, "id": r["id"]} for r in rs if (e := build_example(tok, r, args.max_len, lean_only))]
+        dropped += len(rs) - len(out)
+        return out
+
+    # The held-out loss is always on the translation task, also for the --lean-only control.
+    val, train = examples(val_rows, False), examples(train_rows, args.lean_only)
     n_tok = sum(len(e["input_ids"]) for e in train)
     info = {"n_rows": len(rows), "dropped_too_long": dropped, "n_train": len(train), "n_val": len(val),
             "train_tokens": n_tok, "args": vars(args)}
