@@ -42,14 +42,14 @@ import time
 from pathlib import Path
 
 from lean_env import add_lean_args, make_repl_config
-from parallel import _call, make_pool
+from parallel import STALL_S, imap_restarting, make_pool
 from pnv_data import load_problems as load_pnv
 
 from ..e2.generate import load_problems as load_e2_problems
 from ..e2.generate import postprocess
 from ..e2.models import CONFIGS, _context_block
 from .feedback import answer_for_history, check_task, feedback_message
-from .formalizers import make_formalizer
+from .formalizers import chat_cached, make_formalizer
 
 STRATEGIES = ("repair", "resample")
 
@@ -90,16 +90,18 @@ def single_turn_repair(first: list[dict], turn: dict, check: dict, feedback: str
 
 
 class LeanPool:
-    """Persistent pool of Lean REPLs (one per worker), reused across rounds."""
+    """Pool of Lean REPLs (one per worker). Started for every round, so Lean holds no memory while the model
+    generates, and restarted when a worker is killed (parallel.imap_restarting)."""
 
     def __init__(self, args):
         config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
         warm = "import Mathlib" if args.warmup_timeout > 0 else None
-        self.pool = make_pool(config, check_task, args.workers, warm, args.warmup_timeout)
+        self.new_pool = lambda: make_pool(config, check_task, args.workers, warm, args.warmup_timeout)
+        self.stall = STALL_S + args.warmup_timeout
 
     def check(self, tasks: list[dict]) -> dict:
         out = {}
-        for res in self.pool.imap_unordered(_call, tasks):
+        for res in imap_restarting(self.new_pool, tasks, stall=self.stall) if tasks else ():
             if "check" in res:
                 out[res["key"]] = res["check"]
             else:  # the worker crashed on this task: an infrastructure failure, never a verdict
@@ -108,7 +110,7 @@ class LeanPool:
         return out
 
     def close(self):
-        self.pool.terminate()
+        pass   # check() closes its own pool
 
 
 def is_infra(check: dict) -> bool:
@@ -125,6 +127,18 @@ def load_init(path: str, run_model: str | None, seed: int) -> dict:
                 r = json.loads(line)
                 if r.get("seed") == seed and (run_model is None or r.get("model") == run_model):
                     rows[(r["id"], r["sample_idx"])] = r
+    return rows
+
+
+def load_turn0(path: str, seed: int) -> dict:
+    """Finished loop output -> {(id, sample_idx): its turn 0 with the Lean check}, so that a run which starts
+    from the same drafts need not check them again. Checks that Lean failed on are left out."""
+    rows = {}
+    with open(path) as f:
+        for r in map(json.loads, filter(str.strip, f)):
+            t = r["turns"][0] if r.get("turns") else {}
+            if r["seed"] == seed and t.get("check") and not is_infra(t["check"]):
+                rows[(r["id"], r["sample_idx"])] = {k: v for k, v in t.items() if k != "feedback"}
     return rows
 
 
@@ -172,6 +186,7 @@ def run(args, pool_factory=None, formalizer=None) -> None:
     else:
         state = new_state(problems, args.n, cfg, args.with_context)
     init = load_init(args.init_from, args.init_model, args.seed) if args.init_from else None
+    turn0 = load_turn0(args.init_checks, args.seed) if getattr(args, "init_checks", None) else {}
 
     pool = (pool_factory or LeanPool)(args)
     gen_seconds = 0.0
@@ -190,15 +205,17 @@ def run(args, pool_factory=None, formalizer=None) -> None:
                     r = init.get((s["id"], s["sample_idx"]))
                     if r is None:
                         raise SystemExit(f"--init-from has no row for {s['id']} sample {s['sample_idx']} seed {args.seed}")
+                    known = turn0.get((s["id"], s["sample_idx"]), {})
+                    if known.get("prediction") != r.get("prediction"):
+                        known = {}   # not the same draft
                     s["turns"].append({
                         "turn": 0, "source": "init", "prediction": r.get("prediction"), "raw_output": r.get("raw_output", ""),
                         "finish_reason": r.get("finish_reason"), "prompt_tokens": r.get("prompt_tokens", 0),
                         "completion_tokens": r.get("completion_tokens", 0), "truncated": r.get("truncated", False),
+                        **({"check": known["check"]} if known else {}),
                     })
                     s["needs_check"] = True
                 if fresh:
-                    if formalizer is None:
-                        formalizer = make_formalizer(args, args.seed)
                     convs, seeds = [], []
                     for s in fresh:
                         t = len(s["turns"])
@@ -208,7 +225,13 @@ def run(args, pool_factory=None, formalizer=None) -> None:
                             convs.append(initial_messages(cfg, by_name[s["id"]], args.with_context))
                         seeds.append(turn_seed(args.seed, s["pidx"], s["sample_idx"], t))
                     t0 = time.time()
-                    comps = formalizer.chat(convs, seeds)
+
+                    def engine():
+                        nonlocal formalizer
+                        formalizer = formalizer or make_formalizer(args, args.seed)
+                        return formalizer
+
+                    comps = chat_cached(engine, convs, seeds, getattr(args, "gen_cache", None))
                     gen_seconds += time.time() - t0
                     for s, c in zip(fresh, comps):
                         pp = postprocess(cfg, c.text, c.finish_reason)
@@ -222,8 +245,10 @@ def run(args, pool_factory=None, formalizer=None) -> None:
             # ---- check (retry infrastructure failures once with a longer timeout)
             pending = [s for s in active if s["needs_check"]]
             t0 = time.time()
-            checks = {}
-            todo, timeout = pending, args.timeout
+            key = lambda s: (s["id"], s["sample_idx"])  # noqa: E731
+            last_check = {key(s): s["turns"][-1].get("check") for s in pending}
+            checks = {k: c for k, c in last_check.items() if c and not is_infra(c)}   # from --init-checks
+            todo, timeout = [s for s in pending if key(s) not in checks], args.timeout
             for attempt in range(2):
                 tasks = [
                     {"key": (s["id"], s["sample_idx"]), "name": s["id"], "header": pnv[s["id"]].src_header,
@@ -286,7 +311,7 @@ def run(args, pool_factory=None, formalizer=None) -> None:
                 "turns": s["turns"],
             }, ensure_ascii=False) + "\n")
     meta = {
-        "model": model_tag, "hf_id": cfg.hf_id, "seed": args.seed, "n": args.n, "n_problems": len(problems),
+        "model": model_tag, "hf_id": getattr(args, "model_path", None) or cfg.hf_id, "seed": args.seed, "n": args.n, "n_problems": len(problems),
         "max_turns": args.max_turns, "strategy": args.strategy, "backend": args.backend,
         "repair_format": args.repair_format,
         "init_from": args.init_from, "feedback_context": ctx_in_feedback,
@@ -315,6 +340,9 @@ def main() -> None:
                     help="show the Lean header in repair feedback (auto: if the first prompt did not)")
     ap.add_argument("--init-from", default=None, help="E2 generated JSONL to take turn 0 from (same --seed)")
     ap.add_argument("--init-model", default=None, help="model field to select in --init-from (default: any)")
+    ap.add_argument("--init-checks", default=None, help="finished loop output with the same turn 0 (e.g. the drafter's "
+                                                        "+resample file): reuse its Lean checks of turn 0")
+    ap.add_argument("--gen-cache", default=None, help="store answers here as they are generated and reuse them on resume")
     # formalizer backend
     ap.add_argument("--backend", choices=("vllm", "openai", "scripted"), default="vllm")
     ap.add_argument("--model-path", default=None)
