@@ -21,6 +21,6 @@ for s in ${SEEDS//+/ }; do
   in="$IN_DIR/${MODEL}_s$s.jsonl"
   [ -s "$in" ] || { echo "missing $in" >&2; exit 1; }
   # --reuse without paths: identical statements in one file are scored once
-  "$PY" score.py --predictions "$in" --out "$OUT_DIR/${MODEL}_s$s.jsonl" --reuse --universe-retry \
+  "$PY" score.py --predictions "$in" --out "$OUT_DIR/${MODEL}_s$s.jsonl" --reuse --universe-retry --model-opens \
       --workers "${WORKERS:-6}" --timeout "${TIMEOUT:-120}" --warmup-timeout 3600 --lean-project "$HOME_/lean428"
 done
