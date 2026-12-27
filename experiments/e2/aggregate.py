@@ -53,6 +53,16 @@ def load_rows(paths: list[str]) -> list[dict]:
     return list(latest.values())
 
 
+def use_verdict(rows: list[dict], verdict: str) -> list[dict]:
+    """Rows whose `beq_plus` is the chosen verdict, so that all the code below works on either."""
+    if verdict == "beq_plus":
+        return rows
+    from universe_retry import TABLE, load_table, with_universes  # needs LeanInteract, which aggregation does not
+
+    table = load_table() if Path(TABLE).exists() else {}
+    return [{**r, "beq_plus": r[verdict]} for r in with_universes(rows, table)]
+
+
 # Errors that come from the scoring infrastructure, not from the prediction. A sample with one of
 # these was not really scored, so by default it is left out (never counted as a failure) and
 # reported in the `flagged` column; re-run score.py to re-score it.
@@ -213,6 +223,8 @@ def main() -> None:
     ap.add_argument("--n-problems", type=int, default=367)
     ap.add_argument("--meta-dir", default=None, help="dir with generation *.meta.json (for GPU-seconds)")
     ap.add_argument("--out", required=True, help="output prefix")
+    ap.add_argument("--verdict", choices=["beq_plus", "beq_plus_univ"], default="beq_plus",
+                    help="beq_plus_univ: with the universe retry (Type vs Type*), from the rows or universe_retry.py's table")
     ap.add_argument("--flagged", choices=["exclude", "fail"], default="exclude",
                     help="samples with infrastructure errors: leave out (default) or count as failures")
     args = ap.parse_args()
@@ -229,7 +241,7 @@ def main() -> None:
             d = json.loads(p.read_text())
             meta[(d["model"], d["seed"])] = d
 
-    summary = summarize(load_rows(scored), args.ks, args.n_problems, meta, args.flagged)
+    summary = summarize(use_verdict(load_rows(scored), args.verdict), args.ks, args.n_problems, meta, args.flagged)
     Path(args.out + ".json").write_text(json.dumps(summary, indent=2))
     md = to_markdown(summary, args.ks)
     Path(args.out + ".md").write_text(md)

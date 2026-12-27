@@ -64,14 +64,15 @@ def load_table(path: str = TABLE) -> dict[tuple[str, str], bool | None]:
 
 
 def with_universes(rows: list[dict], table: dict) -> list[dict]:
-    """Rows with `beq_plus_univ` added. Undecided retries count as not equivalent, as timeouts do in `beq_plus`.
+    """Rows with `beq_plus_univ` added (kept where score.py --universe-retry wrote it). Undecided retries count as not equivalent, as timeouts do in `beq_plus`.
 
     Raises KeyError if a row that needs the retry is not in the table: fill it first."""
     out = []
     for r in rows:
-        key = needs_retry(r)
-        verdict = r.get("beq_plus") if key is None else bool(table[key])
-        out.append({**r, "beq_plus_univ": verdict})
+        if r.get("beq_plus_univ") is None:
+            key = needs_retry(r)
+            r = {**r, "beq_plus_univ": r.get("beq_plus") if key is None else bool(table[key])}
+        out.append(r)
     return out
 
 
