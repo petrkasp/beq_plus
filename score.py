@@ -1,7 +1,7 @@
 """Score autoformalization predictions on ProofNet-Verified (Lean 4.28) with typecheck and BEq+.
 
 Input: JSONL, one row per sample, with at least
-    id          ProofNet-Verified problem name, e.g. "Artin_exercise_2_2_9"
+    id          ProofNet-Verified problem name, e.g. "Artin_exercise_2_2_9", or FATE name, e.g. "FATE_M_35"
     prediction  a single Lean `theorem` statement (proof optional, header-free) or null
 Optional grouping fields used by the summary: model, seed, sample_idx. All other fields are passed through.
 
@@ -50,7 +50,7 @@ import lean_fixes  # noqa: F401  (patches LeanInteract's proof splitting for typ
 from beq_plus import DEFAULT_GUARD, GUARDS, beq_plus
 from lean_env import add_lean_args, make_repl_config
 from parallel import latest_rows, open_append, read_done_keys, run_parallel
-from pnv_data import REFERENCE_SETS, load_problems
+from pnv_data import REFERENCE_SETS, load_fate, load_problems
 
 DEFAULT_TIMEOUT = 120  # seconds per Lean call; same value as the earlier ProofNetVerif reproduction
 MAX_ERROR_CHARS = 1000
@@ -329,7 +329,7 @@ def reference_ok(server: AutoLeanServer, problem, ref_set: str, timeout: int) ->
 def score_row(server: AutoLeanServer, task: dict) -> dict:
     global _problems
     if _problems is None:
-        _problems = load_problems()
+        _problems = {**load_problems(), **load_fate()}  # ids don't overlap
     row, extra_refs, timeout = task["row"], task["extra_refs"], task["timeout"]
     guard = task.get("beq_guard", DEFAULT_GUARD)
     bkw = {"guard": guard} if guard != "original" else {}

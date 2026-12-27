@@ -98,6 +98,30 @@ def load_problems(data_dir: str = DATA_DIR) -> dict[str, Problem]:
     return problems
 
 
+FATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "fate")
+
+
+def load_fate(data_dir: str = FATE_DIR) -> dict[str, Problem]:
+    """The 309 FATE problems (algebra, Lean 4.28; experiments/fate) in the same form, keyed e.g. "FATE_M_35".
+
+    FATE has one reference per problem. It sits under the key "pnv", which score.py reads as *the* reference."""
+    problems = {}
+    for r in _read_jsonl(os.path.join(data_dir, "fate-4.28.jsonl")):
+        problems[r["name"]] = Problem(
+            index=r["index"], name=r["name"], header=r["header"], helper=r["helper"],
+            informal_stmt=r["informal_stmt"], formal_stmt=r["formal_stmt"],
+            references={"pnv": r["formal_stmt"]}, ref_headers={"pnv": _join_header(r["header"], r["helper"])}, audit={},
+        )
+    return problems
+
+
+def fate_clean(data_dir: str = FATE_DIR) -> set[str]:
+    """FATE problems whose text was not found in ProofNet, NuminaMath-LEAN or Herald: the set to report."""
+    with open(os.path.join(data_dir, "overlap.json"), encoding="utf-8") as f:
+        matched = json.load(f)["matched"]
+    return set(load_fate(data_dir)) - set(matched)
+
+
 if __name__ == "__main__":
     probs = load_problems()
     print(len(probs), "problems")
