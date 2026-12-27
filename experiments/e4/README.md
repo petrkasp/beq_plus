@@ -33,6 +33,8 @@ of embedding dedup; no multi-round test-time retry (that is E3's subject).
 
 ## Running (MetaCentrum)
 
+`run_eval_all.pbs` does the whole held-out evaluation (both folds, 3 seeds) in one GPU job.
+
 See the headers of `run_train.pbs` and `run_eval.pbs`. Smoke: `EXTRA="--limit 16 --epochs 1 --batch 8"`.
 
 ## Why the old `ace/` code was not reused

@@ -1,0 +1,97 @@
+# FATE generation as a batch job on CERIT-SC Kubernetes (kuba-cluster), for the weeks when PBS starts no jobs.
+# Complete manifest: create the claim if it does not exist yet (it is shared with experiments/e5/k8s_submit.sh), then
+# the job, both in the personal namespace. Same code, vLLM version, prompts and seeds as run_generate.pbs.
+# Output: /work/fate/generated/<model>_s<seed>.{jsonl,meta.json}. Resumable: a seed with a .meta.json is skipped.
+# The fine-tuned model (qwen3-8b-e5a) is not in MODELS because its adapter is on MetaCentrum, not on this volume.
+# To copy results out, start the pod in k8s_fetch.yaml.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: e5-work}
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: nfs-csi
+  resources: {requests: {storage: 100Gi}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: fate-generate
+  labels: {app: fate}
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 86400
+  template:
+    metadata:
+      labels: {app: fate}
+    spec:
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              # MiB. Three of the models think for thousands of tokens; a 24 GB card is about 10x slower on those.
+              - {key: nvidia.com/gpu.memory, operator: Gt, values: ["40000"]}
+      containers:
+      - name: run
+        image: ghcr.io/astral-sh/uv:python3.12-bookworm
+        command: ["bash", "-c"]
+        args:
+        - |
+          set -euo pipefail
+          cd /scratch
+          nvidia-smi --query-gpu=name,memory.total --format=csv
+          [ -d beq_plus ] || git clone -q https://github.com/petrkasp/beq_plus
+          cd beq_plus && git checkout -q "$COMMIT" && git log --oneline -1 | cat
+          uv venv -q --clear --python 3.12 /scratch/venv
+          uv pip install -q --python /scratch/venv/bin/python "vllm==$VLLM_VERSION" numpy
+          mkdir -p /work/fate && uv pip freeze -q --python /scratch/venv/bin/python > /work/fate/requirements.txt
+          failed=""
+          for m in $MODELS; do
+            echo "== $m $(date '+%F %T')"
+            if REPO="$PWD" MODEL="$m" PY=/scratch/venv/bin/python OUT_DIR=/work/fate/generated \
+                bash experiments/fate/run_generate.pbs; then
+              # weights that no other run needs; Qwen3-8B stays for the fine-tuning runs
+              case "$m" in
+                kimina-7b)    rm -rf "$HF_HOME/hub/models--AI-MO--Kimina-Autoformalizer-7B" ;;
+                goedel-v2-8b) rm -rf "$HF_HOME/hub/models--Goedel-LM--Goedel-Formalizer-V2-8B" ;;
+                mathform-8b)  rm -rf "$HF_HOME/hub/models--openbmb--MathForm-8B" ;;
+              esac
+            else
+              failed="$failed $m"
+            fi
+          done
+          cd /work/fate/generated && wc -l *.jsonl && sha256sum *.jsonl *.meta.json > /work/fate/SHA256SUMS
+          [ -z "$failed" ] || { echo "FAILED:$failed"; exit 1; }
+          echo "FATE GENERATION DONE"
+        env:
+        - {name: COMMIT, value: "77c07e8a121b46958d8c03d159ec4040350bc95f"}
+        - {name: MODELS, value: "kimina-7b qwen3-8b-nothink goedel-v2-8b mathform-8b qwen3-8b"}
+        - {name: VLLM_VERSION, value: "0.35.0"}
+        - {name: HOME, value: /scratch}
+        - {name: UV_CACHE_DIR, value: /scratch/uv-cache}
+        - {name: HF_HOME, value: /work/hf}
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+        resources:
+          requests: {cpu: "2", memory: 10Gi, ephemeral-storage: 30Gi, nvidia.com/gpu: 1}
+          limits: {cpu: "4", memory: 24Gi, ephemeral-storage: 45Gi, nvidia.com/gpu: 1}
+        volumeMounts:
+        - {name: work, mountPath: /work}
+        - {name: scratch, mountPath: /scratch}
+        - {name: shm, mountPath: /dev/shm}
+      volumes:
+      - name: work
+        persistentVolumeClaim: {claimName: e5-work}
+      - name: scratch
+        emptyDir: {}
+      - name: shm
+        emptyDir: {medium: Memory, sizeLimit: 4Gi}

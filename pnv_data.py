@@ -49,6 +49,17 @@ def _sharp_key(sharp_id: str) -> str:
     return re.sub(r"[|\-]", "_", sharp_id)
 
 
+def split_by_original(problems: dict[str, "Problem"] | None = None) -> dict[str, set[str]]:
+    """Problem names by whether their original ProofNet reference was faithful (the audit's label).
+
+    Kimina-Autoformalizer was trained on ProofNet and copies its original statements word for word, so its
+    level is inflated where the original was faithful and deflated where it was flawed: report both parts.
+    """
+    problems = problems or load_problems()
+    ok = {k for k, p in problems.items() if p.audit["proofnet"]["q2_faithfulness"] == "faithful"}
+    return {"faithful original": ok, "flawed original": set(problems) - ok}
+
+
 def load_problems(data_dir: str = DATA_DIR) -> dict[str, Problem]:
     """Returns the 367 ProofNet-Verified problems keyed by `name` (e.g. "Artin_exercise_2_2_9")."""
     pnv = _read_jsonl(os.path.join(data_dir, "proofnet-verified-4.28.jsonl"))
@@ -85,6 +96,33 @@ def load_problems(data_dir: str = DATA_DIR) -> dict[str, Problem]:
             audit={k: v[file] for k, v in audits.items() if file in v},
         )
     return problems
+
+
+FATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "fate")
+
+
+def load_fate(data_dir: str = FATE_DIR) -> dict[str, Problem]:
+    """The 309 FATE problems (algebra, Lean 4.28; experiments/fate) in the same form, keyed e.g. "FATE_M_35".
+
+    FATE has one reference per problem. It sits under the key "pnv", which score.py reads as *the* reference."""
+    problems = {}
+    for r in _read_jsonl(os.path.join(data_dir, "fate-4.28.jsonl")):
+        problems[r["name"]] = Problem(
+            index=r["index"], name=r["name"], header=r["header"], helper=r["helper"],
+            informal_stmt=r["informal_stmt"], formal_stmt=r["formal_stmt"],
+            references={"pnv": r["formal_stmt"]}, ref_headers={"pnv": _join_header(r["header"], r["helper"])}, audit={},
+        )
+    return problems
+
+
+def fate_clean(data_dir: str = FATE_DIR) -> set[str]:
+    """The 220 FATE problems to report: no text match with ProofNet, NuminaMath-LEAN, Herald or FormalVerse
+    (overlap.json), and a reference that says what the informal statement says (audit/audit.json)."""
+    with open(os.path.join(data_dir, "overlap.json"), encoding="utf-8") as f:
+        matched = json.load(f)["matched"]
+    with open(os.path.join(data_dir, "audit", "audit.json"), encoding="utf-8") as f:
+        audit = json.load(f)
+    return set(load_fate(data_dir)) - set(matched) - set(audit["wrong"]) - set(audit["doubtful"])
 
 
 if __name__ == "__main__":

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import gzip
 import json
 from collections import defaultdict
 from math import comb
@@ -44,12 +45,22 @@ def load_rows(paths: list[str]) -> list[dict]:
     """All scored rows; score.py may append a retry of a row, so the last row per sample wins."""
     latest: dict = {}
     for p in paths:
-        with open(p) as f:
+        with (gzip.open(p, "rt", encoding="utf-8") if str(p).endswith(".gz") else open(p, encoding="utf-8")) as f:
             for line in f:
                 if line.strip():
                     r = json.loads(line)
                     latest[(r["id"], r["model"], r["seed"], r["sample_idx"])] = r
     return list(latest.values())
+
+
+def use_verdict(rows: list[dict], verdict: str) -> list[dict]:
+    """Rows whose `beq_plus` is the chosen verdict, so that all the code below works on either."""
+    if verdict == "beq_plus":
+        return rows
+    from universe_retry import TABLE, load_table, with_universes  # needs LeanInteract, which aggregation does not
+
+    table = load_table() if Path(TABLE).exists() else {}
+    return [{**r, "beq_plus": r[verdict]} for r in with_universes(rows, table)]
 
 
 # Errors that come from the scoring infrastructure, not from the prediction. A sample with one of
@@ -212,6 +223,8 @@ def main() -> None:
     ap.add_argument("--n-problems", type=int, default=367)
     ap.add_argument("--meta-dir", default=None, help="dir with generation *.meta.json (for GPU-seconds)")
     ap.add_argument("--out", required=True, help="output prefix")
+    ap.add_argument("--verdict", choices=["beq_plus", "beq_plus_univ"], default="beq_plus",
+                    help="beq_plus_univ: with the universe retry (Type vs Type*), from the rows or universe_retry.py's table")
     ap.add_argument("--flagged", choices=["exclude", "fail"], default="exclude",
                     help="samples with infrastructure errors: leave out (default) or count as failures")
     args = ap.parse_args()
@@ -228,7 +241,7 @@ def main() -> None:
             d = json.loads(p.read_text())
             meta[(d["model"], d["seed"])] = d
 
-    summary = summarize(load_rows(scored), args.ks, args.n_problems, meta, args.flagged)
+    summary = summarize(use_verdict(load_rows(scored), args.verdict), args.ks, args.n_problems, meta, args.flagged)
     Path(args.out + ".json").write_text(json.dumps(summary, indent=2))
     md = to_markdown(summary, args.ks)
     Path(args.out + ".md").write_text(md)

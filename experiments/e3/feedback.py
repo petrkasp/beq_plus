@@ -68,6 +68,8 @@ def check_statement(server, header: str, prediction: str | None, name: str, time
         for m in res.messages
         if m.severity == "error"
     ]
+    if any("failed to read file" in e["msg"] and ".olean" in e["msg"] for e in errors):   # out of memory
+        return Check(False, "lean_error", stmt, errors)
     if res.lean_code_is_valid(start_pos=Pos(line=first_line, column=0)):
         return Check(True, None, stmt, errors)
     return Check(False, "ill_typed", stmt, errors)

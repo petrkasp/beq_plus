@@ -1,0 +1,60 @@
+#!/bin/bash
+# CPU half of the semantic-round ablation: typechecks the answers of jupyter_sem_controls.sh and scores the
+# result (strict BEq+), both controls and all seeds. Resumes when submitted again.
+#   qsub -v REPO=$PWD,E3_DIR=$HOME/beq_plus_e3run,E2_DIR=$HOME/beq_plus_e2 experiments/e3/check_sem_controls.pbs
+# One control per job, in a smaller request (separate output files, so both can run at once):
+#   qsub -l select=1:ncpus=4:mem=48gb:scratch_local=16gb -l walltime=8:00:00 -v ...,WORKERS=4,CONTROLS=fresh (or blind)
+# Seeds whose answers are not there yet are skipped: submit again later, and only those are added. With
+# WAIT_HOURS=h the job itself waits for them, up to h hours after its start.
+# Writes the files run_sem_controls.pbs would write, so that job must not run at the same time.
+#PBS -N e3_semchk
+#PBS -l select=1:ncpus=8:mem=96gb:scratch_local=16gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?}" "${E3_DIR:?}" "${E2_DIR:?}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+PY="${PY:-$E2_DIR/.env-score/bin/python}"
+LEAN_PROJECT="${LEAN_PROJECT:-$SUBMIT_HOME/lean428}"
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+cd "$REPO"
+W="${WORKERS:-6}"
+CONTROLS="${CONTROLS:-fresh+blind}"   # '+'-separated (qsub -v splits on commas)
+case "$CONTROLS" in fresh|blind|fresh+blind|blind+fresh) ;; *) echo "unknown CONTROLS=$CONTROLS" >&2; exit 1 ;; esac
+R="$E3_DIR/results/e3"; G="$R/generated"
+one_pass() {   # sets `waiting`: the answer files that are not there yet
+local c model base control fmt s out answers all files skipped
+waiting=()
+for c in "kimina-7b kimina-7b+resample fresh single" "qwen3-8b qwen3-8b+repair-from-kimina blind chat"; do
+  read -r model base control fmt <<< "$c"
+  [[ "+$CONTROLS+" == *"+$control+"* ]] || continue
+  files=(); skipped=""
+  for s in 0 1 2; do
+    out="$G/${base}+sem-${control}_s${s}.jsonl"; answers="$R/semantic/answers/${base}+sem-${control}_s${s}.jsonl"
+    [ -s "${out%.jsonl}.meta.json" ] && { echo "== $out exists"; files+=("$out"); continue; }
+    [ -s "$answers" ] || { echo "== no answers yet: $answers"; skipped+=" s$s"; waiting+=("$answers"); continue; }
+    "$PY" -m experiments.e3.semantic repair --model "$model" --repair-format "$fmt" --control "$control" \
+        --source "$G/${base}_s${s}.jsonl" --judgments "$R/semantic/judge/${base}_s${s}.jsonl" --out "$out" \
+        --completions "$answers" --lean-project "$LEAN_PROJECT" --workers "$W" --timeout "${TIMEOUT:-120}"
+    files+=("$out")
+  done
+  [ "${#files[@]}" -gt 0 ] || { echo "== sem-$control: nothing to score yet"; continue; }
+  all="$G/${base}+sem-${control}_all.jsonl"
+  cat "${files[@]}" > "$all"
+  "$PY" score.py --predictions "$all" --out "$R/scored/${base}+sem-${control}_all.jsonl" \
+      --workers "$W" --timeout 600 --max-attempts 3 --lean-project "$LEAN_PROJECT" \
+      --reuse "$E2_DIR/results/e2/scored" "$R/scored"
+  echo "== sem-$control: scored ${#files[@]} of 3 seeds${skipped:+, without$skipped}"
+done
+}
+
+one_pass
+until [ "${#waiting[@]}" = 0 ] || [ "$SECONDS" -ge $(( ${WAIT_HOURS:-0} * 3600 )) ]; do
+  ready=0; for f in "${waiting[@]}"; do [ -s "$f" ] && ready=1; done
+  if [ "$ready" = 1 ]; then one_pass; else sleep "${POLL_S:-120}"; fi
+done
+echo "== done; seeds still without answers: ${#waiting[@]}"
