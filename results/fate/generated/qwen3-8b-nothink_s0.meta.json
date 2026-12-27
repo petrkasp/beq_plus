@@ -1,0 +1,20 @@
+{
+  "model": "qwen3-8b-nothink",
+  "hf_id": "Qwen/Qwen3-8B",
+  "seed": 0,
+  "n": 8,
+  "n_problems": 309,
+  "n_rows": 2472,
+  "wall_seconds": 103.02171230316162,
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "max_tokens": 4096,
+    "enable_thinking": false
+  },
+  "with_context": false,
+  "lora": null,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "host": "fate-generate-small-8nsqq"
+}

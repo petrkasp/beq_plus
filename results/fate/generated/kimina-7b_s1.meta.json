@@ -1,0 +1,19 @@
+{
+  "model": "kimina-7b",
+  "hf_id": "AI-MO/Kimina-Autoformalizer-7B",
+  "seed": 1,
+  "n": 8,
+  "n_problems": 309,
+  "n_rows": 2472,
+  "wall_seconds": 41.0046660900116,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": -1,
+    "max_tokens": 2048
+  },
+  "with_context": false,
+  "lora": null,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "host": "fate-generate-small-8nsqq"
+}
