@@ -31,3 +31,17 @@ rows keep `model_opens`, so this can be measured.
   header, so that they write no lines of their own (34 of 26,424 answers do).
 
 `python -m experiments.fate.analyze results/fate/scored/*.jsonl --out results/fate/summary` writes the tables.
+
+**Copying check** (27 Dec 2026; answers on the branch fate-results). Share of answers that equal the reference word for
+word, without names, comments and spaces; 3 seeds x 8 samples:
+
+| model | original ProofNet | FATE, clean 220 | problems | FATE, the 72 with a text match |
+|---|---|---|---|---|
+| Kimina-Autoformalizer-7B | 22.8% | 0.11% | 2 | 2.5% |
+| Goedel-Formalizer-V2-8B | 1.0% | 0.45% | 3 | 2.1% |
+| MathForm-8B | not run (trained on some of it) | 0.28% | 5 | 2.4% |
+| Qwen3-8B fine-tuned (E5a) | 1.2% | 0.08% | 1 | 4.1% |
+| Qwen3-8B, no thinking | 0.1% | 0.00% | 0 | 0.1% |
+
+Kimina does not stand out on FATE as it does on ProofNet. The check finds only literal copies: a model can have seen a
+problem without reproducing its reference.
