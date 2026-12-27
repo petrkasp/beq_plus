@@ -1,0 +1,97 @@
+[
+ {
+  "loss": 0.539,
+  "grad_norm": 0.30407100915908813,
+  "learning_rate": 0.00019876883405951377,
+  "epoch": 0.19393939393939394,
+  "step": 10
+ },
+ {
+  "loss": 0.2877,
+  "grad_norm": 0.2231268286705017,
+  "learning_rate": 0.0001891006524188368,
+  "epoch": 0.3878787878787879,
+  "step": 20
+ },
+ {
+  "loss": 0.2515,
+  "grad_norm": 0.221062570810318,
+  "learning_rate": 0.00017071067811865476,
+  "epoch": 0.5818181818181818,
+  "step": 30
+ },
+ {
+  "loss": 0.2465,
+  "grad_norm": 0.17585226893424988,
+  "learning_rate": 0.00014539904997395468,
+  "epoch": 0.7757575757575758,
+  "step": 40
+ },
+ {
+  "loss": 0.2254,
+  "grad_norm": 0.16090130805969238,
+  "learning_rate": 0.0001156434465040231,
+  "epoch": 0.9696969696969697,
+  "step": 50
+ },
+ {
+  "loss": 0.1882,
+  "grad_norm": 0.17408309876918793,
+  "learning_rate": 8.435655349597689e-05,
+  "epoch": 1.1551515151515153,
+  "step": 60
+ },
+ {
+  "loss": 0.178,
+  "grad_norm": 0.18493759632110596,
+  "learning_rate": 5.4600950026045326e-05,
+  "epoch": 1.3490909090909091,
+  "step": 70
+ },
+ {
+  "loss": 0.1693,
+  "grad_norm": 0.12853491306304932,
+  "learning_rate": 2.9289321881345254e-05,
+  "epoch": 1.543030303030303,
+  "step": 80
+ },
+ {
+  "loss": 0.1619,
+  "grad_norm": 0.15940985083580017,
+  "learning_rate": 1.0899347581163221e-05,
+  "epoch": 1.7369696969696968,
+  "step": 90
+ },
+ {
+  "loss": 0.1593,
+  "grad_norm": 0.20273974537849426,
+  "learning_rate": 1.231165940486234e-06,
+  "epoch": 1.930909090909091,
+  "step": 100
+ },
+ {
+  "eval_loss": 0.20765481889247894,
+  "eval_runtime": 17.449,
+  "eval_samples_per_second": 30.546,
+  "eval_steps_per_second": 7.68,
+  "epoch": 1.930909090909091,
+  "step": 100
+ },
+ {
+  "train_runtime": 833.0857,
+  "train_samples_per_second": 7.922,
+  "train_steps_per_second": 0.125,
+  "total_flos": 9.46300338046894e+16,
+  "train_loss": 0.23762706953745621,
+  "epoch": 2.0,
+  "step": 104
+ },
+ {
+  "eval_loss": 0.20784512162208557,
+  "eval_runtime": 17.5686,
+  "eval_samples_per_second": 30.338,
+  "eval_steps_per_second": 7.627,
+  "epoch": 2.0,
+  "step": 104
+ }
+]
