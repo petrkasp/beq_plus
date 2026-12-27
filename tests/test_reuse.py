@@ -82,7 +82,7 @@ def test_copy_and_duplicates():
             row(sample_idx=3, prediction="  theorem Z : 1 = 1 :=  "),  # duplicate of sample 2
             row(sample_idx=4, prediction=None),                   # nothing to reuse: scored (instantly)
         ]
-        args = SimpleNamespace(reuse=[d + "/e2*.jsonl"], out=out, beq_guard="all")
+        args = SimpleNamespace(reuse=[d + "/e2*.jsonl"], out=out, beq_guard="all", universe_retry=False, model_opens=False)
         left, dups = apply_reuse(todo, args, [], RETRY)
         assert [r["sample_idx"] for r in left] == [2, 4]
         assert {k: [r["sample_idx"] for r in v] for k, v in dups.items()} == {row_key(todo[2]): [3]}

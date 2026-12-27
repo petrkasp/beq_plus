@@ -47,6 +47,13 @@ def load_rows(data: list[str] | None, split: str) -> list[dict]:
 def score_one(server: AutoLeanServer, task: dict) -> dict:
     ex, metric, timeout = task["example"], task["metric"], task["timeout"]
     kwargs = {"guard": task["guard"]} if metric == "beq_plus" and task.get("guard") else {}
+    if metric == "beq_plus" and task.get("extra_tactics"):
+        kwargs["extra_tactics"] = tuple(task["extra_tactics"])
+    if metric == "beq_plus" and task.get("normalize_universes"):
+        kwargs["normalize_universes"] = True
+    steps: list[str] = []
+    if metric == "beq_plus":
+        kwargs["trace"] = steps
     t0 = time.time()
     header = ex["lean4_src_header"]
     ref_ok, _, _ = typecheck(server, header, ex["lean4_formalization"], timeout)
@@ -60,7 +67,10 @@ def score_one(server: AutoLeanServer, task: dict) -> dict:
         "ref_typechecks": ref_ok,
         "pred_typechecks": pred_ok,
         "time_s": round(time.time() - t0, 2),
-        **({"guard": task["guard"]} if kwargs else {}),
+        **({"guard": task["guard"]} if task.get("guard") and metric == "beq_plus" else {}),
+        **({"steps": steps} if metric == "beq_plus" else {}),
+        **({"extra_tactics": task["extra_tactics"]} if task.get("extra_tactics") else {}),
+        **({"normalize_universes": True} if task.get("normalize_universes") else {}),
     }
 
 
@@ -113,6 +123,9 @@ def main() -> None:
         metavar="FILE",
         help="Only score rows that are BEq+-true in this earlier output (a stricter guard can only turn true into false)",
     )
+    parser.add_argument("--extra-tactics", nargs="*", default=[], help="Extra BEq+ solver tactics, e.g. grind")
+    parser.add_argument("--normalize-universes", action="store_true", help="Type*/Type u -> Type in both statements")
+    parser.add_argument("--rows", default=None, metavar="FILE", help="Only score these rows (JSON list of row indices)")
     add_lean_args(parser)
     args = parser.parse_args()
 
@@ -123,12 +136,20 @@ def main() -> None:
         with open(args.only_true_in, encoding="utf-8") as f:
             true_rows = {r["row"] for r in map(json.loads, filter(str.strip, f)) if r.get(args.metric)}
         rows = [r for r in rows if r["row"] in true_rows]
+    if args.rows:
+        with open(args.rows, encoding="utf-8") as f:
+            wanted = set(json.load(f))
+        rows = [r for r in rows if r["row"] in wanted]
     done = read_done_keys(args.out, lambda r: r["row"])
     todo = [r for r in rows if r["row"] not in done]
     print(f"{len(rows)} rows, {len(todo)} to score")
     if todo:
         config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb)
-        tasks = [{"example": r, "metric": args.metric, "timeout": args.timeout, "guard": args.guard} for r in todo]
+        tasks = [
+            {"example": r, "metric": args.metric, "timeout": args.timeout, "guard": args.guard,
+             "extra_tactics": args.extra_tactics, "normalize_universes": args.normalize_universes}
+            for r in todo
+        ]
         run_parallel(config, score_one, tasks, args.out, args.workers, desc="ProofNetVerif")
 
     with open(args.out, encoding="utf-8") as f:

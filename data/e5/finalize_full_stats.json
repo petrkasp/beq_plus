@@ -1,0 +1,11 @@
+{
+ "herald:drop_contaminated": 25,
+ "herald:drop_tc": 51298,
+ "herald:in": 205713,
+ "herald:out": 154390,
+ "numina_human:drop_contaminated": 11,
+ "numina_human:drop_dup_id": 21,
+ "numina_human:drop_tc": 941,
+ "numina_human:in": 17507,
+ "numina_human:out": 16555
+}

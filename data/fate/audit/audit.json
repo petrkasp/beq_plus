@@ -1,0 +1,30 @@
+{
+ "by": "Claude (Opus 5.6), 2026-12-27, before any model output on FATE existed; one reading of the 237 problems without a training-data match. Not yet checked by a person.",
+ "wrong": {
+  "FATE_M_2": "the exponent n is a natural number, so the hypothesis only allows finite cyclic groups (Lean: M_2_only_finite)",
+  "FATE_M_46": "asks for exactly n roots of a - b counted by Mathlib's `roots`, which is empty for a = b: holds only for n = 0 (Lean: M_46_vacuous)",
+  "FATE_M_84": "says only that every element is r t or sr t; the unique factorization a^i b^j is missing",
+  "FATE_M_86": "only the last claim (abelian); 'cyclic or x^2 = 1 for every x' is missing",
+  "FATE_M_120": "natural-number exponents; the text says all integers",
+  "FATE_M_131": "has the centre of G instead of the centralizer of H; the statement is false (Lean: M_131_false)",
+  "FATE_H_46": "takes the normal closure of Q(alpha + 1/alpha) instead of Q(alpha) (Lean: H_46_wrong_field)",
+  "FATE_H_79": "concludes only that all ideals are principal; that R is a domain is missing",
+  "FATE_X_2": "minimal among all normal subgroups includes the trivial one, so the claim is trivial (Lean: X_2_trivial)",
+  "FATE_X_10": "claims only that all ideals are principal; that the ring is a domain is missing",
+  "FATE_X_22": "'root of unity' is written as exists n, x^n = 1, true with n = 0 (Lean: X_22_trivial)",
+  "FATE_X_59": "the value group Z + Z*alpha is not stated"
+ },
+ "doubtful": {
+  "FATE_M_54": "finite groups only; the text does not say finite",
+  "FATE_M_61": "intersection of two normal subgroups; the text can mean any family",
+  "FATE_M_85": "finite G; the text only needs H and K finite",
+  "FATE_H_29": "isomorphism of rings instead of extensions of F",
+  "FATE_X_96": "adds the hypothesis that no iterate is 0"
+ },
+ "kept_but_more_general_than_the_text": {
+  "FATE_M_14": "rings need not be commutative",
+  "FATE_M_109": "rings need not be commutative",
+  "FATE_M_67": "any homomorphism instead of an isomorphism",
+  "FATE_H_95": "regular sequence on a module M instead of on R"
+ }
+}

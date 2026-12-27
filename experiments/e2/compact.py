@@ -19,7 +19,7 @@ from pathlib import Path
 KEEP = ["id", "model", "seed", "sample_idx", "prediction", "typecheck", "beq_plus", "error", "lean_timeouts",
         "completion_tokens", "prompt_tokens", "finish_reason", "truncated", "model_opens", "n_aux_decls",
         "used_fence", "score_time_s", "scorer_rev"]
-OPTIONAL = ["fold"]   # E4 rows
+OPTIONAL = ["fold", "beq_plus_univ", "used_model_opens"]   # E4 rows; score.py options
 
 
 def main() -> None:

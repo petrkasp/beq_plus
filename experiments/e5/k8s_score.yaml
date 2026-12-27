@@ -1,0 +1,53 @@
+# Scores follow-up runs on CERIT-SC Kubernetes (CPU only), see k8s_score.sh. Replace __RUNS__ (space-separated run
+# names), __NAME__ (job name suffix), __BENCH__ (pnv, fate or "pnv fate") and __BRANCH__.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: e5-score-__NAME__
+  labels: {app: e5-score}
+spec:
+  backoffLimit: 4            # finished rows are kept
+  template:
+    metadata:
+      labels: {app: e5-score}
+    spec:
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: score
+        image: ghcr.io/astral-sh/uv:python3.12-bookworm
+        command: ["bash", "-c"]
+        args:
+        - |
+          set -euo pipefail
+          cd /scratch
+          [ -d beq_plus ] || git clone -q --depth 1 -b "$BRANCH" https://github.com/petrkasp/beq_plus
+          cd beq_plus && git log --oneline -1 | cat
+          WORK=/scratch DEST=/work/followup bash experiments/e5/k8s_score.sh
+        env:
+        - {name: RUNS, value: "__RUNS__"}
+        - {name: BENCH, value: "__BENCH__"}
+        - {name: BRANCH, value: "__BRANCH__"}
+        - {name: WORKERS, value: "3"}
+        - {name: HOME, value: /scratch}
+        - {name: UV_CACHE_DIR, value: /scratch/uv-cache}
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+        resources:
+          requests: {cpu: "3", memory: 12Gi, ephemeral-storage: 40Gi}
+          limits: {cpu: "5", memory: 24Gi, ephemeral-storage: 60Gi}
+        volumeMounts:
+        - {name: work, mountPath: /work}
+        - {name: scratch, mountPath: /scratch}
+      volumes:
+      - name: work
+        persistentVolumeClaim: {claimName: e5-work}
+      - name: scratch
+        emptyDir: {}

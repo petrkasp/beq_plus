@@ -1,13 +1,17 @@
 """Score autoformalization predictions on ProofNet-Verified (Lean 4.28) with typecheck and BEq+.
 
 Input: JSONL, one row per sample, with at least
-    id          ProofNet-Verified problem name, e.g. "Artin_exercise_2_2_9"
+    id          ProofNet-Verified problem name, e.g. "Artin_exercise_2_2_9", or FATE name, e.g. "FATE_M_35"
     prediction  a single Lean `theorem` statement (proof optional, header-free) or null
 Optional grouping fields used by the summary: model, seed, sample_idx. All other fields are passed through.
 
 Output: the same rows plus
     typecheck           bool   prediction elaborates in the ProofNet-Verified header + helper
     beq_plus            bool   BEq+ equivalence with the ProofNet-Verified reference
+    beq_plus_univ       bool   with --universe-retry: true also when only the retry with both statements at `Type`
+                        succeeds (`{X : Type}` against `Type*`); beq_plus itself never includes the retry
+    used_model_opens    bool   with --model-opens: the prediction typechecks only with the row's `model_opens` lines,
+                        and both statements were compared with these lines after the header
     error               str|null  why scoring stopped early (no_prediction, no_theorem, ill_typed, ...)
     typecheck_errors    list[str]  Lean error messages of the typecheck (useful as repair feedback)
     beq_plus_<ref>      bool|null  with --references, BEq+ against the original ProofNet or ProofNet#
@@ -47,10 +51,10 @@ from lean_interact.interface import CommandResponse, LeanError, Pos
 from lean_interact.utils import clean_last_theorem_string
 
 import lean_fixes  # noqa: F401  (patches LeanInteract's proof splitting for typed `let`s)
-from beq_plus import DEFAULT_GUARD, GUARDS, beq_plus
+from beq_plus import DEFAULT_GUARD, GUARDS, beq_plus, universe_pair
 from lean_env import add_lean_args, make_repl_config
 from parallel import latest_rows, open_append, read_done_keys, run_parallel
-from pnv_data import REFERENCE_SETS, load_problems
+from pnv_data import REFERENCE_SETS, load_fate, load_problems
 
 DEFAULT_TIMEOUT = 120  # seconds per Lean call; same value as the earlier ProofNetVerif reproduction
 MAX_ERROR_CHARS = 1000
@@ -151,17 +155,36 @@ def normalize_prediction(pred: str) -> str:
 # --reuse: rows with the same problem id and the same normalized statement get the same verdict, so a
 # verdict that is already stored (an earlier run, another file, a duplicate sample) is copied instead of
 # being computed again in Lean. Copied rows record `reused_from` (file name) and `reused_rev` (its scorer_rev).
-VERDICT_FIELDS = ("typecheck", "beq_plus", "error", "typecheck_errors", "lean_timeouts", "lean_crashes")
+VERDICT_FIELDS = ("typecheck", "beq_plus", "beq_plus_univ", "used_model_opens", "error", "typecheck_errors", "lean_timeouts", "lean_crashes")
 
 
-def reuse_key(row: dict) -> tuple | None:
+def reuse_key(row: dict, model_opens: bool = False) -> tuple | None:
     pred = row.get("prediction")
     if not pred or not str(pred).strip():
         return None  # no Lean call to save
-    return (row.get("id"), normalize_prediction(str(pred)))
+    key = (row.get("id"), normalize_prediction(str(pred)))
+    return (*key, open_lines(row.get("model_opens"))) if model_opens else key
 
 
-def verdict_is_current(row: dict, guard: str, extra_refs: list[str], retry_errors: tuple[str, ...]) -> bool:
+def open_lines(model_opens: list[str] | None) -> str:
+    """The model's `open` lines, one namespace per line, so that a name that no longer exists in this Mathlib does not
+    take the others on its line with it."""
+    lines = []
+    for text in model_opens or []:
+        text = re.sub(r"--.*", "", text)
+        text = re.sub(r"\s+in\s*$", "", text).strip()
+        m = re.match(r"open(\s+scoped)?\s+(.+)$", text)
+        if not m:
+            continue
+        if re.search(r"[(]|\b(hiding|renaming)\b", m.group(2)):
+            lines.append(text)
+        else:
+            lines += [f"open{' scoped' if m.group(1) else ''} {name}" for name in m.group(2).split()]
+    return "\n".join(dict.fromkeys(lines))
+
+
+def verdict_is_current(row: dict, guard: str, extra_refs: list[str], retry_errors: tuple[str, ...],
+                       universe_retry: bool = False, model_opens: bool = False) -> bool:
     """Whether a stored row holds the verdict this scorer (SCORER_REV, `guard`) would compute.
 
     Follows the revision notes at SCORER_REV: rev 2 changed what is extracted from statements with
@@ -170,6 +193,12 @@ def verdict_is_current(row: dict, guard: str, extra_refs: list[str], retry_error
     them. Flagged rows (timeouts, crashes) hold no verdict.
     """
     if "typecheck" not in row or row.get("beq_plus") is None:
+        return False
+    if universe_retry and row["typecheck"] and not row["beq_plus"] and "beq_plus_univ" not in row:
+        return False
+    if model_opens and not row["typecheck"] and row.get("model_opens") and "used_model_opens" not in row:
+        return False
+    if not model_opens and row.get("used_model_opens"):
         return False
     error = row.get("error")
     if error and str(error).startswith(retry_errors):
@@ -220,7 +249,8 @@ def expand_reuse_paths(specs: list[str]) -> list[str]:
 
 
 def build_reuse_table(
-    paths: list[str], guard: str, extra_refs: list[str], retry_errors: tuple[str, ...]
+    paths: list[str], guard: str, extra_refs: list[str], retry_errors: tuple[str, ...], universe_retry: bool = False,
+    model_opens: bool = False,
 ) -> tuple[dict, int]:
     """reuse_key -> (verdict fields, scorer_rev, file name), from the latest row per sample of each file, plus
     the number of statements whose stored verdicts disagree (expected 0: scoring is deterministic)."""
@@ -229,8 +259,8 @@ def build_reuse_table(
     for path in paths:
         name = os.path.basename(path)
         for row in latest_rows(path, row_key):
-            key = reuse_key(row)
-            if key is None or not verdict_is_current(row, guard, extra_refs, retry_errors):
+            key = reuse_key(row, model_opens)
+            if key is None or not verdict_is_current(row, guard, extra_refs, retry_errors, universe_retry, model_opens):
                 continue
             if key not in table:
                 table[key] = (verdict_fields(row, extra_refs), row.get("scorer_rev") or 1, name)
@@ -246,12 +276,15 @@ def apply_reuse(todo: list[dict], args, extra_refs: list[str], retry_errors: tup
     out_path = os.path.abspath(args.out)
     if os.path.exists(out_path) and out_path not in paths:
         paths.append(out_path)
-    table, conflicts = build_reuse_table(paths, args.beq_guard, extra_refs, retry_errors)
+    table, conflicts = build_reuse_table(paths, args.beq_guard, extra_refs, retry_errors, args.universe_retry,
+                                         args.model_opens)
     copied, unique, first, dups = [], [], {}, defaultdict(list)
     for r in todo:
-        key = reuse_key(r)
+        key = reuse_key(r, args.model_opens)
         hit = table.get(key) if key is not None else None
         if hit is not None:
+            if args.universe_retry:  # missing only where the retry could not change the verdict
+                hit[0].setdefault("beq_plus_univ", hit[0]["beq_plus"])
             copied.append(copied_row(r, *hit, args.beq_guard))
         elif key is not None and key in first:
             dups[first[key]].append(r)
@@ -329,7 +362,7 @@ def reference_ok(server: AutoLeanServer, problem, ref_set: str, timeout: int) ->
 def score_row(server: AutoLeanServer, task: dict) -> dict:
     global _problems
     if _problems is None:
-        _problems = load_problems()
+        _problems = {**load_problems(), **load_fate()}  # ids don't overlap
     row, extra_refs, timeout = task["row"], task["extra_refs"], task["timeout"]
     guard = task.get("beq_guard", DEFAULT_GUARD)
     bkw = {"guard": guard} if guard != "original" else {}
@@ -353,13 +386,35 @@ def score_row(server: AutoLeanServer, task: dict) -> dict:
         return out
     pred = normalize_prediction(str(pred))
 
-    ok, errors, reason = typecheck(server, problem.src_header, pred, timeout)
+    header = problem.src_header
+    ok, errors, reason = typecheck(server, header, pred, timeout)
+    if task.get("model_opens"):
+        out["used_model_opens"] = False
+        opens = open_lines(row.get("model_opens"))
+        if reason == "ill_typed" and opens:
+            with_opens = header.rstrip() + "\n" + opens
+            ok2, errors2, reason2 = typecheck(server, with_opens, pred, timeout)
+            if ok2:  # the reference has to survive these lines too, or the two can't be compared
+                ok2, _, reason2 = typecheck(server, with_opens, problem.references["pnv"], timeout)
+            if ok2:
+                header, ok, errors, reason, out["used_model_opens"] = with_opens, True, errors2, None, True
+            elif reason2 == "typecheck_timeout":
+                reason = reason2  # unknown, so flag the row instead of calling it ill-typed
     out["typecheck"], out["typecheck_errors"], out["error"] = ok, errors, reason
     pnv_timeouts = 0
     if ok:
         before = server.failures
-        out["beq_plus"] = bool(beq_plus(problem.references["pnv"], pred, problem.src_header, server, timeout, **bkw))
+        out["beq_plus"] = bool(beq_plus(problem.references["pnv"], pred, header, server, timeout, **bkw))
         pnv_timeouts = server.failures - before
+        if task.get("universe_retry"):
+            pair = None if out["beq_plus"] else universe_pair(problem.references["pnv"], pred)
+            before = server.failures
+            out["beq_plus_univ"] = out["beq_plus"] or bool(
+                pair and beq_plus(*pair, header, server, timeout, **bkw))
+            if not out["beq_plus_univ"] and server.failures > before:
+                out["error"] = "univ_timeout"  # the plain verdict stands unless the row is flagged below
+    elif task.get("universe_retry"):
+        out["beq_plus_univ"] = False
 
     # Extra reference sets (E1). Each is scored in its own header, independently of the ProofNet-Verified
     # typecheck: a prediction can be ill-typed in one header and fine in another (e.g. `noncomputable section`).
@@ -399,6 +454,8 @@ def summarize(rows: list[dict], extra_refs: list[str]) -> str:
     for r in rows:
         groups[(r.get("model"), r.get("seed"))].append(r)
     metrics = ["typecheck", "beq_plus"] + [f"beq_plus_{r}" for r in extra_refs]
+    if any("beq_plus_univ" in r for r in rows):
+        metrics.insert(2, "beq_plus_univ")
     lines = []
     head = f"{'model':40s} {'seed':>5s} {'n_prob':>6s} {'k':>3s} " + " ".join(f"{m + '@1':>22s} {m + '@k':>22s}" for m in metrics)
     lines.append(head)
@@ -439,7 +496,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--retry-errors",
-        default="typecheck_timeout,harness_exception,beq_timeout,ref_timeout,lean_error",
+        default="typecheck_timeout,harness_exception,beq_timeout,univ_timeout,ref_timeout,lean_error",
         help="Comma-separated error values whose rows in --out are scored again on resume ('' to disable)",
     )
     parser.add_argument(
@@ -483,6 +540,18 @@ def main() -> None:
         "directories (*.jsonl) or globs (':' separates several in one argument) and in --out itself. "
         "Identical statements within this run are scored once. Copied rows record reused_from and reused_rev. "
         "Without PATHs it only deduplicates.",
+    )
+    parser.add_argument(
+        "--universe-retry",
+        action="store_true",
+        help="Also record beq_plus_univ: BEq+, and if it fails while one statement is stated at `Type`, BEq+ again with "
+        "`Type*`/`Type u` replaced by `Type` in both. For files scored without it, see universe_retry.py.",
+    )
+    parser.add_argument(
+        "--model-opens",
+        action="store_true",
+        help="If a prediction does not typecheck in the benchmark's header, try again with the `open` lines the model wrote "
+        "itself (`model_opens`). For FATE, whose headers mostly open nothing.",
     )
     parser.add_argument("--summary-only", action="store_true", help="Print the summary of --out and exit")
     add_lean_args(parser)
@@ -533,7 +602,8 @@ def main() -> None:
             config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb, verbose=False)
             tasks = [
                 {"row": r, "extra_refs": extra_refs, "timeout": args.timeout, "warmup_timeout": args.warmup_timeout or 3600,
-                 "beq_guard": args.beq_guard}
+                 "beq_guard": args.beq_guard, "universe_retry": args.universe_retry,
+                 "model_opens": args.model_opens}
                 for r in todo
             ]
             run_parallel(
