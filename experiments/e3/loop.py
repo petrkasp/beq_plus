@@ -43,13 +43,13 @@ from pathlib import Path
 
 from lean_env import add_lean_args, make_repl_config
 from parallel import STALL_S, imap_restarting, make_pool
-from pnv_data import load_problems as load_pnv
+from pnv_data import _join_header
 
 from ..e2.generate import load_problems as load_e2_problems
 from ..e2.generate import postprocess
 from ..e2.models import CONFIGS, _context_block
 from .feedback import answer_for_history, check_task, feedback_message
-from .formalizers import chat_cached, make_formalizer
+from .formalizers import add_api_args, chat_cached, make_formalizer
 
 STRATEGIES = ("repair", "resample")
 
@@ -69,7 +69,7 @@ def show_context(mode: str, cfg, with_context: bool) -> bool:
         return True
     if mode == "never":
         return False
-    saw_it = with_context or cfg.key.startswith("qwen3")  # the Qwen3 prompt always shows the context
+    saw_it = with_context or cfg.prompt_has_context  # the general-model prompt always shows the context
     return not saw_it
 
 
@@ -170,7 +170,6 @@ def run(args, pool_factory=None, formalizer=None) -> None:
     if args.ids:
         keep = set(args.ids.split(","))
         problems = [p for p in problems if p.name in keep]
-    pnv = load_pnv()
     by_name = {p.name: p for p in problems}
     ctx_in_feedback = show_context(args.feedback_context, cfg, args.with_context)
 
@@ -251,7 +250,7 @@ def run(args, pool_factory=None, formalizer=None) -> None:
             todo, timeout = [s for s in pending if key(s) not in checks], args.timeout
             for attempt in range(2):
                 tasks = [
-                    {"key": (s["id"], s["sample_idx"]), "name": s["id"], "header": pnv[s["id"]].src_header,
+                    {"key": (s["id"], s["sample_idx"]), "name": s["id"], "header": _join_header(by_name[s["id"]].header, by_name[s["id"]].helper),
                      "prediction": s["turns"][-1]["prediction"], "timeout": timeout}
                     for s in todo
                 ]
@@ -351,6 +350,7 @@ def main() -> None:
     ap.add_argument("--base-url", default=None, help="openai backend: endpoint, e.g. http://localhost:8000/v1")
     ap.add_argument("--served-model-name", default=None)
     ap.add_argument("--api-key-env", default="OPENAI_API_KEY")
+    add_api_args(ap)
     # Lean
     ap.add_argument("--workers", type=int, default=4, help="Lean REPL processes (~4 GB RAM each)")
     ap.add_argument("--timeout", type=int, default=120, help="seconds per typecheck (doubled on the retry)")

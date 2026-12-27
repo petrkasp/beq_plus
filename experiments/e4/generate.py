@@ -19,9 +19,35 @@ from pathlib import Path
 
 from ..e2.generate import _gpu_name, load_problems, postprocess, request_seed
 from ..e2.models import CONFIGS
+from ..e3.formalizers import add_api_args, chat_cached, make_formalizer
+from ..e3.loop import turn_seed
 from .folds import load_folds
 from .playbook import Playbook
 from .prompts import inject_playbook
+
+
+def generate_api(args, cfg, probs, idx, pb_text: str, run_name: str) -> None:
+    """One request per sample, with the same seeds as turn 0 of the E3 loop: without a playbook the
+    requests are identical to that turn's, so the two arms differ only in the playbook."""
+    keys = [(p, j) for p in probs for j in range(args.n)]
+    convs = [inject_playbook(cfg.build_messages(p, False), pb_text) for p, _ in keys]
+    seeds = [turn_seed(args.seed, idx[p.name], j, 0) for p, j in keys]
+    t0 = time.time()
+    comps = chat_cached(lambda: make_formalizer(args, args.seed), convs, seeds, args.gen_cache)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w") as f:
+        for (p, j), c in zip(keys, comps):
+            f.write(json.dumps({
+                "id": p.name, "model": run_name, "hf_id": cfg.hf_id, "seed": args.seed, "sample_idx": j,
+                "fold": args.fold, **postprocess(cfg, c.text, c.finish_reason), "raw_output": c.text,
+                "finish_reason": c.finish_reason, "prompt_tokens": c.prompt_tokens,
+                "completion_tokens": c.completion_tokens}, ensure_ascii=False) + "\n")
+    meta = {"model": run_name, "hf_id": cfg.hf_id, "seed": args.seed, "fold": args.fold, "n": args.n,
+            "n_problems": len(probs), "playbook": args.playbook, "playbook_chars": len(pb_text),
+            "wall_seconds": time.time() - t0, "base_url": args.base_url, "api_params": cfg.api_params}
+    out.with_suffix(".meta.json").write_text(json.dumps(meta, indent=2))
+    print(json.dumps(meta, indent=2))
 
 
 def main() -> None:
@@ -38,9 +64,13 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--model-path", default=None)
     ap.add_argument("--gpu-mem", type=float, default=0.90)
+    ap.add_argument("--backend", choices=("vllm", "openai"), default="vllm")
+    ap.add_argument("--base-url", default=None)
+    ap.add_argument("--served-model-name", default=None)
+    ap.add_argument("--api-key-env", default="OPENAI_API_KEY")
+    ap.add_argument("--gen-cache", default=None, help="openai backend: store answers here and reuse them on resume")
+    add_api_args(ap)
     args = ap.parse_args()
-
-    from vllm import LLM, SamplingParams
 
     cfg = CONFIGS[args.model]
     all_probs = load_problems(args.dataset)
@@ -52,6 +82,10 @@ def main() -> None:
     probs = probs[: args.limit] if args.limit else probs
     pb_text = Playbook.load(args.playbook).render() if args.playbook else ""
     run_name = f"{cfg.key}+{args.tag}"
+    if args.backend == "openai":
+        return generate_api(args, cfg, probs, idx, pb_text, run_name)
+
+    from vllm import LLM, SamplingParams
 
     llm = LLM(model=args.model_path or cfg.hf_id, seed=args.seed, max_model_len=cfg.max_model_len,
               gpu_memory_utilization=args.gpu_mem, trust_remote_code=True)

@@ -37,7 +37,15 @@ class FormalizerConfig:
     # extra kwargs for tokenizer.apply_chat_template (e.g. Qwen3 thinking switch)
     chat_template_kwargs: dict = field(default_factory=dict)
     max_model_len: int = 32768
+    # extra request fields for the openai backend only (e.g. reasoning_effort)
+    api_params: dict = field(default_factory=dict)
+    thinking: bool = False  # reasons before it answers (besides the models `generate.is_thinking` knows by name)
     notes: str = ""
+
+    @property
+    def prompt_has_context(self) -> bool:
+        """Whether the first prompt already shows the Lean header and helper definitions."""
+        return self.build_messages is qwen3_messages
 
 
 def _helper_suffix(p: Problem) -> str:
@@ -173,5 +181,19 @@ CONFIGS: dict[str, FormalizerConfig] = {
         max_tokens=4096,
         chat_template_kwargs={"enable_thinking": False},
         notes="Optional cheap variant; Qwen's recommended non-thinking sampling.",
+    ),
+    # Strong general model, served by an API (e-INFRA CZ: experiments/strong/README.md). Same prompt as
+    # Qwen3-8B. Sampling: OpenAI's recommendation for gpt-oss (T 1.0, top_p 1.0), default reasoning effort.
+    "gpt-oss-120b": FormalizerConfig(
+        key="gpt-oss-120b",
+        hf_id="openai/gpt-oss-120b",
+        build_messages=qwen3_messages,
+        temperature=1.0,
+        top_p=1.0,
+        max_tokens=32768,
+        max_model_len=131072,
+        api_params={"reasoning_effort": "medium"},
+        thinking=True,
+        notes="Strong general model through an API; reasoning effort medium.",
     ),
 }

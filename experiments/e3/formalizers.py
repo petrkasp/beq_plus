@@ -17,9 +17,11 @@ from __future__ import annotations
 
 import json
 import os
+import random
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
-from typing import Callable, Protocol
+from typing import Callable, Iterator, Protocol
 
 from ..e2.models import CONFIGS, FormalizerConfig
 from .gencache import cached
@@ -44,7 +46,10 @@ def chat_cached(make: Callable[[], "Formalizer"], convs: list, seeds: list[int],
     """`formalizer.chat`, with the answers stored in `path` as they come (gencache.py). `make` is called only
     if something has to be generated."""
     def generate(items):
-        return [asdict(c) for c in make().chat([c for c, _ in items], [s for _, s in items])]
+        f = make()
+        answers = getattr(f, "chat_iter", f.chat)  # an API's answers come one by one and are stored one by one
+        for c in answers([c for c, _ in items], [s for _, s in items]):
+            yield asdict(c)
     return [Completion(**a) for a in cached([[c, s] for c, s in zip(convs, seeds)], generate, path)]
 
 
@@ -138,40 +143,93 @@ class VLLMFormalizer:
         return res
 
 
+class BrokenStream(Exception):
+    """A streamed answer that stopped before its end."""
+
+
+def _reasoning(message) -> str:
+    """The reasoning of an answer or a streamed piece of it; servers name the field differently."""
+    extra = message.model_extra or {}
+    return getattr(message, "reasoning_content", None) or extra.get("reasoning") or ""
+
+
 class OpenAIFormalizer:
-    """OpenAI-compatible chat endpoint (e.g. `vllm serve`, HF router, API model)."""
+    """OpenAI-compatible chat endpoint (e.g. `vllm serve`, HF router, API model).
+
+    A request that still fails after `max_retries` (rate limit, server error, broken connection) raises: an
+    outage must stop the run, which then continues from its --gen-cache, and never look like a wrong answer.
+    `stream` reads the answer as it is written, so that a proxy does not close a long silent request."""
 
     def __init__(self, cfg: FormalizerConfig, base_url: str, model_name: str | None = None,
-                 api_key_env: str = "OPENAI_API_KEY", concurrency: int = 32):
+                 api_key_env: str = "OPENAI_API_KEY", concurrency: int = 32, stream: bool = False,
+                 max_retries: int = 2):
         from openai import OpenAI
 
         self.cfg = cfg
         self.model_name = model_name or cfg.hf_id
-        self.client = OpenAI(base_url=base_url, api_key=os.environ.get(api_key_env, "EMPTY"))
+        self.client = OpenAI(base_url=base_url, api_key=os.environ.get(api_key_env, "EMPTY"), max_retries=0)
         self.concurrency = concurrency
+        self.stream = stream
+        self.max_retries = max_retries
 
     def _one(self, conv: list[dict], seed: int) -> Completion:
+        from openai import APIError  # also covers connection errors, timeouts and errors sent inside a stream
+
+        for attempt in range(self.max_retries + 1):
+            try:
+                return self._request(conv, seed)
+            except (APIError, BrokenStream) as e:
+                status = getattr(e, "status_code", None)
+                if attempt == self.max_retries or (status and status < 500 and status not in (408, 409, 429)):
+                    raise
+                wait = min(120, 5 * 2**attempt) * random.uniform(0.75, 1.25)
+                print(f"[api] {type(e).__name__} {status or ''}: retry {attempt + 1} in {wait:.0f} s", flush=True)
+                time.sleep(wait)
+
+    def _request(self, conv: list[dict], seed: int) -> Completion:
         cfg = self.cfg
-        extra = {}
+        extra = dict(cfg.api_params)
         if cfg.top_k > 0:
             extra["top_k"] = cfg.top_k  # vLLM server extension; ignored or rejected elsewhere
         if cfg.chat_template_kwargs:
             extra["chat_template_kwargs"] = cfg.chat_template_kwargs
-        r = self.client.chat.completions.create(
-            model=self.model_name, messages=conv, temperature=cfg.temperature, top_p=cfg.top_p,
-            max_tokens=cfg.max_tokens, seed=seed, extra_body=extra or None,
-        )
-        ch = r.choices[0]
-        text = ch.message.content or ""
-        reasoning = getattr(ch.message, "reasoning_content", None) or (ch.message.model_extra or {}).get("reasoning")
+        request = dict(model=self.model_name, messages=conv, temperature=cfg.temperature, top_p=cfg.top_p,
+                       max_tokens=cfg.max_tokens, seed=seed, extra_body=extra or None)
+        if self.stream:
+            text, reasoning, finish, u = self._read_stream(request)
+        else:
+            r = self.client.chat.completions.create(**request)
+            ch, u = r.choices[0], r.usage
+            text, reasoning, finish = ch.message.content or "", _reasoning(ch.message), ch.finish_reason
         if reasoning:  # keep the same shape as in-process output so extraction is identical
             text = f"<think>{reasoning}</think>{text}"
-        u = r.usage
-        return Completion(text, ch.finish_reason, getattr(u, "prompt_tokens", 0), getattr(u, "completion_tokens", 0))
+        return Completion(text, finish, getattr(u, "prompt_tokens", 0), getattr(u, "completion_tokens", 0))
+
+    def _read_stream(self, request: dict) -> tuple[str, str, str, object]:
+        import httpx
+
+        text, reasoning, finish, usage = [], [], None, None
+        try:
+            for part in self.client.chat.completions.create(**request, stream=True,
+                                                            stream_options={"include_usage": True}):
+                usage = part.usage or usage
+                for ch in part.choices:
+                    text.append(ch.delta.content or "")
+                    reasoning.append(_reasoning(ch.delta))
+                    finish = ch.finish_reason or finish
+        except httpx.HTTPError as e:
+            raise BrokenStream(repr(e)) from e
+        if finish is None:
+            raise BrokenStream("the stream ended without a finish reason")
+        return "".join(text), "".join(reasoning), finish, usage
+
+    def chat_iter(self, conversations: list[list[dict]], seeds: list[int]) -> Iterator[Completion]:
+        """Answers in order, each as soon as it and those before it are there."""
+        with ThreadPoolExecutor(self.concurrency) as ex:
+            yield from ex.map(self._one, conversations, seeds)
 
     def chat(self, conversations: list[list[dict]], seeds: list[int]) -> list[Completion]:
-        with ThreadPoolExecutor(self.concurrency) as ex:
-            return list(ex.map(self._one, conversations, seeds))
+        return list(self.chat_iter(conversations, seeds))
 
 
 class ScriptedFormalizer:
@@ -190,9 +248,18 @@ def make_formalizer(args, engine_seed: int) -> Formalizer:
     if args.backend == "vllm":
         return VLLMFormalizer(cfg, engine_seed, args.model_path, args.tensor_parallel, args.gpu_mem)
     if args.backend == "openai":
-        return OpenAIFormalizer(cfg, args.base_url, args.served_model_name, args.api_key_env)
+        return OpenAIFormalizer(cfg, args.base_url, args.served_model_name, args.api_key_env,
+                                getattr(args, "concurrency", 32), getattr(args, "stream", False),
+                                getattr(args, "api_retries", 2))
     if args.backend == "scripted":
         from .smoke import scripted_answer
 
         return ScriptedFormalizer(cfg, scripted_answer)
     raise ValueError(args.backend)
+
+
+def add_api_args(ap) -> None:
+    """Options of the openai backend that a shared, rate-limited API needs."""
+    ap.add_argument("--concurrency", type=int, default=32, help="openai backend: parallel requests")
+    ap.add_argument("--stream", action="store_true", help="openai backend: stream answers (long requests through a proxy)")
+    ap.add_argument("--api-retries", type=int, default=2, help="openai backend: retries of a failed request")

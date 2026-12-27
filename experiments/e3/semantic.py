@@ -323,6 +323,8 @@ def main() -> None:
     r.add_argument("--base-url", default=None)
     r.add_argument("--served-model-name", default=None)
     r.add_argument("--api-key-env", default="OPENAI_API_KEY")
+    from .formalizers import add_api_args
+    add_api_args(r)
     r.add_argument("--workers", type=int, default=4)
     r.add_argument("--timeout", type=int, default=120)
     r.add_argument("--warmup-timeout", type=int, default=3600)

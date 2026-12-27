@@ -54,7 +54,7 @@ def build_prompt(tokenizer, cfg: FormalizerConfig, p: Problem, with_context: boo
 
 
 def is_thinking(cfg: FormalizerConfig) -> bool:
-    return cfg.key.startswith("goedel") or cfg.chat_template_kwargs.get("enable_thinking", False)
+    return cfg.thinking or cfg.key.startswith("goedel") or cfg.chat_template_kwargs.get("enable_thinking", False)
 
 
 def postprocess(cfg: FormalizerConfig, text: str, finish_reason: str | None) -> dict:
