@@ -1,0 +1,551 @@
+{
+ "rows": 366568,
+ "sources": {
+  "NuminaMath": 95285,
+  "AceReason-Math": 28480,
+  "DeepTheorem": 36885,
+  "Lean-Workbook": 120261,
+  "Principia-Collection": 16554,
+  "DeepMath": 41784,
+  "OpenR1-Math": 26483,
+  "Textbook": 836
+ },
+ "summary": {
+  "proofnet-verified": {
+   "problems": 367,
+   "shared_13gram": 22,
+   "containment>=0.35": 46,
+   "containment>=0.8": 18
+  },
+  "fate": {
+   "problems": 309,
+   "shared_13gram": 7,
+   "containment>=0.35": 20,
+   "containment>=0.8": 1
+  }
+ },
+ "matches": {
+  "proofnet-verified": {
+   "Artin_exercise_11_13_3": {
+    "score": 0.375,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "6e8c2c6658f5399a",
+    "text": "Let $Q(x, y) = x^2 + 14y^2$ be the binary quadratic form. Prove that there are infinitely many primes $p$ such that $p$ can be expressed in the form $Q(x, y)$ for integers $x$ and $y$. This follows from Dirichlet's theorem on primes represented by primitive binary quadratic forms and the property of"
+   },
+   "Dummit_Foote_exercise_7_2_2": {
+    "score": 0.308,
+    "shared_13gram": true,
+    "source": "DeepTheorem",
+    "id": "e95410b17484681a",
+    "text": "Let $p(x) = a_n x^n + a_{n-1} x^{n-1} + \\\\cdots + a_1 x + a_0$ be a polynomial of degree $n \\\\geq 3$ with coefficients in $\\\\mathbb{R}$. Prove that there does not exist a general method analogous to completing the square for solving $p(x) = 0$ in terms of elementary functions (addition, subtraction,"
+   },
+   "Artin_exercise_3_7_2": {
+    "score": 0.368,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "bfae4f81ce4f35f3",
+    "text": "Let $V$ be a vector space over an infinite field $F$, and let $V_1, V_2, \\\\ldots, V_n$ be proper subspaces of $V$. Prove that the union $\\\\bigcup_{j=1}^n V_j$ is not a vector space."
+   },
+   "Ireland_Rosen_exercise_1_30": {
+    "score": 0.583,
+    "shared_13gram": false,
+    "source": "NuminaMath",
+    "id": "7e8df897b611784b",
+    "text": "For any positive integer  $n$ , the sum  $1+\\frac{1}{2}+\\frac{1}{3}+\\cdots +\\frac{1}{n}$  is written in the lowest form  $\\frac{p_n}{q_n}$ ; that is,  $p_n$  and  $q_n$  are relatively prime positive integers. Find all  $n$  such that  $p_n$  is divisible by  $3$ .Show that the answer is $ n = 2, 7,"
+   },
+   "Dummit_Foote_exercise_3_2_21a": {
+    "score": 0.429,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "6a89df161903d348",
+    "text": "Let $G$ be an infinite simple group, and let $g \\in G$ be a nontrivial torsion element. Prove that $G$ has no proper subgroups of finite index."
+   },
+   "Putnam_exercise_2017_b3": {
+    "score": 0.861,
+    "shared_13gram": true,
+    "source": "NuminaMath",
+    "id": "08f22e32bf8a103d",
+    "text": "Suppose that   $$ f(x) = \\sum_{i=0}^\\infty c_ix^i $$  is a power series for which each coefficient  $c_i$  is  $0$  or  $1$ . Show that if  $f(2/3) = 3/2$ , then  $f(1/2)$  must be irrational."
+   },
+   "Shakarchi_exercise_3_4": {
+    "score": 0.375,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "93ff659e82844cac",
+    "text": "Let $f(z) = \\frac{ze^{iz}}{z^2 - 4z + 8}$, and consider the integral $\\int_{-\\infty}^\\infty \\frac{x \\sin x}{x^2 - 4x + 8} dx$. Using contour integration and the residue theorem, prove that \n\\[ \\int_{-\\infty}^\\infty \\frac{x \\sin x}{x^2 - 4x + 8} dx = e^{-2}(\\pi \\cos(2) + \\pi \\sin(2)). \\]"
+   },
+   "Munkres_exercise_28_6": {
+    "score": 0.244,
+    "shared_13gram": true,
+    "source": "DeepMath",
+    "id": "9f0d11e3b3caa512",
+    "text": "Let $(X,d)$ be a compact metric space. Let $f:X \\to X$ be a function such that $d(f(x),f(y)) < d(x,y)$ for all $x, y \\in X$ with $x \\neq y$. Can $f$ be surjective? Justify your answer. Prove that the answer is No."
+   },
+   "Dummit_Foote_exercise_9_4_11": {
+    "score": 0.5,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "2244506c761cd4f6",
+    "text": "Prove that $x^{2}+y^{2} \\geq 2xy$."
+   },
+   "Dummit_Foote_exercise_1_1_15": {
+    "score": 0.4,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "f136e470d3c71339",
+    "text": "$ (n - 1)a^{n + 1} + a(n+1) + 1 \\geq a^n(n + 1)+n$"
+   },
+   "Dummit_Foote_exercise_9_1_10": {
+    "score": 0.31,
+    "shared_13gram": true,
+    "source": "DeepTheorem",
+    "id": "69141ca6a3838e1f",
+    "text": "Let $P = \\frac{1}{24} \\times \\left[\\left(x_{1} + x_{2} + x_{3} + x_{4} + x_{5} + x_{6}\\right)^{6} + 6 \\left( \\left(x_{1} + x_{2} + x_{3} + x_{4} + x_{5} + x_{6} \\right)^{2} \\left(x_{1}^{4} + x_{2}^{4} + x_{3}^{4} + x_{4}^{4} + x_{5}^{4} + x_{6}^{4} \\right) \\right) + 3 \\left( \\left(x_{1} + x_{2} + x_"
+   },
+   "Herstein_exercise_4_6_2": {
+    "score": 0.375,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "d9affaad5c1da0a0",
+    "text": "Prove that $f(x) = x^3 - 3x$ has exactly one real root."
+   },
+   "Dummit_Foote_exercise_1_1_22b": {
+    "score": 0.625,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "b5c7a4c727d5bb9b",
+    "text": "Let $R$ be a ring with a multiplicative identity $1$ and satisfying the distributive property. Prove that addition in $R$ is commutative, i.e., $a + b = b + a$ for all $a, b \\\\in R$."
+   },
+   "Putnam_exercise_2020_b5": {
+    "score": 0.211,
+    "shared_13gram": true,
+    "source": "Principia-Collection",
+    "id": "056e384d4f888407",
+    "text": "Let t ∈ ℝ \\ {0,1,2}. Define\n\\[\nD(t)=\\bigl|\\, (0,1;\\,t,\\infty)\\,\\bigr|\\;\\cdot\\;\\bigl|\\, (0,2;\\,t,\\infty)\\,\\bigr|,\n\\]\nwhere for any four points \\(z_{1},z_{2},z_{3},z_{4}\\)\n\\[\n( z_{1},z_{2};z_{3},z_{4})=\\frac{(z_{1}-z_{3})(z_{2}-z_{4})}{(z_{1}-z_{4})(z_{2}-z_{3})}.\n\\]\nProve that\n\\[\nD(t)=\n\\begin{cases}\n"
+   },
+   "Dummit_Foote_exercise_4_4_6b": {
+    "score": 0.429,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "3c4c1d60ed71d022",
+    "text": "Let $G$ be a group and $H$ a subgroup of $G$ with finite index $n = [G:H]$. Prove that there exists a normal subgroup $N$ of $G$ such that $N \trianglelefteq G$, $N \neq \text{null}$, and $[G:N]$ divides $n!$. Further verify $N \times H$ inclusion property."
+   },
+   "Munkres_exercise_26_12": {
+    "score": 0.892,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "e9bc316e995c8c48",
+    "text": "Let $p : X \\to Y$ be a closed continuous surjective map such that $p ^ { - 1 } ( \\{ y \\} )$ is compact, for each $y \\in Y$ (Such a map is called a perfect map.) Show that if $Y$ is compact, then $X$ is compact. [Hint: If $U$ is an open set containing $p ^ { - 1 } ( \\{ y \\} )$ , there is a neighborho"
+   },
+   "Munkres_exercise_27_4": {
+    "score": 1.0,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "590d7aa6bf49602a",
+    "text": "Show that a connected metric space having more than one point is uncountable."
+   },
+   "Munkres_exercise_30_10": {
+    "score": 1.0,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "701e083b59e7ad4c",
+    "text": "Show that if $X$ is a countable product of spaces having countable dense subsets, then $X$ has a countable dense subset."
+   },
+   "Munkres_exercise_23_11": {
+    "score": 0.87,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "79cc53b06d60bcc0",
+    "text": "Let $p : X  Y$ be a quotient map. Show that if each set $p ^ { - 1 } ( \\{ y \\} )$ is connected, and if $Y$ is connected, then $X$ is connected."
+   },
+   "Ireland_Rosen_exercise_3_1": {
+    "score": 0.375,
+    "shared_13gram": false,
+    "source": "NuminaMath",
+    "id": "5a64f3c688cbbc51",
+    "text": "Let  $p$  be an odd prime. Without using Dirichlet's theorem, show that there are infinitely  many primes of the form  $2pk+1$ ."
+   },
+   "Shakarchi_exercise_3_9": {
+    "score": 0.75,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "db93ce09c3453179",
+    "text": "Let $f(z) = \\\\log(\\\\sin(\\\\pi z))$, which is analytic in the complex plane except for simple poles at $z = 0$ and $z = 1$. Prove that the integral $$\\\\int_0^1 \\\\log(\\\\sin \\\\pi x)dx$$ can be evaluated as follows: $$\\\\int_0^1 \\\\log(\\\\sin \\\\pi x)dx = -\\\\log(2).$$"
+   },
+   "Artin_exercise_11_4_6b": {
+    "score": 0.429,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "4622423a4ca95ad0",
+    "text": "Let $i\\sqrt[4]{2}$ denote the fourth root of $2$ multiplied by the imaginary unit $i$. Define the ring $\\mathbb{Q}[i\\sqrt[4]{2}]$ as the set of all polynomials of the form $a + bi\\sqrt[4]{2} + c(i\\sqrt[4]{2})^2 + d(i\\sqrt[4]{2})^3 + e(i\\sqrt[4]{2})^4$ where $a, b, c, d, e \\in \\mathbb{Q}$. Prove that"
+   },
+   "Rudin_exercise_4_5a": {
+    "score": 0.375,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "0fa6a3afa9346c68",
+    "text": "Prove that $f(x)=-f(-x)$ for all $x\\in\\mathbb R$"
+   },
+   "Rudin_exercise_4_5b": {
+    "score": 0.375,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "0fa6a3afa9346c68",
+    "text": "Prove that $f(x)=-f(-x)$ for all $x\\in\\mathbb R$"
+   },
+   "Putnam_exercise_2000_a2": {
+    "score": 1.0,
+    "shared_13gram": true,
+    "source": "Lean-Workbook",
+    "id": "48cf74bdbbddb79a",
+    "text": "Prove that there exist infinitely many integers $ n$ such that $ n, n + 1, n + 2$ are each the sum of the squares of two integers."
+   },
+   "Artin_exercise_10_4_7a": {
+    "score": 0.471,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "4e9ba98e228b7497",
+    "text": "Let $ I,J$ be ideals of a commutative ring $ R$ such that $ I+J=R$ . Prove that $ IJ=I\\cap J$ ."
+   },
+   "Munkres_exercise_33_7": {
+    "score": 0.8,
+    "shared_13gram": false,
+    "source": "Textbook",
+    "id": "fcefc54ac6356e9c",
+    "text": "Show that every locally compact Hausdorff space is regular."
+   },
+   "Munkres_exercise_32_3": {
+    "score": 1.0,
+    "shared_13gram": false,
+    "source": "Textbook",
+    "id": "fcefc54ac6356e9c",
+    "text": "Show that every locally compact Hausdorff space is regular."
+   },
+   "Munkres_exercise_43_2": {
+    "score": 0.744,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "61d243ea4e63aeb7",
+    "text": "Let $( X , d _ { X } )$ and $( Y , d _ { Y } )$ be metric spaces; let $Y$ be complete. Let $A \\subset X$ . Show that if $f : A  Y$ is uniformly continuous, then $f$ can be uniquely extended to a continuous function $g : { \\bar { A } }  Y$ , and $g$ is uniformly continuous."
+   },
+   "Munkres_exercise_23_9": {
+    "score": 1.0,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "1925d0779ec5f2aa",
+    "text": "Let $A$ be a proper subset of $X$ , and let $B$ be a proper subset of $Y$ . If $X$ and $Y$ are connected, show that $$ ( X \\times Y ) - ( A \\times B ) $$ is connected."
+   },
+   "Munkres_exercise_31_3": {
+    "score": 1.0,
+    "shared_13gram": false,
+    "source": "Textbook",
+    "id": "c8da1c8e5f91d401",
+    "text": "Show that every order topology is regular."
+   },
+   "Axler_exercise_1_3": {
+    "score": 0.4,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "67be6d66e2b2c124",
+    "text": "Let $(V, +, \times)$ be a real vector space, and let $S = (v_i)_{i \\in I}$ be an ordered set indexed by a set $I$. Suppose $S$ satisfies the following conditions: \n\n1. $S$ spans $V$: For every $v \\in V$, there exists a function $c: I \\to \\mathbb{R}$, non-zero for only finitely many $i$, such that $v "
+   },
+   "Putnam_exercise_2018_b2": {
+    "score": 0.816,
+    "shared_13gram": true,
+    "source": "NuminaMath",
+    "id": "9c721d09547f6aa6",
+    "text": "Let  $n$  be a positive integer, and let  $f_n(z) = n + (n-1)z + (n-2)z^2 + \\dots + z^{n-1}$ . Prove that  $f_n$  has no roots in the closed unit disk  $\\{z \\in \\mathbb{C}: |z| \\le 1\\}$ ."
+   },
+   "Rudin_exercise_1_2": {
+    "score": 0.429,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "514bb0a27babce8c",
+    "text": "Prove that there is no rational number $x$ such that $x^2 = 2$."
+   },
+   "Artin_exercise_11_4_6a": {
+    "score": 0.444,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "52fc79cec6f2f39d",
+    "text": "Show that $x^2+x+1$ is irreducible in $\\mathbb{Z}_2[x]$."
+   },
+   "Ireland_Rosen_exercise_4_11": {
+    "score": 0.421,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "ed42e2b8b0f83555",
+    "text": "Prove that $ 1^k+2^k+\\cdots+ (p-1)^k\\equiv 0\\pmod{p}$ as long as $ k\\not\\equiv0\\pmod{p-1}$ ."
+   },
+   "Munkres_exercise_33_8": {
+    "score": 0.351,
+    "shared_13gram": false,
+    "source": "DeepMath",
+    "id": "a419472dd1dbb3d4",
+    "text": "Let $X$ be a completely regular $T_1$ space, and let $A$ and $B$ be disjoint closed subsets of $X$, where $A$ is compact. Determine whether there exists a continuous function $f: X \\to [0,1]$ such that $f(A) = \\{0\\}$ and $f(B) = \\{1\\}$. Provide a proof or counterexample. Prove that the answer is Yes"
+   },
+   "Munkres_exercise_32_1": {
+    "score": 1.0,
+    "shared_13gram": false,
+    "source": "Textbook",
+    "id": "bba63d68f7a84317",
+    "text": "Show that a closed subspace of a normal space is normal."
+   },
+   "Munkres_exercise_23_3": {
+    "score": 0.486,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "a3f3ce62058a8543",
+    "text": "Let $\\{ A _ { \\alpha } \\}$ be a collection of connected subspaces of $X$ ; let $A$ be a connected subspace of $X$ .Show that if $A \\cap A _ { \\alpha } \\neq \\emptyset$ for all $\\alpha$ , then $A \\cup ( \\bigcup A _ { \\alpha } )$ is connected."
+   },
+   "Munkres_exercise_31_2": {
+    "score": 1.0,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "d65902b3b9739f24",
+    "text": "Show that if $X$ is normal, every pair of disjoint closed sets have neighborhoods whose closures are disjoint."
+   },
+   "Munkres_exercise_23_6": {
+    "score": 0.87,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "42df2835b1bfb715",
+    "text": "Let $A \\subset X$ .Show that if $C$ is a connected subspace of $X$ that intersects both $A$ and $X - A$ , then $C$ intersects $\\mathbf { B d } A$ ."
+   },
+   "Munkres_exercise_23_2": {
+    "score": 0.828,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "eb67978e9a607efd",
+    "text": "Let $\\left\\{ A _ { n } \\right\\}$ be a sequence of connected subspaces of $X$ , such that $A _ { n } \\cap A _ { n + 1 } \\neq \\emptyset$ for all $n$ .Show that $\\bigcup A _ { n }$ is connected."
+   },
+   "Munkres_exercise_16_4": {
+    "score": 0.667,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "5954bf70b871b919",
+    "text": "A map $f : X \\to Y$ is said to be an open map if for every open set $U$ of $X$ , the set $f ( U )$ is open in $Y$ Show that $\\pi _ { 1 } : X \\times Y \\to X$ and $\\pi _ { 2 } : X \\times Y \\to Y$ are open maps."
+   },
+   "Artin_exercise_11_4_8": {
+    "score": 0.467,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "501ac1952e137300",
+    "text": "Let $p$ be a prime number and $n \\\\geq 1$ an integer. Prove that the polynomial $x^n - p$ is irreducible over $\\\\mathbb{Q}$ by applying Eisenstein's Criterion at the prime $p$, where all coefficients other than the leading coefficient are divisible by $p$, and the constant term is not divisible by $"
+   },
+   "Shakarchi_exercise_3_3": {
+    "score": 0.412,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "c66941d53c92205d",
+    "text": "Let $a > 0$. For the function $f(z) = \\frac{e^{iz}}{z^2 + a^2}$, consider the contour $C_R := [-R, R] \\cup \\gamma_R$, where $\\gamma_R = \\{z \\in \\mathbb{C} : z = Re^{it}, \\; 0 < t < \\pi\\}$. The only singularity of $f(z)$ inside the contour is a simple pole at $z = ai$. Using the residue theorem and l"
+   },
+   "Dummit_Foote_exercise_4_2_14": {
+    "score": 0.455,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "bfaa490391bf495e",
+    "text": "Let $G$ be a finite group of order $528$. Prove that $G$ is not simple."
+   },
+   "Rudin_exercise_2_24": {
+    "score": 0.875,
+    "shared_13gram": true,
+    "source": "Lean-Workbook",
+    "id": "8aaa29ae33221562",
+    "text": "Let $X$ be a metric space in which every infinite subset has a limit point. Prove that $X$ contains a countable dense subset."
+   },
+   "Rudin_exercise_4_1a": {
+    "score": 0.471,
+    "shared_13gram": true,
+    "source": "DeepMath",
+    "id": "9334e6a0a6e37bb8",
+    "text": "Suppose $f$ is a real function defined on $\\mathbb{R}^1$ which satisfies \\(\\lim_{h\\to 0}[f(x+h)-f(x-h)]=0\\) for every $x\\in \\mathbb{R}^1$. Does this imply that $f$ is continuous? Provide a justification for your answer. Prove that the answer is No."
+   },
+   "Munkres_exercise_13_1": {
+    "score": 1.0,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "f665bca69f30ad8e",
+    "text": "Let $X$ be a topological space; let $A$ be a subset of $X$ Suppose that for each $x \\in A$ there is an open set $U$ containing $x$ such that $U \\subset A$ .Show that $A$ is open in $X$ ."
+   },
+   "Munkres_exercise_31_1": {
+    "score": 1.0,
+    "shared_13gram": true,
+    "source": "Textbook",
+    "id": "e67a81d515c4c6cb",
+    "text": "Show that if $X$ is regular, every pair of points of $X$ have neighborhoods whose closures are disjoint."
+   }
+  },
+  "fate": {
+   "FATE_H_10": {
+    "score": 1.0,
+    "shared_13gram": false,
+    "source": "DeepMath",
+    "id": "a5c9d0229962e02e",
+    "text": "Determine the last two digits of \\(3^{3^{100}}\\). Prove that the answer is 03."
+   },
+   "FATE_M_138": {
+    "score": 0.364,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "97367de7be9bc2d3",
+    "text": "Let $G$ be a group and let $\\mathbb{C}[G]$ denote its group algebra over the complex numbers. Prove that the group algebra $\\mathbb{C}[G]$ is simple if and only if $G$ is the trivial group, i.e., $|G| = 1$."
+   },
+   "FATE_M_144": {
+    "score": 0.364,
+    "shared_13gram": true,
+    "source": "Principia-Collection",
+    "id": "94c85f1df460aab5",
+    "text": "Let G be a finite group and let H and K be subgroups of G.\nProve that\n\\[\n\\bigl[G : H \\cap K\\bigr] \\;\\le\\;\n\\frac{\\bigl[G : H\\bigr]\\;\\bigl[G : K\\bigr]}{\\bigl[G : HK\\bigr]}.\n\\]"
+   },
+   "FATE_M_23": {
+    "score": 0.357,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "5bf8872ac155700e",
+    "text": "Let $R$ be a finite commutative ring with identity such that all of its local principal ideal ring components are isomorphic to $\\mathbb{F}_2$. Prove that $R$ is isomorphic to a finite direct product of copies of $\\mathbb{F}_2$."
+   },
+   "FATE_H_13": {
+    "score": 0.357,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "3aa06136fcb1352b",
+    "text": "Let $n \\\\in \\\\mathbb{N}$ and $p$ be a prime. Let $n$ be expressed in base-$p$ as $n = a_0 + a_1p + a_2p^2 + \\\\cdots + a_kp^k$, where $a_i \\\\in \\\\{0, 1, \\\\ldots, p-1\\\\}$ for all $i$. Let $m$ be the highest power of $p$ dividing $n!$, and define $M = \\\\lfloor n/p \\\\rfloor$. Prove that the number of Sy"
+   },
+   "FATE_M_26": {
+    "score": 0.643,
+    "shared_13gram": true,
+    "source": "DeepTheorem",
+    "id": "22b1e567ff1f281c",
+    "text": "Let $D$ be an integral domain, and let $m, n$ be positive coprime integers (i.e., \\( \\text{gcd}(m, n) = 1 \\)). If $a, b \\in D$ satisfy $a^m = b^m$ and $a^n = b^n$, prove that $a = b$."
+   },
+   "FATE_X_97": {
+    "score": 0.113,
+    "shared_13gram": true,
+    "source": "DeepTheorem",
+    "id": "154af4b139f32a41",
+    "text": "Let $K$ be a field, and let $K[X_1, \\dots, X_n]$ denote the polynomial ring in $n$ variables over $K$. Define a map $\\varphi: K[X_1, \\dots, X_n] \\to K[X_1, \\dots, X_n]$ by $\\varphi(X_i) = X_i + b_i$ for each $i = 1, \\dots, n$, where $b_i \\in K$. Prove that $\\varphi$ is a $K$-automorphism of $K[X_1, "
+   },
+   "FATE_H_18": {
+    "score": 0.5,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "2244506c761cd4f6",
+    "text": "Prove that $x^{2}+y^{2} \\geq 2xy$."
+   },
+   "FATE_M_116": {
+    "score": 0.5,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "e47f4fb5b10d708e",
+    "text": "Prove that $(a+b)^2 = a^2 + b^2 + 2ab$"
+   },
+   "FATE_M_91": {
+    "score": 0.5,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "f77270bb61cf8f34",
+    "text": "Prove that $f(x)=x$ for all $x$ in $R$"
+   },
+   "FATE_H_30": {
+    "score": 0.421,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "fa8c49ddbc595dd1",
+    "text": "prove that for $x \\in \\mathbb{R}$, $x^6-x^5+x^4-x^3+x^2-x+1 \\geq \\frac{1}{2}$"
+   },
+   "FATE_M_11": {
+    "score": 0.375,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "f79f5240aea2f487",
+    "text": "Because $2a^2+bc=a(a+b+c)+(a-b)(a-c)$"
+   },
+   "FATE_M_135": {
+    "score": 0.722,
+    "shared_13gram": true,
+    "source": "Lean-Workbook",
+    "id": "5ab7a997f1272487",
+    "text": "$1^3+2^3+3^3+\\cdots+n^3=\\frac{1}{4}n^4+\\frac{1}{2}n^3+\\frac{1}{4}n^2$"
+   },
+   "FATE_M_51": {
+    "score": 0.5,
+    "shared_13gram": false,
+    "source": "Lean-Workbook",
+    "id": "e47f4fb5b10d708e",
+    "text": "Prove that $(a+b)^2 = a^2 + b^2 + 2ab$"
+   },
+   "FATE_M_122": {
+    "score": 0.353,
+    "shared_13gram": false,
+    "source": "OpenR1-Math",
+    "id": "21f985df7bd218d4",
+    "text": "Let $P=\\{1,2,\\ldots,6\\}$, and let $A$ and $B$ be two non-empty subsets of $P$. Find the number of pairs of sets $(A,B)$ such that the maximum number in $A$ is less than the minimum number in $B$. Prove that the answer is 129."
+   },
+   "FATE_M_147": {
+    "score": 0.364,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "bfaa490391bf495e",
+    "text": "Let $G$ be a finite group of order $528$. Prove that $G$ is not simple."
+   },
+   "FATE_H_33": {
+    "score": 0.2,
+    "shared_13gram": true,
+    "source": "DeepTheorem",
+    "id": "d1f624e8d6d4a170",
+    "text": "Let $f(x) \\\\in \\\\mathbb{Q}[x]$ be a polynomial of degree $n \\\\geq 5$. Suppose $f(x)$ is irreducible over $\\\\mathbb{Q}$ and its Galois group is isomorphic to the symmetric group $S_n$. Prove that the roots of $f(x)$ cannot be expressed in terms of radicals."
+   },
+   "FATE_M_129": {
+    "score": 0.4,
+    "shared_13gram": false,
+    "source": "DeepMath",
+    "id": "5d0b50fe15a3cf80",
+    "text": "Prove that if $H$ is a subgroup of the group of rational numbers $\\mathbb{Q}$ under addition with finite index, then $H = \\mathbb{Q}$. Prove that the answer is \\mathbb{Q}."
+   },
+   "FATE_X_4": {
+    "score": 0.364,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "bfaa490391bf495e",
+    "text": "Let $G$ be a finite group of order $528$. Prove that $G$ is not simple."
+   },
+   "FATE_M_78": {
+    "score": 0.444,
+    "shared_13gram": false,
+    "source": "DeepTheorem",
+    "id": "4a2295f85f60a13a",
+    "text": "Let $G$ be a group of order $p^2$, where $p$ is a prime, and let $A$ and $B$ be subgroups of $G$ such that $|A| = p$, $A$ is a normal subgroup of $G$, and $A \\cap B = \\{e\\}$. Prove that $A \\vee B = G$."
+   },
+   "FATE_X_21": {
+    "score": 0.273,
+    "shared_13gram": true,
+    "source": "DeepTheorem",
+    "id": "6feaa5dc562fbf96",
+    "text": "Let $F$ be a field, and let $f(x) \\in F[x]$ be a polynomial of degree greater than 1. Prove that if $f(x)$ has a root in $F$, then $f(x)$ is reducible over $F$."
+   },
+   "FATE_H_62": {
+    "score": 0.273,
+    "shared_13gram": true,
+    "source": "DeepTheorem",
+    "id": "6feaa5dc562fbf96",
+    "text": "Let $F$ be a field, and let $f(x) \\in F[x]$ be a polynomial of degree greater than 1. Prove that if $f(x)$ has a root in $F$, then $f(x)$ is reducible over $F$."
+   },
+   "FATE_M_123": {
+    "score": 0.444,
+    "shared_13gram": false,
+    "source": "DeepMath",
+    "id": "9dec5ae0dd3d45d3",
+    "text": "Compute the group of homomorphisms from the additive group of rational numbers \\( \\mathbb{Q} \\) to the additive group of integers \\( \\mathbb{Z} \\), denoted as \\( \\operatorname{Hom}_{\\mathbb{Z}}(\\mathbb{Q}, \\mathbb{Z}) \\). Prove that the answer is 0."
+   },
+   "FATE_H_17": {
+    "score": 0.5,
+    "shared_13gram": false,
+    "source": "Textbook",
+    "id": "d49e4b8270d7f87e",
+    "text": "Show that if $\\pmb { p }$ is a prime (in $\\mathbb { Z }$ then the polynomial obtained by replacing $\\mathbf { x }$ by $x + 1$ in $x ^ { p - 1 } + x ^ { p - 2 } + \\cdot \\cdot \\cdot + 1 = ( x ^ { p } - 1 ) / ( x - 1 )$ is irreducible in $\\mathbb { Q } [ { \\pmb x } ]$ Hence prove that the \"cyclotomic\" "
+   }
+  }
+ }
+}

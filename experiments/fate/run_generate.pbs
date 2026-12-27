@@ -1,0 +1,25 @@
+#!/bin/bash
+# FATE generation on MetaCentrum: one job = one model, all seeds. Submitted by submit.sh.
+# Resumable: a seed whose .meta.json exists is skipped (generate.py writes it last).
+# Env: MODEL, REPO; optional SEEDS ("0+1+2"), N (8), LIMIT (smoke test), OUT_DIR, LORA, PY.
+#PBS -N fate_gen
+#PBS -l select=1:ncpus=2:ngpus=1:mem=48gb:scratch_local=20gb:gpu_mem=40gb
+#PBS -l walltime=12:00:00
+#PBS -j oe
+set -euo pipefail
+: "${MODEL:?set MODEL}" "${REPO:?set REPO}"
+HOME_="${PBS_O_HOME:-$HOME}"   # compute nodes set $HOME to their own site's storage
+PY="${PY:-$HOME_/beq_plus_e2/.env-e2/bin/python}"
+export HF_HOME="${HF_HOME:-$HOME_/.cache/huggingface}"
+if [ -n "${SCRATCHDIR:-}" ]; then export TMPDIR=$SCRATCHDIR; trap 'clean_scratch' TERM EXIT; fi
+OUT_DIR="${OUT_DIR:-results/fate/generated}"
+SEEDS="${SEEDS:-0+1+2}"
+if [ "$MODEL" = qwen3-8b-e5a ]; then LORA="${LORA:-$HOME_/beq_plus_e5/results/e5/train/e5a/adapter}"; fi
+cd "$REPO"
+mkdir -p "$OUT_DIR"
+for s in ${SEEDS//+/ }; do
+  out="$OUT_DIR/${MODEL}_s$s.jsonl"
+  if [ -f "${out%.jsonl}.meta.json" ]; then echo "$out: done already"; continue; fi
+  "$PY" -m experiments.e2.generate --model "$MODEL" --seed "$s" --n "${N:-8}" \
+      --dataset data/fate/fate-4.28.jsonl --out "$out" ${LIMIT:+--limit $LIMIT} ${LORA:+--lora "$LORA"}
+done

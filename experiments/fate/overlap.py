@@ -6,6 +6,7 @@ problem whose informal text matches
   * any ProofNet version (Kimina was trained on ProofNet),
   * NuminaMath-LEAN, all rows (Kimina's and part of E5a's data),
   * Herald statements, all rows (E5a's data was sampled from it),
+  * FormalVerse, all rows (MathForm-8B's data; run check_formalverse.py first),
 with the rule of experiments/e5/prepare_data.py: word 5-gram containment >= 0.35 or a shared 13-gram. Formal text is
 not used here: short statements share boilerplate such as `{G : Type*} [Group G] (H : Subgroup G)`.
 
@@ -69,6 +70,10 @@ def main() -> None:
         for hits in ex.map(scan, jobs):
             for name, h in hits:
                 found[name].append(h)
+
+    fv = json.loads((REPO / "data/fate/formalverse_overlap.json").read_text())["matches"]["fate"]
+    for name, h in fv.items():
+        found[name].append({"source": "formalverse", "score": h["score"], "shared_13gram": h["shared_13gram"], "text": h["text"]})
 
     best = {}
     for name, hs in sorted(found.items()):

@@ -12,4 +12,15 @@ def test_fate_loads_and_ids_are_new():
 
 def test_clean_subset():
     clean = fate_clean()
-    assert len(clean) == 248 and clean <= set(load_fate())
+    assert len(clean) == 237 and clean <= set(load_fate())
+
+
+def test_mathform_prompt():
+    from experiments.e2.generate import is_thinking
+    from experiments.e2.models import CONFIGS, Problem
+
+    cfg = CONFIGS["mathform-8b"]
+    m = cfg.build_messages(Problem("t1", "Show that 1 = 1.", "import Mathlib", ""), False)
+    assert m == [{"role": "user", "content": "Please convert the following informal math problem to a formal one in "
+                  "Lean 4 with a header. Use the following theorem names: t1.\n\nShow that 1 = 1."}]
+    assert is_thinking(cfg)
