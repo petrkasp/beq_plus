@@ -2,7 +2,7 @@
 # One template per run; k8s_submit.sh fills in __RUN__ and applies it. Results stay on the volume e5-work:
 #   /work/followup/<run>/ (checkpoints, adapter), /work/followup/generated/ (outputs).
 # Nodes with a free GPU often have few free CPUs, so the CPU request is small and the limit generous.
-# Personal project quota: 20 CPU / 40 GB requests, 64 GB limits, so two of these run at a time and the rest wait.
+# Personal project quota: 20 CPU / 40 GB requests, 64 GB limits, so up to three of these run at a time and the rest wait.
 # A 20 GB slice of an A100 may be free when no whole GPU is: replace nvidia.com/gpu by nvidia.com/mig-2g.20gb
 # (both places), delete the `affinity` block and set GPU_MEM to 0.96.
 apiVersion: batch/v1
@@ -53,8 +53,8 @@ spec:
           allowPrivilegeEscalation: false
           capabilities: {drop: ["ALL"]}
         resources:
-          requests: {cpu: "500m", memory: 14Gi, ephemeral-storage: 45Gi, nvidia.com/gpu: 1}
-          limits: {cpu: "8", memory: 30Gi, ephemeral-storage: 60Gi, nvidia.com/gpu: 1}
+          requests: {cpu: "500m", memory: 12Gi, ephemeral-storage: 45Gi, nvidia.com/gpu: 1}
+          limits: {cpu: "8", memory: 20Gi, ephemeral-storage: 60Gi, nvidia.com/gpu: 1}
         volumeMounts:
         - {name: work, mountPath: /work}
         - {name: scratch, mountPath: /scratch}
