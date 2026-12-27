@@ -8,7 +8,7 @@ that cannot change its meaning:
 * binders before the colon and `∀` / `→` after it are one list, put into an order that does not depend on how
   the author ordered them (as far as dependencies allow; ties keep the author's order).
 
-Universe names are identified with each other, so `(G : Type u) (H : Type v)` = `(G H : Type u)`.
+All universes are set to 0, so `Type`, `Type*` and `Type u` count as the same, as in BEq+ with the universe retry.
 Statements with the same hash are the same statement; equivalent statements can still get different hashes
 (BEq+ between samples would find more of them). No reference is used.
 
@@ -86,7 +86,7 @@ def hashProp (type : Expr) : MetaM UInt64 := do
 def run (n : Name) : Elab.Command.CommandElabM Unit := do
   let n ← Elab.Command.liftCoreM <| realizeGlobalConstNoOverload (mkIdent n)
   let some c := (← getEnv).find? n | throwError "no constant"
-  let type := c.type.instantiateLevelParams c.levelParams (c.levelParams.map fun _ => .param `u)
+  let type := c.type.instantiateLevelParams c.levelParams (c.levelParams.map fun _ => .zero)
   let h ← Elab.Command.liftTermElabM (hashProp type)
   logInfo m!"SELHASH {h.toNat}"
 end SelCanon
@@ -154,7 +154,7 @@ def hash_problem(server, task: dict) -> dict:
             continue
         msgs = [] if isinstance(res, LeanError) else res.messages
         found = [m.data.split()[1] for m in msgs if m.data.startswith("SELHASH ")]
-        if found:
+        if found and not any(m.severity == "error" for m in msgs):
             row["hash"] = found[0]
         else:
             row["error"] = (res.message if isinstance(res, LeanError) else
@@ -186,7 +186,8 @@ def main() -> None:
     from score import normalize_prediction
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--scored", nargs="+", required=True, help="scored rows (id, prediction, typecheck)")
+    ap.add_argument("--scored", nargs="+", required=True, help="rows with id and prediction. Statements known not to typecheck "
+                    "are skipped; unscored rows are all tried, and an ill-typed one gets hash null and Lean's error")
     ap.add_argument("--out", required=True)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--timeout", type=int, default=120)
@@ -199,7 +200,7 @@ def main() -> None:
         problems |= pnv_data.load_fate()
     todo: dict = defaultdict(dict)
     for r in read_rows(args.scored):
-        if r.get("typecheck") and not is_flagged(r):
+        if r.get("typecheck", True) and r.get("prediction") and not is_flagged(r):
             todo[r["id"]].setdefault(statement_key(r["prediction"]), normalize_prediction(r["prediction"]))
     raw = args.out + ".partial"
     flatten(raw, args.out)   # left by an interrupted run

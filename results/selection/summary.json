@@ -24,55 +24,55 @@
    [
     "75-100%",
     89,
-    0.5745050829320492
+    0.585741037988229
    ]
   ],
   "models": [
    "goedel-v2-8b"
   ],
   "beq_plus": {
-   "first typechecked@1": 0.23503633060853768,
-   "most similar text@1": 0.23503633060853768,
-   "most common text@1": 0.23503633060853768,
-   "most common statement@1": 0.23503633060853768,
-   "judge@1": 0.23503633060853768,
-   "judge + most common@1": 0.23503633060853768,
-   "perfect choice@1": 0.23503633060853768,
-   "first typechecked@2": 0.2549098222395225,
-   "most similar text@2": 0.2549098222395225,
-   "most common text@2": 0.2549098222395225,
-   "most common statement@2": 0.2549098222395225,
-   "judge@2": 0.26033330089529,
-   "judge + most common@2": 0.26033330089529,
-   "perfect choice@2": 0.28884163747242764,
-   "first typechecked@4": 0.2672846654556464,
-   "most similar text@4": 0.27905426884650314,
-   "most common text@4": 0.2733371177717227,
-   "most common statement@4": 0.2797362246442628,
-   "judge@4": 0.27593513472600667,
-   "judge + most common@4": 0.2845806842264608,
-   "perfect choice@4": 0.3349409627611262,
-   "first typechecked@8": 0.2756479823537044,
-   "most similar text@8": 0.29877838328792006,
-   "most common text@8": 0.2888329008260888,
-   "most common statement@8": 0.3004568790277237,
-   "judge@8": 0.28572854764067296,
-   "judge + most common@8": 0.3039942584663293,
-   "perfect choice@8": 0.3721707538601271,
-   "first typechecked@16": 0.2807740170441124,
-   "most similar text@16": 0.3103950953678474,
-   "most common text@16": 0.3023916460091528,
-   "most common statement@16": 0.31540908486003855,
-   "judge@16": 0.2915703515754605,
-   "judge + most common@16": 0.3173813028479241,
-   "perfect choice@16": 0.40201634877384196,
-   "first typechecked@24": 0.2819257795952385,
-   "most similar text@24": 0.3119891008174387,
-   "most common text@24": 0.3064288270010341,
-   "most common statement@24": 0.3195212144803426,
-   "judge@24": 0.2926630503619688,
-   "judge + most common@24": 0.3201418623761948,
-   "perfect choice@24": 0.41689373297002724
+   "first typechecked@1": 0.23776112624886464,
+   "most similar text@1": 0.23776112624886464,
+   "most common text@1": 0.23776112624886464,
+   "most common statement@1": 0.23776112624886464,
+   "judge@1": 0.23776112624886464,
+   "judge + most common@1": 0.23776112624886464,
+   "perfect choice@1": 0.23776112624886464,
+   "first typechecked@2": 0.2576346178798495,
+   "most similar text@2": 0.2576346178798495,
+   "most common text@2": 0.2576346178798495,
+   "most common statement@2": 0.2576346178798495,
+   "judge@2": 0.26305809653561696,
+   "judge + most common@2": 0.26305809653561696,
+   "perfect choice@2": 0.2915664331127546,
+   "first typechecked@4": 0.2700094610959734,
+   "most similar text@4": 0.28177906448683016,
+   "most common text@4": 0.27606191341204966,
+   "most common statement@4": 0.28246102028458975,
+   "judge@4": 0.27865993036633363,
+   "judge + most common@4": 0.2873054798667878,
+   "perfect choice@4": 0.3376657584014532,
+   "first typechecked@8": 0.2783727779940314,
+   "most similar text@8": 0.301503178928247,
+   "most common text@8": 0.29155769646641577,
+   "most common statement@8": 0.3031816746680507,
+   "judge@8": 0.2884533432809999,
+   "judge + most common@8": 0.30671905410665634,
+   "perfect choice@8": 0.37489554950045406,
+   "first typechecked@16": 0.2834988126844394,
+   "most similar text@16": 0.3131198910081744,
+   "most common text@16": 0.3051164416494798,
+   "most common statement@16": 0.3181338805003655,
+   "judge@16": 0.2942951472157875,
+   "judge + most common@16": 0.3201060984882511,
+   "perfect choice@16": 0.4047411444141689,
+   "first typechecked@24": 0.2846505752355655,
+   "most similar text@24": 0.31471389645776565,
+   "most common text@24": 0.30915362264136104,
+   "most common statement@24": 0.32224601012066956,
+   "judge@24": 0.2953878460022958,
+   "judge + most common@24": 0.32286665801652176,
+   "perfect choice@24": 0.4196185286103542
   },
   "tokens": {
    "1": [
@@ -223,7 +223,7 @@
    [
     "50-75%",
     50,
-    0.5615384615384615
+    0.5715384615384616
    ],
    [
     "75-100%",
@@ -236,31 +236,31 @@
    "qwen3-8b-e5a"
   ],
   "beq_plus": {
-   "first typechecked@2": 0.2581212632784425,
-   "most similar text@2": 0.2581212632784425,
-   "most common text@2": 0.2581212632784425,
-   "most common statement@2": 0.2581212632784425,
-   "perfect choice@2": 0.3087479761481657,
-   "first typechecked@4": 0.2723166562471739,
-   "most similar text@4": 0.29388936562982887,
-   "most common text@4": 0.28092240279399683,
-   "most common statement@4": 0.2909109069480323,
-   "perfect choice@4": 0.3643738867853309,
-   "first typechecked@8": 0.28104943017170536,
-   "most similar text@8": 0.31509461095973357,
-   "most common text@8": 0.3020042115392933,
-   "most common statement@8": 0.3187687329700272,
-   "perfect choice@8": 0.4083705722070845,
-   "first typechecked@16": 0.28629232980033387,
-   "most similar text@16": 0.3290463215258856,
-   "most common text@16": 0.31758409212394223,
-   "most common statement@16": 0.3388127224980086,
-   "perfect choice@16": 0.4409763851044504,
-   "first typechecked@24": 0.2882609077730386,
-   "most similar text@24": 0.3353405994550409,
-   "most common text@24": 0.3255542977997638,
-   "most common statement@24": 0.34808657670845117,
-   "perfect choice@24": 0.4560762942779291
+   "first typechecked@2": 0.259483661098606,
+   "most similar text@2": 0.259483661098606,
+   "most common text@2": 0.259483661098606,
+   "most common statement@2": 0.259483661098606,
+   "perfect choice@2": 0.3114727717884927,
+   "first typechecked@4": 0.2736790540673374,
+   "most similar text@4": 0.29515298960803055,
+   "most common text@4": 0.28253797954240734,
+   "most common statement@4": 0.29227330476819574,
+   "perfect choice@4": 0.36709868242565785,
+   "first typechecked@8": 0.28241182799186887,
+   "most similar text@8": 0.3162004238570996,
+   "most common text@8": 0.3038593432377492,
+   "most common statement@8": 0.32013113079019073,
+   "perfect choice@8": 0.41109536784741146,
+   "first typechecked@16": 0.2876547276204974,
+   "most similar text@16": 0.3295640326975477,
+   "most common text@16": 0.31975484598406945,
+   "most common statement@16": 0.34017512031817204,
+   "perfect choice@16": 0.44370118074477743,
+   "first typechecked@24": 0.28962330559320204,
+   "most similar text@24": 0.33562670299727526,
+   "most common text@24": 0.3279475766371843,
+   "most common statement@24": 0.3494489745286146,
+   "perfect choice@24": 0.45880108991825613
   },
   "tokens": {
    "2": [
@@ -361,22 +361,22 @@
     0.01711377562605423
    ],
    "p": 0.0017499125043747813,
-   "p_holm": 0.008749562521873906
+   "p_holm": 0.006999650017499125
   },
   "Mix: most similar text vs first typechecked": {
-   "diff": 0.0340451807880282,
+   "diff": 0.033788595865230746,
    "ci95": [
-    0.022910828494658537,
-    0.04550024071731326
+    0.022625956787119938,
+    0.045284589902037105
    ],
    "p": 4.999750012499375e-05,
    "p_holm": 0.0006999650017499125
   },
   "Mix: most common text vs first typechecked": {
-   "diff": 0.020954781367587914,
+   "diff": 0.021447515245880375,
    "ci95": [
-    0.012000162460533717,
-    0.030030422829894904
+    0.012519862760044981,
+    0.030619906145927942
    ],
    "p": 4.999750012499375e-05,
    "p_holm": 0.0006999650017499125
@@ -391,28 +391,28 @@
    "p_holm": 0.0006999650017499125
   },
   "E5a vs Goedel: most common statement": {
-   "diff": -0.06830165217767398,
+   "diff": -0.07102644781800095,
    "ci95": [
-    -0.11034872545521388,
-    -0.025154096384239443
+    -0.11305945974438822,
+    -0.027718476168850835
    ],
-   "p": 0.0018999050047497626,
-   "p_holm": 0.008749562521873906
+   "p": 0.001399930003499825,
+   "p_holm": 0.006999650017499125
   },
   "Mix vs Goedel: most common statement": {
-   "diff": 0.018311853942303526,
+   "diff": 0.01694945612214004,
    "ci95": [
-    -0.0038121907573201836,
-    0.04135735127157129
+    -0.0053771860538039005,
+    0.04023205121967042
    ],
-   "p": 0.11584420778961052,
-   "p_holm": 0.11584420778961052
+   "p": 0.14689265536723164,
+   "p_holm": 0.14689265536723164
   },
   "Mix vs E5a: most common statement": {
-   "diff": 0.08661350611997749,
+   "diff": 0.08797590394014099,
    "ci95": [
-    0.06006399458284676,
-    0.11387458330630161
+    0.06080496031746032,
+    0.11510207995437047
    ],
    "p": 4.999750012499375e-05,
    "p_holm": 0.0006999650017499125

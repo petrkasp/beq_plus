@@ -1,7 +1,7 @@
 """Choosing one statement among B samples, at equal budget.
 
 Every method sees the same B samples of a problem and submits one of them; the score is the share of problems
-whose submitted statement is right (BEq+ against the reference). Samples that don't typecheck are never
+whose submitted statement is right (strict BEq+ against the reference, see --verdict). Samples that don't typecheck are never
 submitted; if none typechecks the problem counts as failed.
 
 All samples of a problem (all seeds) form one pool. For each budget B the script draws random subsets of the pool
@@ -51,10 +51,10 @@ def bigrams(statement: str) -> set:
 class Problem:
     """The scored samples of one problem as arrays."""
 
-    def __init__(self, rows: list[dict], canonical: dict, verdicts: dict):
+    def __init__(self, rows: list[dict], canonical: dict, verdicts: dict, verdict: str = "beq_plus"):
         self.model = np.array([r["model"] for r in rows])
         self.tc = np.array([bool(r["typecheck"]) for r in rows])
-        self.ok = np.array([bool(r["typecheck"] and r["beq_plus"]) for r in rows])
+        self.ok = np.array([bool(r["typecheck"] and r[verdict]) for r in rows])
         self.tokens = np.array([r.get("completion_tokens") or 0 for r in rows], float)
         keys = [statement_key(r["prediction"]) if t else None for r, t in zip(rows, self.tc)]
         self.text = self._ids(keys)
@@ -197,6 +197,8 @@ def main() -> None:
     ap.add_argument("--canonical", default=None)
     ap.add_argument("--judge", nargs="*", default=[])
     ap.add_argument("--judge-suffix", default="+resample+sem", help="removed from the model name of --judge rows")
+    ap.add_argument("--verdict", default="beq_plus_univ", choices=("beq_plus_univ", "beq_plus"),
+                    help="beq_plus_univ (default): strict BEq+ with the universe retry (Type = Type*); beq_plus: without")
     ap.add_argument("--pool", action="append", required=True, help="NAME=model[,model...]")
     ap.add_argument("--budgets", type=int, nargs="+", default=[1, 2, 4, 8, 16, 24])
     ap.add_argument("--main-budget", type=int, default=8, help="budget of the tests between pools")
@@ -210,20 +212,25 @@ def main() -> None:
     wanted = {m for ms in pools.values() for m in ms}
     canonical, verdicts = load_canonical(args.canonical), load_verdicts(args.judge, args.judge_suffix)
     ids = set(open(args.ids).read().split()) if args.ids else None
+    rows = [r for r in read_rows(args.scored) if r["model"] in wanted]
+    if args.verdict == "beq_plus_univ":
+        from universe_retry import load_table, with_universes
+
+        rows = with_universes(rows, load_table())   # KeyError: fill the table first (universe_retry.py)
     by_id, flagged = defaultdict(list), Counter()
-    for r in sorted(read_rows(args.scored), key=lambda r: (r["id"], r["model"], r["seed"], r["sample_idx"])):
-        if r["model"] in wanted and (ids is None or r["id"] in ids):
+    for r in sorted(rows, key=lambda r: (r["id"], r["model"], r["seed"], r["sample_idx"])):
+        if ids is None or r["id"] in ids:
             flagged[r["model"]] += is_flagged(r)
             by_id[r["id"]] += [] if is_flagged(r) else [r]
     if args.n_problems and len(by_id) != args.n_problems:
         raise SystemExit(f"{len(by_id)} problems with samples, expected {args.n_problems}")
 
     lines = ["# Choosing one statement among B samples", "",
-             f"{len(by_id)} problems, BEq+ in % of problems. Same samples for every method. Left out because Lean timed out: "
+             f"{len(by_id)} problems, BEq+ ({'strict, with the universe retry' if args.verdict == 'beq_plus_univ' else 'strict'}) in % of problems. Same samples for every method. Left out because Lean timed out: "
              + ", ".join(f"{m} {n}" for m, n in sorted(flagged.items())) + ".", ""]
     result, all_scores, tests = {}, {}, []
     for name, models in pools.items():
-        problems = {pid: Problem([r for r in rows if r["model"] in models], canonical, verdicts)
+        problems = {pid: Problem([r for r in rows if r["model"] in models], canonical, verdicts, args.verdict)
                     for pid, rows in by_id.items()}
         have = set()
         if canonical:

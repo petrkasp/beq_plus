@@ -84,6 +84,8 @@ def test_lean_hash():
         "other_type": "theorem t (a b : ℚ) (h : a > b) (hb : b ≠ 0) : a - b > 0 :=",
         "swapped": "theorem t (a b : ℝ) (h : a < b) (hb : b ≠ 0) : a - b > 0 :=",
         "dropped": "theorem t (a b : ℝ) (h : a > b) : a - b > 0 :=",
+        "type0": "theorem t {X : Type} [Group X] (a : X) : a * 1 = a :=",
+        "type_star": "theorem t (Y : Type*) [Group Y] (b : Y) : b * 1 = b :=",
         "le": "theorem t (a b : ℝ) (h : a > b) (hb : b ≠ 0) : a - b ≥ 0 :=",
     }
     server = AutoLeanServer(config=make_repl_config(lean_project=os.environ["LEAN_PROJECT"]))
@@ -92,4 +94,5 @@ def test_lean_hash():
     h = {r["statement"]: r["hash"] for r in out["rows"]}
     assert all(h.values()), out
     assert h["base"] == h["renamed"] == h["reordered"]
+    assert h["type0"] == h["type_star"] != h["base"]
     assert len({h[k] for k in ("base", "other_type", "swapped", "dropped", "le")}) == 5
