@@ -1,0 +1,19 @@
+{
+  "model": "mathform-8b",
+  "hf_id": "openbmb/MathForm-8B",
+  "seed": 0,
+  "n": 8,
+  "n_problems": 309,
+  "n_rows": 2472,
+  "wall_seconds": 743.2375721931458,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "max_tokens": 16384
+  },
+  "with_context": false,
+  "lora": null,
+  "gpu": "NVIDIA H100 NVL",
+  "host": "fate-generate-rest-kf8hv"
+}

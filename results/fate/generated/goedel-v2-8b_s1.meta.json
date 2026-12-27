@@ -1,0 +1,19 @@
+{
+  "model": "goedel-v2-8b",
+  "hf_id": "Goedel-LM/Goedel-Formalizer-V2-8B",
+  "seed": 1,
+  "n": 8,
+  "n_problems": 309,
+  "n_rows": 2472,
+  "wall_seconds": 236.29543542861938,
+  "sampling": {
+    "temperature": 0.9,
+    "top_p": 0.95,
+    "top_k": 20,
+    "max_tokens": 16384
+  },
+  "with_context": false,
+  "lora": null,
+  "gpu": "NVIDIA H100 NVL",
+  "host": "fate-generate-rest-kf8hv"
+}

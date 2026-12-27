@@ -1,0 +1,20 @@
+{
+  "model": "qwen3-8b-e5a",
+  "hf_id": "Qwen/Qwen3-8B",
+  "seed": 1,
+  "n": 8,
+  "n_problems": 309,
+  "n_rows": 2472,
+  "wall_seconds": 50.139023780822754,
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "max_tokens": 2048,
+    "enable_thinking": false
+  },
+  "with_context": false,
+  "lora": "/work/adapters/e5a",
+  "gpu": "NVIDIA H100 NVL",
+  "host": "fate-generate-rest-kf8hv"
+}
