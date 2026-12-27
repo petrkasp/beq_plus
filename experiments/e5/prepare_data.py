@@ -114,14 +114,14 @@ def ngrams(toks: list[str], n: int) -> set[tuple[str, ...]]:
 
 
 class Decontaminator:
-    def __init__(self, repo: Path):
+    def __init__(self, repo: Path, files: list[str] = PROOFNET_FILES):
         self.inf5: dict[tuple, set[int]] = defaultdict(set)
         self.inf13: dict[tuple, set[int]] = defaultdict(set)
         self.frm5: dict[tuple, set[int]] = defaultdict(set)
         self.inf_len: dict[int, int] = {}
         self.frm_len: dict[int, int] = {}
         self.names: list[str] = []
-        for f in PROOFNET_FILES:
+        for f in files:
             for line in (repo / f).read_text().splitlines():
                 if not line.strip():
                     continue
@@ -280,6 +280,10 @@ def header_of(opens: list[str]) -> str:
 
 
 def finalize(args) -> None:
+    repo = Path(__file__).resolve().parents[2]
+    # Benchmarks added after `build`: only the informal test. The formal 5-grams of FATE's short algebra
+    # statements are mostly shared binders (`{G : Type*} [Group G] (H : Subgroup G)`), not overlap.
+    dec = Decontaminator(repo, args.also_exclude) if args.also_exclude else None
     rows = [json.loads(l) for l in Path(args.inp).read_text().splitlines() if l.strip()]
     stats: Counter = Counter()
     out = Path(args.out_dir)
@@ -294,6 +298,9 @@ def finalize(args) -> None:
             stats[f"{r['source']}:in"] += 1
             if not r.get("typecheck"):
                 stats[f"{r['source']}:drop_tc"] += 1
+                continue
+            if dec and (c := dec.check(r["informal"], r["stmt"])) and (c["informal_score"] >= INF_THRESH or c["shared_13gram"]):
+                stats[f"{r['source']}:drop_contaminated"] += 1
                 continue
             stats[f"{r['source']}:out"] += 1
             f.write(json.dumps({
@@ -323,6 +330,7 @@ def main() -> None:
     fz = sub.add_parser("finalize")
     fz.add_argument("--in", dest="inp", required=True)
     fz.add_argument("--out-dir", default="data/e5")
+    fz.add_argument("--also-exclude", nargs="*", default=[], help="benchmark files to filter out by informal text")
     args = ap.parse_args()
     {"build": build, "finalize": finalize}[args.cmd](args)
 

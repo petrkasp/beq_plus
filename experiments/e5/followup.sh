@@ -1,5 +1,5 @@
 #!/bin/bash
-# One E5 follow-up run on one GPU: QLoRA fine-tune, then ProofNet-Verified generation (3 seeds, n = 8).
+# One E5 follow-up run on one GPU: QLoRA fine-tune, then generation on ProofNet-Verified and FATE (3 seeds, n = 8).
 # Works in a PBS job (run_followup.pbs), a notebook terminal or a Kubernetes job; needs python3.12 or uv.
 #
 #   RUN=n3k WORK=/fast/dir DEST=/kept/dir bash experiments/e5/followup.sh      (from the repo root)
@@ -9,7 +9,8 @@
 #   herald16k, numina16k   16,000 pairs from one source (which kind of data helps)
 #   leanonly       E5a's Lean statements with the informal text and the theorem name hidden (control)
 #   full           all usable Herald + human NuminaMath-LEAN pairs (data/e5/train_full.jsonl.gz)
-# DEST/<RUN>/ keeps checkpoints and the adapter; DEST/generated/qwen3-8b-e5-<RUN>_s<seed>.jsonl the outputs.
+# DEST/<RUN>/ keeps checkpoints and the adapter; DEST/generated/ (ProofNet-Verified) and DEST/generated_fate/
+# hold the outputs, qwen3-8b-e5-<RUN>_s<seed>.jsonl.
 # Safe to run again: training resumes from the last checkpoint, finished seeds are skipped.
 # MICRO: sequences per step on the GPU (default 8; 4 on 24 GB cards). The effective batch stays 64.
 set -euo pipefail
@@ -30,7 +31,7 @@ case "$RUN" in
   *) echo "unknown RUN=$RUN"; exit 1 ;;
 esac
 export TOKENIZERS_PARALLELISM=false
-mkdir -p "$WORK" "$DEST/generated"
+mkdir -p "$WORK" "$DEST"
 
 make_venv() {  # dir, pip arguments...
   local dir="$1"; shift
@@ -58,12 +59,18 @@ if [ -z "${PY_GEN:-}" ]; then
   make_venv "$WORK/venv-gen" "vllm==$VLLM_VERSION" numpy
   PY_GEN="$WORK/venv-gen/bin/python"
 fi
-for s in $SEEDS; do
-  out="$DEST/generated/${NAME}_s$s"
-  if [ -f "$out.meta.json" ]; then echo "$out: already done"; continue; fi
-  "$PY_GEN" -m experiments.e2.generate --model "$MODEL" --run-name "$NAME" --seed "$s" --n 8 \
-      --lora "$DEST/$RUN/adapter" --out "$WORK/gen/${NAME}_s$s.jsonl"
-  cp "$WORK/gen/${NAME}_s$s.jsonl" "$DEST/generated/"
-  cp "$WORK/gen/${NAME}_s$s.meta.json" "$DEST/generated/"    # last: marks the seed as finished
-done
+generate() {  # dataset, output directory
+  local s out
+  mkdir -p "$DEST/$2"
+  for s in $SEEDS; do
+    out="$DEST/$2/${NAME}_s$s"
+    if [ -f "$out.meta.json" ]; then echo "$out: already done"; continue; fi
+    "$PY_GEN" -m experiments.e2.generate --model "$MODEL" --run-name "$NAME" --seed "$s" --n 8 --dataset "$1" \
+        --lora "$DEST/$RUN/adapter" --out "$WORK/$2/${NAME}_s$s.jsonl"
+    cp "$WORK/$2/${NAME}_s$s.jsonl" "$DEST/$2/"
+    cp "$WORK/$2/${NAME}_s$s.meta.json" "$DEST/$2/"    # last: marks the seed as finished
+  done
+}
+generate data/proofnet_verified/proofnet-verified-4.28.jsonl generated
+generate data/fate/fate-4.28.jsonl generated_fate
 echo "RUN $RUN DONE"

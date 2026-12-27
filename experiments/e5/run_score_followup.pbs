@@ -1,5 +1,5 @@
 #!/bin/bash
-# Scores the 3 generated files of one follow-up run (strict-guard BEq+), then retries flagged rows with a
+# Scores the generated files (ProofNet-Verified and FATE) of one follow-up run (strict-guard BEq+), then retries flagged rows with a
 # longer timeout. Memory: E5a's Sylow and cardinality problems need over 10 GB per Lean process, so 6 workers
 # get 120 GB. Statements already scored for E5a and its baseline are reused.
 #   qsub -N e5s_n3k -W depend=afterok:<job> -v REPO=$PWD,RUN=n3k experiments/e5/run_score_followup.pbs
@@ -20,16 +20,18 @@ trap 'clean_scratch' TERM EXIT
 source "$REPO/stage_lean.sh"; stage_lean
 cd "$REPO"
 D=results/e5/followup
-mkdir -p "$D/scored" "$D/compact"
 status=0
-for s in 0 1 2; do
-  f="qwen3-8b-e5-${RUN}_s$s"
-  for t in "120 2" "600 3"; do
-    set -- $t
-    "$PY" score.py --predictions "$D/generated/$f.jsonl" --out "$D/scored/$f.jsonl" --workers 6 \
-        --timeout "$1" --warmup-timeout 3600 --max-attempts "$2" --reuse results/e5/scored \
-        --lean-project "$LEAN_PROJECT" || status=$?
+for b in "" _fate; do
+  mkdir -p "$D/scored$b" "$D/compact$b"
+  for s in 0 1 2; do
+    f="qwen3-8b-e5-${RUN}_s$s"
+    for t in "120 2" "600 3"; do
+      set -- $t
+      "$PY" score.py --predictions "$D/generated$b/$f.jsonl" --out "$D/scored$b/$f.jsonl" --workers 6 \
+          --timeout "$1" --warmup-timeout 3600 --max-attempts "$2" --reuse results/e5/scored \
+          --lean-project "$LEAN_PROJECT" || status=$?
+    done
   done
+  "$PY" -m experiments.e2.compact "$D/scored$b"/qwen3-8b-e5-"${RUN}"_s?.jsonl --out-dir "$D/compact$b"
 done
-"$PY" -m experiments.e2.compact "$D"/scored/qwen3-8b-e5-"${RUN}"_s?.jsonl --out-dir "$D/compact"
 exit $status

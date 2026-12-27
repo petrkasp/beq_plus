@@ -1,0 +1,64 @@
+# E5 follow-up runs as batch jobs on CERIT-SC Kubernetes (kuba-cluster), outside PBS and the notebook hub.
+# One template per run; k8s_submit.sh fills in __RUN__ and applies it. Results stay on the volume e5-work:
+#   /work/followup/<run>/ (checkpoints, adapter), /work/followup/generated/ (outputs).
+# Personal project quota: 20 CPU / 40 GB requests, so two of these run at a time and the rest wait.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: e5-__RUN__
+  labels: {app: e5-followup}
+spec:
+  backoffLimit: 4            # training resumes from its last checkpoint
+  template:
+    metadata:
+      labels: {app: e5-followup}
+    spec:
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - {key: nvidia.com/gpu.memory, operator: Gt, values: ["22000"]}   # MiB; A10 and larger
+      containers:
+      - name: run
+        image: ghcr.io/astral-sh/uv:python3.12-bookworm
+        command: ["bash", "-c"]
+        args:
+        - |
+          set -euo pipefail
+          cd /scratch
+          [ -d beq_plus ] || git clone -q --depth 1 -b "$BRANCH" https://github.com/petrkasp/beq_plus
+          cd beq_plus && git log --oneline -1 | cat
+          WORK=/scratch/work DEST=/work/followup bash experiments/e5/followup.sh
+        env:
+        - {name: RUN, value: "__RUN__"}
+        - {name: BRANCH, value: "__BRANCH__"}
+        - {name: MICRO, value: "4"}
+        - {name: HOME, value: /scratch}
+        - {name: UV_CACHE_DIR, value: /scratch/uv-cache}
+        - {name: HF_HOME, value: /work/hf}
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+        resources:
+          requests: {cpu: "4", memory: 18Gi, ephemeral-storage: 45Gi, nvidia.com/gpu: 1}
+          limits: {cpu: "8", memory: 30Gi, ephemeral-storage: 60Gi, nvidia.com/gpu: 1}
+        volumeMounts:
+        - {name: work, mountPath: /work}
+        - {name: scratch, mountPath: /scratch}
+        - {name: shm, mountPath: /dev/shm}
+      volumes:
+      - name: work
+        persistentVolumeClaim: {claimName: e5-work}
+      - name: scratch
+        emptyDir: {}
+      - name: shm
+        emptyDir: {medium: Memory, sizeLimit: 4Gi}
