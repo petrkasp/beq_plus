@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Callable
+from typing import Callable, Iterable
 
 from parallel import iter_jsonl, open_append
 
@@ -17,11 +17,12 @@ def request_key(item) -> str:
     return hashlib.sha256(json.dumps(item, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:24]
 
 
-def cached(items: list, generate: Callable[[list], list[dict]], path: str | None, chunk: int = 256) -> list[dict]:
+def cached(items: list, generate: Callable[[list], Iterable[dict]], path: str | None, chunk: int = 256) -> list[dict]:
     """[answer of item for item in items]. `generate(items)` makes the missing ones; it is not called when
-    nothing is missing. path=None: no storing, one batch."""
+    nothing is missing. If it is a generator, every answer is stored as soon as it is yielded.
+    path=None: no storing, one batch."""
     if path is None:
-        return generate(items) if items else []
+        return list(generate(items)) if items else []
     try:
         have = {r["request"]: r["answer"] for r in iter_jsonl(path)}
     except FileNotFoundError:
@@ -37,5 +38,6 @@ def cached(items: list, generate: Callable[[list], list[dict]], path: str | None
             for (k, _), a in zip(part, answers, strict=True):
                 have[k] = a
                 f.write(json.dumps({"request": k, "answer": a}, ensure_ascii=False) + "\n")
+                f.flush()
         print(f"{path}: {n + len(part)} of {len(todo)} generated in this run", flush=True)
     return [have[k] for k in keys]

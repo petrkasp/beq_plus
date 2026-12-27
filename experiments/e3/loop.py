@@ -43,13 +43,14 @@ from pathlib import Path
 
 from lean_env import add_lean_args, make_repl_config
 from parallel import STALL_S, imap_restarting, make_pool
-from pnv_data import load_problems as load_pnv
+from pnv_data import _join_header
+from score import open_lines
 
 from ..e2.generate import load_problems as load_e2_problems
 from ..e2.generate import postprocess
 from ..e2.models import CONFIGS, _context_block
 from .feedback import answer_for_history, check_task, feedback_message
-from .formalizers import chat_cached, make_formalizer
+from .formalizers import add_api_args, chat_cached, make_formalizer
 
 STRATEGIES = ("repair", "resample")
 
@@ -69,7 +70,7 @@ def show_context(mode: str, cfg, with_context: bool) -> bool:
         return True
     if mode == "never":
         return False
-    saw_it = with_context or cfg.key.startswith("qwen3")  # the Qwen3 prompt always shows the context
+    saw_it = with_context or cfg.prompt_has_context  # the general-model prompt always shows the context
     return not saw_it
 
 
@@ -170,7 +171,6 @@ def run(args, pool_factory=None, formalizer=None) -> None:
     if args.ids:
         keep = set(args.ids.split(","))
         problems = [p for p in problems if p.name in keep]
-    pnv = load_pnv()
     by_name = {p.name: p for p in problems}
     ctx_in_feedback = show_context(args.feedback_context, cfg, args.with_context)
 
@@ -179,6 +179,8 @@ def run(args, pool_factory=None, formalizer=None) -> None:
     state_path = Path(str(out) + ".state.jsonl")
     if state_path.exists():
         state = [json.loads(l) for l in state_path.read_text().splitlines() if l.strip()]
+        if {s["id"] for s in state} != set(by_name):
+            raise SystemExit(f"{state_path} was made for other problems: use another --out or delete it")
         for s in state:  # re-check trajectories frozen by a Lean infrastructure failure
             if s["loop_error"]:
                 s.update(done=False, loop_error=None, needs_check=True)
@@ -251,8 +253,9 @@ def run(args, pool_factory=None, formalizer=None) -> None:
             todo, timeout = [s for s in pending if key(s) not in checks], args.timeout
             for attempt in range(2):
                 tasks = [
-                    {"key": (s["id"], s["sample_idx"]), "name": s["id"], "header": pnv[s["id"]].src_header,
-                     "prediction": s["turns"][-1]["prediction"], "timeout": timeout}
+                    {"key": (s["id"], s["sample_idx"]), "name": s["id"], "header": _join_header(by_name[s["id"]].header, by_name[s["id"]].helper),
+                     "prediction": s["turns"][-1]["prediction"], "timeout": timeout,
+                     "opens": open_lines(s["turns"][-1].get("model_opens")) if getattr(args, "model_opens", False) else ""}
                     for s in todo
                 ]
                 res = pool.check(tasks)
@@ -303,7 +306,7 @@ def run(args, pool_factory=None, formalizer=None) -> None:
             last = s["turns"][-1] if s["turns"] else {}
             f.write(json.dumps({
                 "id": s["id"], "model": model_tag, "seed": args.seed, "sample_idx": s["sample_idx"],
-                "prediction": last.get("prediction"),
+                "prediction": last.get("prediction"), "model_opens": last.get("model_opens"),
                 "stop_turn": s["stop_turn"], "n_turns": len(s["turns"]), "loop_error": s["loop_error"],
                 "max_turns": args.max_turns, "strategy": args.strategy,
                 "completion_tokens": sum(t.get("completion_tokens") or 0 for t in s["turns"]),
@@ -351,10 +354,13 @@ def main() -> None:
     ap.add_argument("--base-url", default=None, help="openai backend: endpoint, e.g. http://localhost:8000/v1")
     ap.add_argument("--served-model-name", default=None)
     ap.add_argument("--api-key-env", default="OPENAI_API_KEY")
+    add_api_args(ap)
     # Lean
     ap.add_argument("--workers", type=int, default=4, help="Lean REPL processes (~4 GB RAM each)")
     ap.add_argument("--timeout", type=int, default=120, help="seconds per typecheck (doubled on the retry)")
     ap.add_argument("--warmup-timeout", type=int, default=3600)
+    ap.add_argument("--model-opens", action="store_true", help="a statement that fails in the header is checked again with "
+                                                               "the model's own `open` lines (FATE; as in score.py)")
     add_lean_args(ap)
     args = ap.parse_args()
     if args.backend == "openai" and not args.base_url:

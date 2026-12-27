@@ -51,7 +51,7 @@ from ..e2.aggregate import is_flagged
 from ..e2.generate import load_problems as load_e2_problems
 from ..e2.generate import postprocess
 from ..e2.models import CONFIGS
-from ..e3.formalizers import OpenAIFormalizer
+from ..e3.formalizers import OpenAIFormalizer, chat_cached
 from .folds import load_folds, split_train_val
 from .playbook import MAX_BULLET_CHARS, Playbook
 from .prompts import curator_messages, extract_json, inject_playbook, reflector_messages
@@ -96,7 +96,7 @@ def score_with_retry(pool, rows: list[dict], timeout: int) -> list[dict]:
 
 # ------------------------------------------------------------------ helpers
 
-def generate(gen, cfg, problems, playbook_text: str, n: int, seed_fn) -> list[dict]:
+def generate(gen, cfg, problems, playbook_text: str, n: int, seed_fn, cache: str | None = None) -> list[dict]:
     """n samples per problem with the playbook; returns rows in score.py's format."""
     convs, seeds, keys = [], [], []
     for p in problems:
@@ -105,7 +105,7 @@ def generate(gen, cfg, problems, playbook_text: str, n: int, seed_fn) -> list[di
             convs.append(msgs)
             seeds.append(seed_fn(p, j))
             keys.append((p.name, j))
-    comps = gen.chat(convs, seeds)
+    comps = chat_cached(lambda: gen, convs, seeds, cache)
     rows = []
     for (name, j), c in zip(keys, comps):
         pp = postprocess(cfg, c.text, c.finish_reason)
@@ -237,9 +237,13 @@ def run(args, gen=None, refl=None, pool=None) -> dict:
     total_steps = steps_per_epoch * args.epochs
     eval_every = args.eval_every or steps_per_epoch
 
-    gen = gen or OpenAIFormalizer(cfg, args.gen_base_url, args.gen_served_name, concurrency=args.concurrency)
+    def connect(c, url, name):
+        return OpenAIFormalizer(c, url, name, concurrency=args.concurrency, stream=args.stream,
+                                max_retries=args.api_retries)
+
+    gen = gen or connect(cfg, args.gen_base_url, args.gen_served_name)
     rcfg = dataclasses.replace(CONFIGS[args.refl_model], max_tokens=args.refl_max_tokens)
-    refl = refl or OpenAIFormalizer(rcfg, args.refl_base_url, args.refl_served_name, concurrency=args.concurrency)
+    refl = refl or connect(rcfg, args.refl_base_url, args.refl_served_name)
     pool = pool or ScorePool(args)
 
     def save_state():
@@ -253,7 +257,7 @@ def run(args, gen=None, refl=None, pool=None) -> dict:
             return
         t0 = time.time()
         rows = generate(gen, cfg, [problems[n] for n in val], pb.render(), args.n_val,
-                        lambda p, j: req_seed(args.seed, 1, 0, pidx[p.name], j))
+                        lambda p, j: req_seed(args.seed, 1, 0, pidx[p.name], j), getattr(args, "gen_cache", None))
         scored = score_with_retry(pool, rows, args.timeout)
         m = metrics(scored)
         rec = {"step": step, "bullets": len(pb), "chars": pb.chars(), **m, "seconds": round(time.time() - t0)}
@@ -284,7 +288,7 @@ def run(args, gen=None, refl=None, pool=None) -> dict:
             t0 = time.time()
             pb_text = pb.render()
             rows = generate(gen, cfg, [problems[n] for n in batch], pb_text, args.n_train,
-                            lambda p, j: req_seed(args.seed, 0, step + 1, pidx[p.name], j))
+                            lambda p, j: req_seed(args.seed, 0, step + 1, pidx[p.name], j), getattr(args, "gen_cache", None))
             t_gen = time.time() - t0
             scored = score_with_retry(pool, rows, args.timeout)
             t_score = time.time() - t0 - t_gen
@@ -375,6 +379,9 @@ def main() -> None:
     ap.add_argument("--refl-served-name", default=None)
     ap.add_argument("--refl-max-tokens", type=int, default=12000)
     ap.add_argument("--concurrency", type=int, default=64)
+    ap.add_argument("--stream", action="store_true", help="stream answers (long requests through a proxy)")
+    ap.add_argument("--api-retries", type=int, default=2)
+    ap.add_argument("--gen-cache", default=None, help="store the generator's answers here and reuse them on resume")
     ap.add_argument("--workers", type=int, default=8, help="Lean REPL processes (~4-5 GB RAM each)")
     ap.add_argument("--timeout", type=int, default=120, help="seconds per Lean call (doubled on the retry)")
     ap.add_argument("--warmup-timeout", type=int, default=3600)
