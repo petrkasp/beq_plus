@@ -67,3 +67,30 @@ def test_score_row_keeps_both(monkeypatch, plain, retry, expected):
     out = score.score_row(SimpleNamespace(), task)
     assert (out["beq_plus"], out["beq_plus_univ"]) == (plain, expected)
     assert calls == [(POLY, ZERO)] + ([] if plain else [(ZERO, ZERO)])
+
+
+def test_open_lines():
+    got = score.open_lines(["open scoped BigOperators Topology", "open Polynomial Real in", "open A (b)", "open Real -- x"])
+    assert got.split("\n") == ["open scoped BigOperators", "open scoped Topology", "open Polynomial", "open Real", "open A (b)"]
+    assert score.open_lines(None) == ""
+
+
+@pytest.mark.parametrize("ref_ok", [True, False])
+def test_model_opens_only_where_needed(monkeypatch, ref_ok):
+    """The second try uses the model's lines for both statements, and counts only if the reference survives them."""
+    headers = []
+
+    def fake_typecheck(server, header, statement, timeout):
+        ok = "open Real" in header and (statement == ZERO or ref_ok)
+        return ok, [] if ok else ["boom"], None if ok else "ill_typed"
+
+    monkeypatch.setattr(score, "_problems", {"P": PROBLEM})
+    monkeypatch.setattr(score, "typecheck", fake_typecheck)
+    monkeypatch.setattr(score, "beq_plus", lambda ref, pred, header, *a, **kw: headers.append(header) or True)
+    row = {"id": "P", "prediction": ZERO, "model_opens": ["open Real"]}
+    out = score.score_row(SimpleNamespace(), {"row": row, "extra_refs": [], "timeout": 1, "model_opens": True})
+    assert out["typecheck"] is out["used_model_opens"] is out["beq_plus"] is ref_ok
+    assert headers == (["import Mathlib\nopen Real"] if ref_ok else [])
+    assert out["error"] == (None if ref_ok else "ill_typed")
+    out = score.score_row(SimpleNamespace(), {"row": row, "extra_refs": [], "timeout": 1})
+    assert not out["typecheck"] and "used_model_opens" not in out

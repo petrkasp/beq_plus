@@ -18,3 +18,16 @@ transformers version; the versions used are written to `/work/fate/requirements.
 **Known limit.** Only the last theorem of an answer is kept, checked under the reference's `open` lines (E2's rule). Most
 FATE references open nothing, so a statement that relies on the model's own `open Polynomial` fails to compile. The
 rows keep `model_opens`, so this can be measured.
+
+**Scoring.** `run_score.pbs` calls `score.py` with two options that the first ProofNet-Verified runs did not have:
+
+- `--universe-retry`: `beq_plus_univ` is the headline number, `beq_plus` is plain strict BEq+ (`results/universes`).
+- `--model-opens`: an answer that does not typecheck in the problem's header is tried again with the `open` lines the
+  model wrote itself, and then compared with the reference under the same lines. ProofNet-Verified's headers open the
+  usual namespaces; 224 of the 309 FATE headers open nothing, and 80% of Kimina's answers bring their own lines. Without
+  them, 25.3% of 659 Kimina answers on the clean problems (seed 0, samples 0-2) typecheck, with them 31.3%.
+  ProofNet-Verified doesn't need the option: of 782 distinct Goedel statements that fail there (a random sample; all of
+  them came with `open` lines), none typechecks with these lines added, and the prompts of the Qwen3-8B models show the
+  header, so that they write no lines of their own (34 of 26,424 answers do).
+
+`python -m experiments.fate.analyze results/fate/scored/*.jsonl --out results/fate/summary` writes the tables.
