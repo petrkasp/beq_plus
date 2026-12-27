@@ -54,9 +54,15 @@ for b in $BENCH; do
     for s in 0 1 2; do
       f="qwen3-8b-e5-${run}_s$s"
       [ -f "$DEST/generated$x/$f.meta.json" ] || { echo "$f ($b): not generated yet, skipped"; continue; }
-      "$WORK/venv-score/bin/python" score.py --predictions "$DEST/generated$x/$f.jsonl" --out "$DEST/scored$x/$f.jsonl" \
-          --workers "$WORKERS" --timeout 120 --warmup-timeout 3600 --max-attempts 2 --memory-limit-mb "$LEAN_MEM_MB" \
-          --reuse "$DEST/scored$x" --universe-retry $opens --lean-project "$PROJECT" || status=$?
+      # second pass: only rows the first one flagged, one at a time with more memory and time
+      st=0
+      for pass in "$WORKERS $LEAN_MEM_MB 120 1" "1 22000 600 3"; do
+        read -r w mem t attempts <<< "$pass"
+        "$WORK/venv-score/bin/python" score.py --predictions "$DEST/generated$x/$f.jsonl" --out "$DEST/scored$x/$f.jsonl" \
+            --workers "$w" --timeout "$t" --warmup-timeout 3600 --max-attempts "$attempts" --memory-limit-mb "$mem" \
+            --reuse "$DEST/scored$x" --universe-retry $opens --lean-project "$PROJECT" && st=0 || st=$?
+      done
+      [ "$st" = 0 ] || status=$st
     done
     if ls "$DEST/scored$x"/qwen3-8b-e5-"${run}"_s?.jsonl >/dev/null 2>&1; then
       "$WORK/venv-score/bin/python" -m experiments.e2.compact "$DEST/scored$x"/qwen3-8b-e5-"${run}"_s?.jsonl --out-dir "$DEST/compact$x"
