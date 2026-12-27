@@ -1,0 +1,60 @@
+{"item": 1001, "problem": "Dummit-Foote|exercise_3_1_22a", "label": "F", "borderline": false, "reason": ""}
+{"item": 1002, "problem": "Ireland-Rosen|exercise_3_10", "label": "U", "borderline": true, "reason": "n = 0 is allowed, where the statement is false; otherwise right."}
+{"item": 1003, "problem": "Dummit-Foote|exercise_1_1_29", "label": "F", "borderline": false, "reason": ""}
+{"item": 1004, "problem": "Munkres|exercise_30_10", "label": "F", "borderline": false, "reason": ""}
+{"item": 1005, "problem": "Rudin|exercise_2_29", "label": "U", "borderline": false, "reason": "Doesn't say that the sets are open intervals, which makes the claim trivial."}
+{"item": 1006, "problem": "Pugh|exercise_2_92", "label": "U", "borderline": false, "reason": "The sets increase instead of decreasing, which makes the claim trivial."}
+{"item": 1007, "problem": "Munkres|exercise_23_6", "label": "G", "borderline": false, "reason": "Assumes only that C meets the closure of X - A; still true."}
+{"item": 1008, "problem": "Dummit-Foote|exercise_9_4_2a", "label": "F", "borderline": false, "reason": ""}
+{"item": 1009, "problem": "Ireland-Rosen|exercise_4_4", "label": "U", "borderline": false, "reason": "IsPrimitiveRoot a p means order p in the integers, not a primitive root modulo p."}
+{"item": 1010, "problem": "Herstein|exercise_2_5_43", "label": "U", "borderline": false, "reason": "Only says that two different elements commute."}
+{"item": 1011, "problem": "Rudin|exercise_4_4b", "label": "U", "borderline": false, "reason": "Any topological spaces, where the claim is false; Y has to be Hausdorff."}
+{"item": 1012, "problem": "Dummit-Foote|exercise_9_1_10", "label": "U", "borderline": false, "reason": "Unrelated statement about some polynomial and some ideal."}
+{"item": 1013, "problem": "Pugh|exercise_3_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 1014, "problem": "Pugh|exercise_2_46", "label": "F", "borderline": false, "reason": ""}
+{"item": 1015, "problem": "Axler|exercise_6_3", "label": "U", "borderline": false, "reason": "The index starts at 0, so the weights are 0 to n - 1; false."}
+{"item": 1016, "problem": "Munkres|exercise_13_4a2", "label": "U", "borderline": false, "reason": "Unrelated statement about a set of topologies; false."}
+{"item": 1017, "problem": "Munkres|exercise_26_12", "label": "F", "borderline": false, "reason": ""}
+{"item": 1018, "problem": "Munkres|exercise_32_2c", "label": "U", "borderline": false, "reason": "Only one factor is assumed nonempty; false when another one is empty."}
+{"item": 1019, "problem": "Putnam|exercise_1998_b6", "label": "F", "borderline": false, "reason": ""}
+{"item": 1020, "problem": "Dummit-Foote|exercise_4_5_21", "label": "F", "borderline": false, "reason": ""}
+{"item": 1021, "problem": "Munkres|exercise_18_8a", "label": "U", "borderline": false, "reason": "Y is only preordered, where the claim is false; it has to be linearly ordered."}
+{"item": 1022, "problem": "Putnam|exercise_2018_b4", "label": "U", "borderline": false, "reason": "The recursion also covers small n, and the conclusion is not periodicity."}
+{"item": 1023, "problem": "Axler|exercise_6_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 1024, "problem": "Munkres|exercise_13_4b2", "label": "U", "borderline": false, "reason": "The order on topologies is reversed in Mathlib, so this is the smallest topology that contains all of them."}
+{"item": 1025, "problem": "Pugh|exercise_3_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 1026, "problem": "Putnam|exercise_2001_a5", "label": "U", "borderline": false, "reason": "Wrong answer: the solution is a = 13, n = 2."}
+{"item": 1027, "problem": "Herstein|exercise_2_2_6c", "label": "F", "borderline": false, "reason": ""}
+{"item": 1028, "problem": "Munkres|exercise_18_13", "label": "U", "borderline": false, "reason": "Concludes that f = g on the whole space; false."}
+{"item": 1029, "problem": "Herstein|exercise_2_2_6c", "label": "G", "borderline": false, "reason": "Doesn't need n > 1; still true."}
+{"item": 1030, "problem": "Munkres|exercise_30_10", "label": "F", "borderline": false, "reason": ""}
+{"item": 1031, "problem": "Artin|exercise_3_7_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 1032, "problem": "Herstein|exercise_2_2_3", "label": "U", "borderline": false, "reason": "Unrelated assumptions about two elements."}
+{"item": 1033, "problem": "Rudin|exercise_4_21a", "label": "F", "borderline": false, "reason": ""}
+{"item": 1034, "problem": "Herstein|exercise_4_6_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 1035, "problem": "Munkres|exercise_34_9", "label": "U", "borderline": false, "reason": "X is assumed to be a metric space, which makes the claim trivial."}
+{"item": 1036, "problem": "Rudin|exercise_4_3", "label": "G", "borderline": false, "reason": "The topology isn't tied to the metric, so it covers any topological space; still true."}
+{"item": 1037, "problem": "Rudin|exercise_4_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 1038, "problem": "Dummit-Foote|exercise_3_2_16", "label": "F", "borderline": false, "reason": ""}
+{"item": 1039, "problem": "Ireland-Rosen|exercise_2_27a", "label": "U", "borderline": false, "reason": "1 / n is integer division here, so the sum converges and the statement is false."}
+{"item": 1040, "problem": "Pugh|exercise_4_15a", "label": "U", "borderline": false, "reason": "The modulus isn't required to be continuous."}
+{"item": 1041, "problem": "Herstein|exercise_2_5_23", "label": "U", "borderline": false, "reason": "The assumption that all subgroups are normal is missing; false."}
+{"item": 1042, "problem": "Rudin|exercise_4_21a", "label": "F", "borderline": false, "reason": ""}
+{"item": 1043, "problem": "Pugh|exercise_3_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 1044, "problem": "Munkres|exercise_28_4", "label": "U", "borderline": false, "reason": "The two notions are arbitrary propositions; false."}
+{"item": 1045, "problem": "Munkres|exercise_32_2a", "label": "U", "borderline": false, "reason": "The product has an arbitrary topology and nonemptiness is missing; false."}
+{"item": 1046, "problem": "Dummit-Foote|exercise_1_1_4", "label": "U", "borderline": false, "reason": "Compares a product of remainders with a remainder; not associativity, and false."}
+{"item": 1047, "problem": "Rudin|exercise_4_3", "label": "G", "borderline": false, "reason": "Any Hausdorff space instead of a metric space; still true."}
+{"item": 1048, "problem": "Pugh|exercise_2_92", "label": "U", "borderline": false, "reason": "No separation assumption: false for compact sets in a general topological space."}
+{"item": 1049, "problem": "Artin|exercise_11_4_6a", "label": "U", "borderline": false, "reason": "Any integral domain instead of the field with two elements; false."}
+{"item": 1050, "problem": "Rudin|exercise_4_5b", "label": "U", "borderline": false, "reason": "Different claim about given E and f."}
+{"item": 1051, "problem": "Pugh|exercise_3_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 1052, "problem": "Putnam|exercise_2014_a5", "label": "U", "borderline": false, "reason": "Unrelated statement about sets."}
+{"item": 1053, "problem": "Dummit-Foote|exercise_1_1_22b", "label": "U", "borderline": false, "reason": "Cancellation law instead of the order of ab and ba."}
+{"item": 1054, "problem": "Putnam|exercise_2018_a5", "label": "U", "borderline": false, "reason": "f^[n] is repeated composition, so f is only once differentiable and the statement is false."}
+{"item": 1055, "problem": "Artin|exercise_2_3_2", "label": "U", "borderline": false, "reason": "Assumes that a and b commute and concludes that a and b are conjugate."}
+{"item": 1056, "problem": "Munkres|exercise_28_6", "label": "F", "borderline": true, "reason": "Leaves out the final remark that f is a homeomorphism, which follows at once."}
+{"item": 1057, "problem": "Dummit-Foote|exercise_4_4_6b", "label": "U", "borderline": false, "reason": "Says that every group has such a subgroup; false."}
+{"item": 1058, "problem": "Artin|exercise_10_1_13", "label": "F", "borderline": false, "reason": ""}
+{"item": 1059, "problem": "Dummit-Foote|exercise_7_2_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 1060, "problem": "Ireland-Rosen|exercise_12_12", "label": "F", "borderline": false, "reason": ""}

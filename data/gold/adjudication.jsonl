@@ -1,0 +1,15 @@
+{"item": 37, "human": "incorrect", "blind": "F", "right": "gold", "note": "The extra hypothesis p^m != 0 always holds.", "lean": true}
+{"item": 104, "human": "correct", "blind": "U", "right": "gold", "note": "False for a preorder.", "lean": true}
+{"item": 140, "human": "correct", "blind": "U", "right": "convention", "note": "False only for p = 2; whether that counts is a matter of convention.", "lean": true}
+{"item": 207, "human": "incorrect", "blind": "F", "right": "gold", "note": "b^p = 1 and b not in A together give order p.", "lean": true}
+{"item": 282, "human": "correct", "blind": "U", "right": "gold", "note": "The left side is true by definition, so the equivalence is wrong.", "lean": true}
+{"item": 303, "human": "correct", "blind": "G", "right": "convention", "note": "Preorder instead of an ordered set: more general and true.", "lean": false}
+{"item": 1002, "human": "correct", "blind": "U", "right": "convention", "note": "False only for n = 0; whether that counts is a matter of convention.", "lean": true}
+{"item": 1011, "human": "correct", "blind": "U", "right": "gold", "note": "False without a separation axiom on Y.", "lean": true}
+{"item": 1021, "human": "correct", "blind": "U", "right": "gold", "note": "False for a preorder, same as item 104.", "lean": true}
+{"item": 1036, "human": "correct", "blind": "G", "right": "convention", "note": "Any topological space instead of a metric space: more general and true.", "lean": false}
+{"item": 1037, "human": "incorrect", "blind": "F", "right": "gold", "note": "T2Space follows from MetricSpace, so nothing is added.", "lean": false}
+{"item": 1039, "human": "correct", "blind": "U", "right": "gold", "note": "1 / n is natural number division, so the series converges.", "lean": true}
+{"item": 1048, "human": "correct", "blind": "U", "right": "convention", "note": "False outside Hausdorff spaces, but the problem doesn't name the space and the reference has the same gap.", "lean": true}
+{"item": 1056, "human": "incorrect", "blind": "F", "right": "convention", "note": "Leaves out the closing remark about the homeomorphism.", "lean": false}
+{"item": 1057, "human": "correct", "blind": "U", "right": "gold", "note": "Says that every group has such a subgroup; false for the trivial group.", "lean": true}

@@ -1,0 +1,313 @@
+{"item": 1, "problem": "Axler_exercise_1_8", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 5, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 2, "problem": "Dummit-Foote|exercise_3_2_8", "draws": [{"model": "pnverif", "row": 2493, "human_correct": false, "beq_plus": false}]}
+{"item": 3, "problem": "Dummit_Foote_exercise_3_2_8", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 5, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 4, "problem": "Dummit_Foote_exercise_3_2_8", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 1, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 5, "problem": "Rudin_exercise_2_27b", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 6, "problem": "Munkres_exercise_22_5", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 3, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 7, "problem": "Munkres_exercise_22_5", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 4, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 8, "problem": "Dummit_Foote_exercise_9_4_2a", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 2, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 9, "problem": "Dummit_Foote_exercise_9_4_2a", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 4, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 10, "problem": "Dummit_Foote_exercise_1_1_16", "draws": [{"model": "qwen3-8b-nothink", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 11, "problem": "Dummit_Foote_exercise_1_1_16", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 1, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 12, "problem": "Herstein_exercise_2_5_52", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 5, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 13, "problem": "Herstein_exercise_2_11_6", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 0, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 14, "problem": "Dummit_Foote_exercise_1_3_8", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 2, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 15, "problem": "Herstein_exercise_2_2_5", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 2, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 16, "problem": "Herstein_exercise_2_2_5", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 5, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 17, "problem": "Herstein_exercise_5_6_14", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 18, "problem": "Herstein_exercise_5_6_14", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 19, "problem": "Herstein_exercise_5_6_14", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 3, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 20, "problem": "Herstein|exercise_5_6_14", "draws": [{"model": "pnverif", "row": 2449, "human_correct": false, "beq_plus": false}]}
+{"item": 21, "problem": "Dummit_Foote_exercise_8_3_6a", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 0, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 22, "problem": "Shakarchi_exercise_3_4", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 5, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 23, "problem": "Artin_exercise_2_4_19", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 5, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 24, "problem": "Artin_exercise_2_4_19", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 7, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 25, "problem": "Artin_exercise_3_2_7", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 2, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 26, "problem": "Munkres_exercise_20_2", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 27, "problem": "Artin_exercise_10_4_7a", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 5, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 28, "problem": "Dummit_Foote_exercise_2_1_13", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 0, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 29, "problem": "Dummit_Foote_exercise_2_1_13", "draws": [{"model": "qwen3-8b-nothink", "seed": 0, "sample_idx": 2, "beq_plus": true, "stratum_size": 130, "stratum_n": 10}]}
+{"item": 30, "problem": "Herstein_exercise_4_5_16", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 7, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 31, "problem": "Rudin_exercise_4_11a", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 1, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 32, "problem": "Rudin_exercise_4_11a", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 5, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 33, "problem": "Herstein_exercise_5_1_8", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 0, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 34, "problem": "Herstein|exercise_5_1_8", "draws": [{"model": "pnverif", "row": 3097, "human_correct": false, "beq_plus": false}]}
+{"item": 35, "problem": "Herstein_exercise_5_1_8", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 36, "problem": "Herstein_exercise_5_1_8", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 4, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 37, "problem": "Herstein|exercise_5_1_8", "draws": [{"model": "pnverif", "row": 2632, "human_correct": false, "beq_plus": false}]}
+{"item": 38, "problem": "Dummit_Foote_exercise_1_6_23", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 6, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 39, "problem": "Pugh_exercise_4_15a", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 40, "problem": "Pugh_exercise_4_15a", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 41, "problem": "Pugh|exercise_4_15a", "draws": [{"model": "pnverif", "row": 3018, "human_correct": false, "beq_plus": false}]}
+{"item": 42, "problem": "Dummit_Foote_exercise_4_5_14", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 0, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 43, "problem": "Munkres_exercise_13_5a", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 0, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 44, "problem": "Dummit_Foote_exercise_4_2_9a", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 0, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 45, "problem": "Dummit_Foote_exercise_4_5_13", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 6, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 46, "problem": "Herstein_exercise_2_5_43", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 0, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 47, "problem": "Rudin_exercise_1_2", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 1, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 48, "problem": "Rudin_exercise_1_2", "draws": [{"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 2, "beq_plus": true, "stratum_size": 130, "stratum_n": 10}, {"model": "qwen3-8b-nothink", "seed": 0, "sample_idx": 5, "beq_plus": true, "stratum_size": 130, "stratum_n": 10}]}
+{"item": 49, "problem": "Rudin_exercise_1_2", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 6, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 50, "problem": "Dummit_Foote_exercise_8_2_4", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 51, "problem": "Ireland_Rosen_exercise_3_14", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 52, "problem": "Ireland_Rosen_exercise_3_14", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 5, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 53, "problem": "Ireland_Rosen_exercise_3_14", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 54, "problem": "Rudin_exercise_5_5", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 1, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 55, "problem": "Artin|exercise_11_4_6c", "draws": [{"model": "pnverif", "row": 3272, "human_correct": true, "beq_plus": true}]}
+{"item": 56, "problem": "Artin_exercise_11_4_6c", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 4, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 57, "problem": "Putnam_exercise_2010_a4", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 5, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 58, "problem": "Putnam_exercise_2010_a4", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 4, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 59, "problem": "Putnam_exercise_2010_a4", "draws": [{"model": "qwen3-8b-nothink", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 60, "problem": "Ireland_Rosen_exercise_1_31", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 61, "problem": "Ireland_Rosen_exercise_1_31", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 5, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 62, "problem": "Ireland_Rosen_exercise_1_31", "draws": [{"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 3, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 63, "problem": "Ireland_Rosen_exercise_1_31", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 5, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 64, "problem": "Putnam_exercise_2018_b4", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 65, "problem": "Putnam_exercise_2018_b4", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 66, "problem": "Axler_exercise_4_4", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 5, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 67, "problem": "Rudin_exercise_2_28", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 68, "problem": "Axler_exercise_1_2", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 69, "problem": "Herstein_exercise_2_5_44", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 1, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 70, "problem": "Ireland_Rosen_exercise_5_37", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 5, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 71, "problem": "Munkres_exercise_23_3", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 72, "problem": "Munkres|exercise_23_3", "draws": [{"model": "pnverif", "row": 3644, "human_correct": false, "beq_plus": false}]}
+{"item": 73, "problem": "Munkres|exercise_23_3", "draws": [{"model": "pnverif", "row": 2358, "human_correct": true, "beq_plus": true}]}
+{"item": 74, "problem": "Munkres|exercise_23_3", "draws": [{"model": "pnverif", "row": 2456, "human_correct": true, "beq_plus": false}]}
+{"item": 75, "problem": "Shakarchi_exercise_3_9", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 5, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 76, "problem": "Rudin_exercise_3_2a", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 0, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 77, "problem": "Rudin_exercise_3_2a", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 78, "problem": "Pugh|exercise_2_46", "draws": [{"model": "pnverif", "row": 3377, "human_correct": true, "beq_plus": false}]}
+{"item": 79, "problem": "Pugh_exercise_2_46", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 80, "problem": "Herstein_exercise_2_11_22", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 1, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 81, "problem": "Dummit_Foote_exercise_1_6_17", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 82, "problem": "Rudin_exercise_1_8", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 7, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 83, "problem": "Rudin_exercise_1_18b", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 5, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 84, "problem": "Rudin_exercise_1_18b", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 85, "problem": "Rudin_exercise_1_18b", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 7, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 86, "problem": "Rudin|exercise_1_18b", "draws": [{"model": "pnverif", "row": 3118, "human_correct": true, "beq_plus": true}]}
+{"item": 87, "problem": "Pugh_exercise_2_32a", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 6, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 88, "problem": "Pugh_exercise_2_32a", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 0, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 89, "problem": "Dummit_Foote_exercise_1_1_22a", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 0, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 90, "problem": "Dummit_Foote_exercise_4_5_21", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 0, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 91, "problem": "Axler_exercise_6_2", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 92, "problem": "Pugh_exercise_2_57", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 93, "problem": "Pugh_exercise_2_57", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 4, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 94, "problem": "Ireland_Rosen_exercise_3_10", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 5, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 95, "problem": "Artin_exercise_10_6_7", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 96, "problem": "Munkres_exercise_28_4", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 5, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 97, "problem": "Pugh_exercise_3_4", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 98, "problem": "Pugh_exercise_3_4", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 99, "problem": "Pugh_exercise_3_4", "draws": [{"model": "qwen3-8b-nothink", "seed": 0, "sample_idx": 6, "beq_plus": true, "stratum_size": 130, "stratum_n": 10}]}
+{"item": 100, "problem": "Dummit_Foote_exercise_7_1_11", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 0, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 101, "problem": "Dummit_Foote_exercise_7_1_11", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 102, "problem": "Dummit_Foote_exercise_7_1_11", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 4, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 103, "problem": "Rudin_exercise_5_15", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 3, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 104, "problem": "Munkres|exercise_18_8a", "draws": [{"model": "pnverif", "row": 3512, "human_correct": true, "beq_plus": false}]}
+{"item": 105, "problem": "Munkres_exercise_18_8a", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 3, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 106, "problem": "Dummit_Foote_exercise_3_2_21a", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 4, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 107, "problem": "Herstein_exercise_2_1_26", "draws": [{"model": "qwen3-8b-nothink", "seed": 0, "sample_idx": 0, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 108, "problem": "Herstein_exercise_2_1_27", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 3, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 109, "problem": "Munkres_exercise_13_1", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 110, "problem": "Munkres_exercise_13_1", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 111, "problem": "Dummit-Foote|exercise_2_4_16a", "draws": [{"model": "pnverif", "row": 3286, "human_correct": false, "beq_plus": false}]}
+{"item": 112, "problem": "Dummit_Foote_exercise_2_4_16a", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 0, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 113, "problem": "Dummit_Foote_exercise_4_5_20", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 2, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 114, "problem": "Rudin|exercise_5_1", "draws": [{"model": "pnverif", "row": 3423, "human_correct": true, "beq_plus": false}]}
+{"item": 115, "problem": "Rudin_exercise_5_1", "draws": [{"model": "qwen3-8b-nothink", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 116, "problem": "Rudin_exercise_5_1", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 4, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 117, "problem": "Munkres_exercise_32_3", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 7, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 118, "problem": "Ireland_Rosen_exercise_3_5", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 1, "beq_plus": true, "stratum_size": 130, "stratum_n": 10}, {"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 2, "beq_plus": true, "stratum_size": 130, "stratum_n": 10}]}
+{"item": 119, "problem": "Shakarchi_exercise_1_13c", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 120, "problem": "Shakarchi_exercise_2_2", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 121, "problem": "Herstein_exercise_5_2_20", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 122, "problem": "Dummit_Foote_exercise_1_1_3", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 123, "problem": "Dummit_Foote_exercise_1_1_3", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 4, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 124, "problem": "Artin_exercise_10_7_10", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 125, "problem": "Artin_exercise_10_7_10", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 0, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 126, "problem": "Rudin_exercise_4_8a", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 2, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 127, "problem": "Dummit_Foote_exercise_4_5_19", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 1, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 128, "problem": "Rudin_exercise_3_8", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 129, "problem": "Rudin_exercise_5_2", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 4, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 130, "problem": "Rudin_exercise_5_2", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 131, "problem": "Artin_exercise_13_4_10", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 2, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 132, "problem": "Artin_exercise_13_4_10", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 133, "problem": "Artin_exercise_13_4_10", "draws": [{"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 3, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 134, "problem": "Herstein_exercise_2_1_18", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 6, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 135, "problem": "Herstein_exercise_2_1_18", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 3, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 136, "problem": "Herstein_exercise_2_1_18", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 7, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 137, "problem": "Munkres_exercise_28_5", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 3, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 138, "problem": "Munkres_exercise_28_5", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 4, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 139, "problem": "Ireland_Rosen_exercise_3_1", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 140, "problem": "Herstein|exercise_4_4_9", "draws": [{"model": "pnverif", "row": 3276, "human_correct": true, "beq_plus": false}]}
+{"item": 141, "problem": "Herstein|exercise_4_4_9", "draws": [{"model": "pnverif", "row": 3324, "human_correct": false, "beq_plus": false}]}
+{"item": 142, "problem": "Rudin_exercise_4_3", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 143, "problem": "Rudin_exercise_4_3", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 3, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 144, "problem": "Rudin|exercise_4_3", "draws": [{"model": "pnverif", "row": 2462, "human_correct": true, "beq_plus": false}]}
+{"item": 145, "problem": "Dummit_Foote_exercise_1_1_17", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 5, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 146, "problem": "Dummit_Foote_exercise_1_1_17", "draws": [{"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 5, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 147, "problem": "Munkres_exercise_13_4b1", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 6, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 148, "problem": "Munkres_exercise_17_4", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 5, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 149, "problem": "Dummit_Foote_exercise_4_5_17", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 3, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 150, "problem": "Dummit_Foote_exercise_3_1_22a", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 2, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 151, "problem": "Dummit-Foote|exercise_3_1_22a", "draws": [{"model": "pnverif", "row": 3205, "human_correct": true, "beq_plus": true}]}
+{"item": 152, "problem": "Dummit_Foote_exercise_1_1_22b", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 153, "problem": "Munkres_exercise_31_3", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 6, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 154, "problem": "Munkres_exercise_31_3", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 6, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 155, "problem": "Axler_exercise_6_7", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 7, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 156, "problem": "Pugh_exercise_3_1", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 6, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 157, "problem": "Pugh|exercise_3_1", "draws": [{"model": "pnverif", "row": 2842, "human_correct": true, "beq_plus": false}]}
+{"item": 158, "problem": "Rudin_exercise_5_6", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 4, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 159, "problem": "Rudin_exercise_5_6", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 160, "problem": "Ireland_Rosen_exercise_12_12", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 5, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 161, "problem": "Munkres_exercise_13_4a1", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 6, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 162, "problem": "Artin_exercise_13_6_10", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 7, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 163, "problem": "Dummit_Foote_exercise_4_3_26", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 6, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 164, "problem": "Herstein_exercise_4_3_1", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 6, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 165, "problem": "Herstein_exercise_4_6_2", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 5, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 166, "problem": "Dummit-Foote|exercise_4_4_8a", "draws": [{"model": "pnverif", "row": 3654, "human_correct": true, "beq_plus": false}]}
+{"item": 167, "problem": "Herstein_exercise_2_5_31", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 2, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 168, "problem": "Herstein_exercise_2_5_31", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 169, "problem": "Ireland_Rosen_exercise_5_13", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 1, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 170, "problem": "Ireland_Rosen_exercise_5_13", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 4, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 171, "problem": "Munkres_exercise_21_6a", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 172, "problem": "Munkres_exercise_21_6a", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 7, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 173, "problem": "Herstein_exercise_2_5_23", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 174, "problem": "Artin|exercise_6_4_12", "draws": [{"model": "pnverif", "row": 2873, "human_correct": false, "beq_plus": false}]}
+{"item": 175, "problem": "Ireland_Rosen_exercise_4_8", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 176, "problem": "Ireland_Rosen_exercise_4_8", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 1, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 177, "problem": "Munkres_exercise_13_4b2", "draws": [{"model": "qwen3-8b-nothink", "seed": 0, "sample_idx": 0, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 178, "problem": "Munkres|exercise_13_4b2", "draws": [{"model": "pnverif", "row": 3176, "human_correct": false, "beq_plus": false}]}
+{"item": 179, "problem": "Pugh_exercise_3_63b", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 6, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 180, "problem": "Dummit_Foote_exercise_8_3_4", "draws": [{"model": "qwen3-8b-nothink", "seed": 0, "sample_idx": 3, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 181, "problem": "Rudin_exercise_2_29", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 4, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 182, "problem": "Ireland_Rosen_exercise_1_27", "draws": [{"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 1, "beq_plus": true, "stratum_size": 130, "stratum_n": 10}]}
+{"item": 183, "problem": "Ireland_Rosen_exercise_1_27", "draws": [{"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 4, "beq_plus": true, "stratum_size": 130, "stratum_n": 10}]}
+{"item": 184, "problem": "Ireland_Rosen_exercise_1_27", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 0, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 185, "problem": "Herstein_exercise_3_2_21", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 186, "problem": "Herstein|exercise_3_2_21", "draws": [{"model": "pnverif", "row": 2603, "human_correct": false, "beq_plus": false}]}
+{"item": 187, "problem": "Shakarchi_exercise_1_13b", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 0, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 188, "problem": "Shakarchi_exercise_1_13b", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 0, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 189, "problem": "Pugh_exercise_2_12a", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 190, "problem": "Ireland-Rosen|exercise_3_4", "draws": [{"model": "pnverif", "row": 3027, "human_correct": true, "beq_plus": false}]}
+{"item": 191, "problem": "Ireland-Rosen|exercise_3_4", "draws": [{"model": "pnverif", "row": 3327, "human_correct": true, "beq_plus": true}]}
+{"item": 192, "problem": "Ireland_Rosen_exercise_3_4", "draws": [{"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 3, "beq_plus": true, "stratum_size": 130, "stratum_n": 10}]}
+{"item": 193, "problem": "Ireland_Rosen_exercise_3_4", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 5, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 194, "problem": "Herstein_exercise_2_6_15", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 7, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 195, "problem": "Herstein_exercise_2_3_16", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 0, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 196, "problem": "Herstein_exercise_2_3_16", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 6, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 197, "problem": "Putnam_exercise_2018_a5", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 0, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 198, "problem": "Artin_exercise_11_2_13", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 7, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 199, "problem": "Ireland-Rosen|exercise_4_6", "draws": [{"model": "pnverif", "row": 2415, "human_correct": false, "beq_plus": false}]}
+{"item": 200, "problem": "Rudin_exercise_4_15", "draws": [{"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 3, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 201, "problem": "Herstein_exercise_4_6_3", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 3, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 202, "problem": "Herstein|exercise_2_2_6c", "draws": [{"model": "pnverif", "row": 2641, "human_correct": false, "beq_plus": false}]}
+{"item": 203, "problem": "Herstein_exercise_2_2_6c", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 1, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 204, "problem": "Munkres_exercise_13_6", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 5, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 205, "problem": "Munkres_exercise_26_11", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 7, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 206, "problem": "Dummit_Foote_exercise_4_4_7", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 5, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 207, "problem": "Herstein|exercise_2_10_1", "draws": [{"model": "pnverif", "row": 3692, "human_correct": false, "beq_plus": false}]}
+{"item": 208, "problem": "Axler_exercise_5_13", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 2, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 209, "problem": "Shakarchi_exercise_1_13a", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 0, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 210, "problem": "Munkres_exercise_31_1", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 211, "problem": "Rudin_exercise_4_21a", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 212, "problem": "Rudin_exercise_4_21a", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 7, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 213, "problem": "Rudin_exercise_1_5", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 214, "problem": "Rudin_exercise_1_5", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 1, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 215, "problem": "Dummit-Foote|exercise_8_3_5a", "draws": [{"model": "pnverif", "row": 3217, "human_correct": false, "beq_plus": false}]}
+{"item": 216, "problem": "Dummit_Foote_exercise_8_3_5a", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 217, "problem": "Dummit-Foote|exercise_8_3_5a", "draws": [{"model": "pnverif", "row": 2959, "human_correct": true, "beq_plus": true}]}
+{"item": 218, "problem": "Rudin|exercise_2_25", "draws": [{"model": "pnverif", "row": 3232, "human_correct": true, "beq_plus": true}]}
+{"item": 219, "problem": "Rudin_exercise_1_16a", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 6, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 220, "problem": "Dummit_Foote_exercise_1_1_34", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 4, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 221, "problem": "Dummit_Foote_exercise_9_1_10", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 5, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 222, "problem": "Dummit_Foote_exercise_4_4_2", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 223, "problem": "Dummit_Foote_exercise_4_4_6a", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 7, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 224, "problem": "Artin_exercise_3_7_2", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 225, "problem": "Artin_exercise_6_8_1", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 2, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 226, "problem": "Artin_exercise_6_8_1", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 227, "problem": "Artin_exercise_6_8_1", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 228, "problem": "Dummit_Foote_exercise_3_2_11", "draws": [{"model": "kimina-7b", "seed": 2, "sample_idx": 7, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 229, "problem": "Rudin_exercise_4_1a", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 2, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 230, "problem": "Axler_exercise_6_3", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 2, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 231, "problem": "Axler_exercise_6_3", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 7, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 232, "problem": "Rudin_exercise_1_1b", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 5, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 233, "problem": "Rudin|exercise_1_1b", "draws": [{"model": "pnverif", "row": 3489, "human_correct": false, "beq_plus": false}]}
+{"item": 234, "problem": "Dummit_Foote_exercise_3_4_1", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 235, "problem": "Rudin_exercise_4_5a", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 1, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 236, "problem": "Rudin_exercise_4_5a", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 5, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 237, "problem": "Rudin_exercise_4_5a", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 238, "problem": "Rudin_exercise_4_24", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 5, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 239, "problem": "Rudin_exercise_4_24", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 1, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 240, "problem": "Rudin_exercise_4_24", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 2, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 241, "problem": "Dummit_Foote_exercise_1_1_20", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 4, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 242, "problem": "Dummit-Foote|exercise_1_1_20", "draws": [{"model": "pnverif", "row": 3231, "human_correct": true, "beq_plus": true}]}
+{"item": 243, "problem": "Dummit_Foote_exercise_1_1_20", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 6, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 244, "problem": "Artin_exercise_11_4_1b", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 4, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 245, "problem": "Artin_exercise_11_4_1b", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 5, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 246, "problem": "Herstein_exercise_5_3_10", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 6, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 247, "problem": "Herstein_exercise_5_3_10", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 4, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 248, "problem": "Munkres_exercise_43_2", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 249, "problem": "Herstein_exercise_4_1_19", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 5, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 250, "problem": "Rudin_exercise_3_3", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 0, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 251, "problem": "Rudin_exercise_3_3", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 7, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 252, "problem": "Artin_exercise_11_4_6a", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 6, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 253, "problem": "Ireland_Rosen_exercise_2_4", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 254, "problem": "Pugh_exercise_2_126", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 255, "problem": "Axler|exercise_1_7", "draws": [{"model": "pnverif", "row": 3366, "human_correct": false, "beq_plus": false}]}
+{"item": 256, "problem": "Herstein_exercise_4_2_6", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 6, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 257, "problem": "Herstein_exercise_4_2_6", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 7, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 258, "problem": "Dummit_Foote_exercise_7_3_16", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 259, "problem": "Rudin_exercise_4_4a", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 3, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 260, "problem": "Artin_exercise_2_11_3", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 4, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 261, "problem": "Shakarchi_exercise_1_19b", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 262, "problem": "Shakarchi_exercise_3_3", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 7, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 263, "problem": "Munkres_exercise_32_1", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 264, "problem": "Putnam_exercise_2000_a2", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 7, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 265, "problem": "Munkres_exercise_23_2", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 1, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 266, "problem": "Rudin_exercise_3_22", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 5, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 267, "problem": "Rudin_exercise_1_12", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 268, "problem": "Munkres_exercise_23_9", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 3, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 269, "problem": "Artin_exercise_10_1_13", "draws": [{"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 0, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 270, "problem": "Artin_exercise_10_1_13", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 0, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 271, "problem": "Dummit_Foote_exercise_4_2_8", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 2, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 272, "problem": "Dummit_Foote_exercise_1_6_4", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 1, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 273, "problem": "Dummit_Foote_exercise_3_1_22b", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 2, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 274, "problem": "Munkres_exercise_24_2", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 6, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 275, "problem": "Rudin_exercise_1_11a", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 7, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 276, "problem": "Rudin_exercise_5_17", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 5, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 277, "problem": "Dummit_Foote_exercise_7_1_2", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 2, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 278, "problem": "Dummit_Foote_exercise_7_1_2", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 2, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 279, "problem": "Putnam|exercise_1999_b4", "draws": [{"model": "pnverif", "row": 3519, "human_correct": false, "beq_plus": false}]}
+{"item": 280, "problem": "Shakarchi_exercise_3_22", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 3, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 281, "problem": "Axler_exercise_1_9", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 5, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 282, "problem": "Axler|exercise_1_9", "draws": [{"model": "pnverif", "row": 3060, "human_correct": true, "beq_plus": false}]}
+{"item": 283, "problem": "Dummit_Foote_exercise_7_4_27", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 6, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 284, "problem": "Dummit_Foote_exercise_7_4_27", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 285, "problem": "Dummit-Foote|exercise_7_4_27", "draws": [{"model": "pnverif", "row": 3495, "human_correct": true, "beq_plus": true}]}
+{"item": 286, "problem": "Pugh_exercise_2_26", "draws": [{"model": "qwen3-8b-nothink", "seed": 1, "sample_idx": 6, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 287, "problem": "Dummit_Foote_exercise_7_1_12", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 288, "problem": "Herstein_exercise_5_5_2", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 3, "beq_plus": true, "stratum_size": 130, "stratum_n": 10}]}
+{"item": 289, "problem": "Ireland_Rosen_exercise_4_5", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 7, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 290, "problem": "Ireland_Rosen_exercise_4_5", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 7, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 291, "problem": "Herstein_exercise_2_11_7", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 7, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 292, "problem": "Munkres_exercise_30_13", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 3, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 293, "problem": "Munkres_exercise_30_13", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 294, "problem": "Putnam_exercise_2017_b3", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 4, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 295, "problem": "Axler_exercise_5_1", "draws": [{"model": "goedel-v2-8b", "seed": 2, "sample_idx": 7, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 296, "problem": "Shakarchi_exercise_3_14", "draws": [{"model": "qwen3-8b-e5a", "seed": 2, "sample_idx": 0, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 297, "problem": "Shakarchi_exercise_3_14", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 5, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 298, "problem": "Munkres_exercise_13_8a", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 0, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 299, "problem": "Artin_exercise_2_3_2", "draws": [{"model": "qwen3-8b-e5a", "seed": 0, "sample_idx": 5, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 300, "problem": "Artin|exercise_2_3_2", "draws": [{"model": "pnverif", "row": 2470, "human_correct": false, "beq_plus": false}]}
+{"item": 301, "problem": "Munkres|exercise_16_6", "draws": [{"model": "pnverif", "row": 2321, "human_correct": false, "beq_plus": false}]}
+{"item": 302, "problem": "Munkres_exercise_16_6", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 2, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 303, "problem": "Rudin|exercise_1_4", "draws": [{"model": "pnverif", "row": 3392, "human_correct": true, "beq_plus": false}]}
+{"item": 304, "problem": "Putnam_exercise_1998_b6", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 7, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 305, "problem": "Putnam_exercise_1998_b6", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 1, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
+{"item": 306, "problem": "Putnam_exercise_1998_b6", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 0, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 307, "problem": "Ireland_Rosen_exercise_2_27a", "draws": [{"model": "kimina-7b", "seed": 0, "sample_idx": 0, "beq_plus": false, "stratum_size": 3534, "stratum_n": 40}]}
+{"item": 308, "problem": "Axler_exercise_3_1", "draws": [{"model": "kimina-7b", "seed": 1, "sample_idx": 5, "beq_plus": true, "stratum_size": 2726, "stratum_n": 20}]}
+{"item": 309, "problem": "Rudin_exercise_4_12", "draws": [{"model": "goedel-v2-8b", "seed": 1, "sample_idx": 6, "beq_plus": true, "stratum_size": 2048, "stratum_n": 30}]}
+{"item": 310, "problem": "Rudin_exercise_4_12", "draws": [{"model": "qwen3-8b-nothink", "seed": 2, "sample_idx": 3, "beq_plus": false, "stratum_size": 918, "stratum_n": 25}]}
+{"item": 311, "problem": "Dummit_Foote_exercise_4_5_22", "draws": [{"model": "goedel-v2-8b", "seed": 0, "sample_idx": 3, "beq_plus": false, "stratum_size": 3503, "stratum_n": 60}]}
+{"item": 312, "problem": "Dummit_Foote_exercise_4_5_22", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 7, "beq_plus": true, "stratum_size": 1580, "stratum_n": 30}]}
+{"item": 313, "problem": "Axler_exercise_1_3", "draws": [{"model": "qwen3-8b-e5a", "seed": 1, "sample_idx": 3, "beq_plus": false, "stratum_size": 3051, "stratum_n": 60}]}
