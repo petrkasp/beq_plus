@@ -1,6 +1,8 @@
 #!/bin/bash
 # FATE generation on MetaCentrum: one job = one model, all seeds. Submitted by submit.sh.
 # Resumable: a seed whose .meta.json exists is skipped (generate.py writes it last).
+# When all seeds are there, it submits the scoring job itself (SUBMIT_SCORE=1, set by submit.sh): PBS here often
+# loses afterok links, and a waiting scorer would have to outlast the GPU queue.
 # Env: MODEL, REPO; optional SEEDS ("0+1+2"), N (8), LIMIT (smoke test), OUT_DIR, LORA, PY.
 #PBS -N fate_gen
 #PBS -l select=1:ncpus=2:ngpus=1:mem=48gb:scratch_local=20gb:gpu_mem=40gb
@@ -23,3 +25,18 @@ for s in ${SEEDS//+/ }; do
   "$PY" -m experiments.e2.generate --model "$MODEL" --seed "$s" --n "${N:-8}" \
       --dataset data/fate/fate-4.28.jsonl --out "$out" ${LIMIT:+--limit $LIMIT} ${LORA:+--lora "$LORA"}
 done
+
+if [ "${SUBMIT_SCORE:-0}" = 1 ]; then
+  mark="results/fate/logs/score_submitted_$MODEL"
+  if [ -e "$mark" ]; then echo "scoring already submitted: $(cat "$mark")"; exit 0; fi
+  # qsub records $HOME as the child's PBS_O_HOME, and $HOME here is the node's own site storage
+  for try in 1 2 3; do
+    if id=$(HOME="$HOME_" qsub -N "fs_${MODEL:0:12}" -o results/fate/logs/ -v "MODEL=$MODEL,REPO=$REPO" experiments/fate/run_score.pbs); then
+      echo "$id" | tee "$mark"
+      echo "$(date '+%F %T') $MODEL score=$id" >> results/fate/jobs.txt
+      exit 0
+    fi
+    sleep 60
+  done
+  echo "$(date '+%F %T') $MODEL score=NOT SUBMITTED (qsub failed); run: MODELS=$MODEL experiments/fate/submit.sh score" | tee -a results/fate/jobs.txt
+fi
