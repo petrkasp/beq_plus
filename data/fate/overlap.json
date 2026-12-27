@@ -1,0 +1,552 @@
+{
+ "n_problems": 309,
+ "n_clean": 248,
+ "clean_by_level": {
+  "M": 101,
+  "H": 91,
+  "X": 56
+ },
+ "matched_by_source": {
+  "proofnet": 14,
+  "herald": 49,
+  "numina": 6
+ },
+ "matched": {
+  "FATE_H_1": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.5,
+    "shared_13gram": false,
+    "match": "benchmark:None"
+   }
+  },
+  "FATE_H_10": {
+   "herald": {
+    "source": "herald",
+    "score": 0.4,
+    "shared_13gram": false,
+    "text": "Deﬁne the sequence of positive integers $a_n$ recursively by $a_1=7$ and $a_n=7^{a_{n-1}}$ for all $n\\geq 2$ . Determine the last two digits of $a_{2007}$ ."
+   },
+   "numina": {
+    "source": "numina",
+    "score": 0.4,
+    "shared_13gram": false,
+    "text": "Determine the last two digits of the number\n\n$$\n2^{5}+2^{5^{2}}+2^{5^{3}}+\\cdots+2^{5^{1991}}\n$$\n\nwritten in decimal notation."
+   }
+  },
+  "FATE_H_15": {
+   "herald": {
+    "source": "herald",
+    "score": 0.5,
+    "shared_13gram": false,
+    "text": "Prove that the ring $\\mathbb{Z}[\\sqrt{d}]$ is distributive."
+   }
+  },
+  "FATE_H_18": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 1.0,
+    "shared_13gram": true,
+    "match": "benchmark:None"
+   },
+   "herald": {
+    "source": "herald",
+    "score": 0.5,
+    "shared_13gram": false,
+    "text": "Prove that $x^{2}+y^{2} \\geq 2xy$."
+   }
+  },
+  "FATE_H_20": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.364,
+    "shared_13gram": false,
+    "match": "benchmark:None"
+   }
+  },
+  "FATE_H_24": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.429,
+    "shared_13gram": false,
+    "match": "proofnet-verified-4.28:Dummit_Foote_exercise_3_2_21a"
+   }
+  },
+  "FATE_H_30": {
+   "numina": {
+    "source": "numina",
+    "score": 0.444,
+    "shared_13gram": false,
+    "text": "4. Prove that the equation $x^{6}-x^{5}+x^{4}-x^{3}+x^{2}-x+1=0$ has no real roots."
+   },
+   "herald": {
+    "source": "herald",
+    "score": 0.421,
+    "shared_13gram": false,
+    "text": "prove that for $x \\in \\mathbb{R}$, $x^6-x^5+x^4-x^3+x^2-x+1 \\geq \\frac{1}{2}$"
+   }
+  },
+  "FATE_H_97": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.5,
+    "shared_13gram": false,
+    "match": "proofnet-original-4.28:Herstein_exercise_5_3_10"
+   }
+  },
+  "FATE_M_1": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "Inductively define $G^n=G\\times G\\times\\cdots \\times G$, the product of $n$ same groups $G$. If $G$ is a finite group, prove that this group has order $|G|^n$."
+   }
+  },
+  "FATE_M_101": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.833,
+    "shared_13gram": true,
+    "match": "proofnet-sharp:Herstein|exercise_2_10_1"
+   }
+  },
+  "FATE_M_103": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 1.0,
+    "shared_13gram": true,
+    "match": "proofnet-verified-4.28:Herstein_exercise_2_11_7"
+   }
+  },
+  "FATE_M_105": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "18. If $P$ is a $p$-Sylow subgroup of $G$, show that $N(N(P))=N(P)$."
+   },
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.417,
+    "shared_13gram": false,
+    "match": "proofnet-sharp:Herstein|exercise_2_11_6"
+   }
+  },
+  "FATE_M_107": {
+   "herald": {
+    "source": "herald",
+    "score": 0.929,
+    "shared_13gram": true,
+    "text": "14. Prove that for any permutation $\\sigma, \\sigma \\tau \\sigma^{-1}$ is a transposition if $\\tau$ is a trans. position."
+   }
+  },
+  "FATE_M_108": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "19. Prove that if $\\tau_{1}, \\tau_{2}$, and $\\tau_{3}$ are transpositions, then $\\tau_{1} \\tau_{2} \\tau_{3} \\neq e$, the identity element of $S_{n}$."
+   }
+  },
+  "FATE_M_11": {
+   "herald": {
+    "source": "herald",
+    "score": 0.6,
+    "shared_13gram": false,
+    "text": "对于任何序数 $a$，$b$，和 $c$，证明 $a + b < a + c$ 当且仅当 $b < c$。"
+   },
+   "numina": {
+    "source": "numina",
+    "score": 0.6,
+    "shared_13gram": false,
+    "text": "14. Prove: $[a,(b, c)]=([a, b],[a, c])$."
+   }
+  },
+  "FATE_M_111": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.444,
+    "shared_13gram": false,
+    "match": "proofnet-original-4.28:Herstein_exercise_4_2_6"
+   }
+  },
+  "FATE_M_116": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "In any ring $R$ and $a,b\\in R$, if $a b=-b a$, then $(a+b)^{2}=(a-b)^{2}=a^{2}+b^{2}$."
+   },
+   "numina": {
+    "source": "numina",
+    "score": 0.4,
+    "shared_13gram": false,
+    "text": "Factorize: $ab{(a+b)}^2-{(a+b)}^2+1=$ ___          ___ ."
+   }
+  },
+  "FATE_M_122": {
+   "numina": {
+    "source": "numina",
+    "score": 0.353,
+    "shared_13gram": false,
+    "text": "Let $A$ and $B$ be two non-empty subsets of $X=\\{1,2, \\ldots, 11\\}$ with $A \\cup B=X$. Let $P_{A}$ be the product of all elements of $A$ and let $P_{B}$ be the product of all elements of $B$. Find the minimum and maximum possible value of $P_{A}+P_{B}$ and find all possible equality cases."
+   }
+  },
+  "FATE_M_123": {
+   "herald": {
+    "source": "herald",
+    "score": 0.375,
+    "shared_13gram": false,
+    "text": "Prove that the space of rational numbers $\\mathbb{Q}$ is not compact."
+   }
+  },
+  "FATE_M_129": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "1. Prove that if $H$ is a subgroup of $G$ then $\\langle H\\rangle=H$."
+   },
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.6,
+    "shared_13gram": false,
+    "match": "proofnet-original-4.28:Dummit_Foote_exercise_2_4_4"
+   }
+  },
+  "FATE_M_135": {
+   "herald": {
+    "source": "herald",
+    "score": 0.722,
+    "shared_13gram": true,
+    "text": "$1^3+2^3+3^3+\\cdots+n^3=\\frac{1}{4}n^4+\\frac{1}{2}n^3+\\frac{1}{4}n^2$"
+   },
+   "numina": {
+    "source": "numina",
+    "score": 0.444,
+    "shared_13gram": false,
+    "text": "Example 16 Prove the following identities:\n(1) $1+2+\\cdots+n=\\frac{1}{2} n(n+1)$;\n(2) $1 \\cdot 2+2 \\cdot 3+\\cdots+n(n+1)=\\frac{1}{3} n(n+1)(n+2)$;\n(3) $1^{2}+2^{2}+\\cdots+n^{2}=\\frac{1}{6} n(n+1)(2 n+1)$;\n(4) $1^{3}+2^{3}+\\cdots+n^{3}=\\frac{1}{4} n^{2}(n+1)^{2}$."
+   }
+  },
+  "FATE_M_137": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "2.96 Let $G$ be a group and regard $G \\times G$ as the direct product of $G$ with itself. If the multiplication $\\mu: G \\times G \\rightarrow G$ is a group homomorphism, prove that $G$ must be abelian."
+   }
+  },
+  "FATE_M_138": {
+   "herald": {
+    "source": "herald",
+    "score": 0.364,
+    "shared_13gram": false,
+    "text": "For a finite commutative group $G$, show that $G$ is simple if and only if $G$ is cyclic and the order of $G$ is a prime number."
+   }
+  },
+  "FATE_M_140": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "14. In a group $G$, show that the intersection of a left coset of $H \\leqq G$ and a left coset of $K \\leqq G$ is either empty or a left coset of $H \\cap K$."
+   }
+  },
+  "FATE_M_141": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": false,
+    "text": "9. Prove that every subgroup of a solvable group is solvable."
+   }
+  },
+  "FATE_M_143": {
+   "herald": {
+    "source": "herald",
+    "score": 0.837,
+    "shared_13gram": true,
+    "text": "Let $G$ be a group, and $a, b \\in G$. For any positive integer $n$ we define $a^{n}$ by $a^{n}=\\underbrace{a a a \\cdots a}_{n \\text { factors }}$\n\nIf there is an element $x \\in G$ such that $a=x^{2}$, we say that $a$ has a square root in $G$. Similarly, if $a=y^{3}$ for some $y \\in G$, we say $a$ ha"
+   }
+  },
+  "FATE_M_149": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "(i) If $H$ is a subgroup of $G$ and if $x \\in H$, prove that\n\n$$\n\nC_{H}(x)=H \\cap C_{G}(x) .\n\n$$\n"
+   }
+  },
+  "FATE_M_15": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "Let $R$ be a ring with identity $1$ and $x$ be an element not equal to zero. If there exists $y \\in R$ s.t. $xy = 1$ and $z \\in R$ s.t. $zx = 1$, then $y=z$.  "
+   }
+  },
+  "FATE_M_150": {
+   "herald": {
+    "source": "herald",
+    "score": 0.667,
+    "shared_13gram": false,
+    "text": "4. Show that $m \\mathbb{Z}$ is a subring of $n \\mathbb{Z}$ if and only if $n$ divides $m$. (See Example 7.7.)"
+   }
+  },
+  "FATE_M_19": {
+   "herald": {
+    "source": "herald",
+    "score": 0.5,
+    "shared_13gram": false,
+    "text": "对于任何整数 $N$，在类型 $\\mathbb{Z}/N\\mathbb{Z}$ 上定义离散拓扑，其中每个子集都是开集。"
+   }
+  },
+  "FATE_M_32": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.882,
+    "shared_13gram": true,
+    "match": "proofnet-original-4.28:Dummit_Foote_exercise_1_6_23"
+   }
+  },
+  "FATE_M_37": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "(Characterization of P.I.D.s) \n\nProve that $R$ is a P.I.D. if and only if $R$ is a U.F.D. that is also a Bezout Domain. \n\nHint : [One direction is given by Theorem 14. For the converse, let $a$ be a nonzero element of the ideal $I$ with a minimal number of irreducible factors. Prove that $I=(a)$ by "
+   }
+  },
+  "FATE_M_39": {
+   "herald": {
+    "source": "herald",
+    "score": 0.817,
+    "shared_13gram": true,
+    "text": "Let $G$ be a group, and $a, b \\in G$. For any positive integer $n$ we define $a^{n}$ by $a^{n}=\\underbrace{a a a \\cdots a}_{n \\text { factors }}$\n\nIf there is an element $x \\in G$ such that $a=x^{2}$, we say that $a$ has a square root in $G$. Similarly, if $a=y^{3}$ for some $y \\in G$, we say $a$ ha"
+   }
+  },
+  "FATE_M_4": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "   Let $\\phi: G \\rightarrow G^{\\prime}$ be a group homomorphism. Show that $ab\\in \\operatorname{Ker}\\phi$ if and only if $ba\\in \\operatorname{Ker}\\phi$.  "
+   }
+  },
+  "FATE_M_40": {
+   "herald": {
+    "source": "herald",
+    "score": 0.5,
+    "shared_13gram": false,
+    "text": "5 Show that $z$ is generated by 5 and 7 ."
+   }
+  },
+  "FATE_M_41": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "Let $G$ and $H$ be groups. Suppose $g=(a, b) \\in G \\times H$, where $a$ has order $m$ and $b$ has order $n$. Prove that $\\operatorname{ord}(g)=\\operatorname{LCM}(m,n)$."
+   }
+  },
+  "FATE_M_42": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "6 Suppose $(c, d) \\in G \\times H$, where $c$ has order $m$ and $d$ has order $n$. Prove: If $m$ and $n$ are not relatively prime (hence have a common factor $q>1$ ), then the order of $(c, d)$ is less than $m n$."
+   }
+  },
+  "FATE_M_48": {
+   "herald": {
+    "source": "herald",
+    "score": 0.65,
+    "shared_13gram": true,
+    "text": "Suppose that $G$ is a group and $a, b \\in G$ satisfy $a * b=b * a^{-1}$. Prove that $b * a=a^{-1} * b$."
+   }
+  },
+  "FATE_M_51": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "37. Show that if $(a * b)^{2}=a^{2} * b^{2}$ for $a$ and $b$ in a group $G$, then $a * b=b * a$. See Exercise 33 for the meaning of $a^{2}$."
+   }
+  },
+  "FATE_M_52": {
+   "herald": {
+    "source": "herald",
+    "score": 0.952,
+    "shared_13gram": true,
+    "text": "Let $G$ be a group and suppose that $a * b * c=e$ for $a, b, c \\in G$. Show that $b * c * a=e$ and $c*a*b=e$ are also true."
+   }
+  },
+  "FATE_M_58": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "48. Show that if $\\sigma$ is a cycle of odd length, then $\\sigma^{2}$ is a cycle."
+   }
+  },
+  "FATE_M_59": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "Prove that if a finite Abelian group has order a power of a prime $p$, then the order of every element in the group is a power of $p$."
+   }
+  },
+  "FATE_M_60": {
+   "herald": {
+    "source": "herald",
+    "score": 0.974,
+    "shared_13gram": true,
+    "text": "   Let $H$ be a subgroup of a group $G$ such that $g^{-1} h g \\in H$ for all $g \\in G$ and all $h \\in H$. Show that every left coset $g H$ is the same as the right coset $Hg$.  "
+   }
+  },
+  "FATE_M_62": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.364,
+    "shared_13gram": false,
+    "match": "proofnet-sharp:Dummit-Foote|exercise_3_1_22a"
+   }
+  },
+  "FATE_M_65": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": false,
+    "text": "3. Prove Theorem 20.1d. That is, prove that in a group, every element has exactly one inverse."
+   }
+  },
+  "FATE_M_66": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "7. Let $G$ be a group, and $a, b, c \\in G$. Prove that the equation $a x c=b$ has a unique solution in $G$."
+   }
+  },
+  "FATE_M_68": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": false,
+    "text": "g. Explain why the order of $g^{-1}$ is the same as $g$."
+   }
+  },
+  "FATE_M_71": {
+   "herald": {
+    "source": "herald",
+    "score": 0.5,
+    "shared_13gram": false,
+    "text": "[Probably hard]\n\nEach subgroup of a cyclic group is cyclic."
+   }
+  },
+  "FATE_M_72": {
+   "herald": {
+    "source": "herald",
+    "score": 0.889,
+    "shared_13gram": true,
+    "text": "9. Prove that if $G$ is a finite cyclic group with more than two elements, then $G$ has more than one generator."
+   }
+  },
+  "FATE_M_74": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "20. (a) Show that if $G$ is a group and $H_{1}, H_{2}$ are proper subgroups, then it is impossible that $G=H_{1} \\cup H_{2}$."
+   }
+  },
+  "FATE_M_82": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "2.30 Give an example of $\\alpha, \\beta, \\gamma \\in S_{5}$, none of which is the identity (1), with $\\alpha \\beta=\\beta \\alpha$ and $\\alpha \\gamma=\\gamma \\alpha$, but with $\\beta \\gamma \\neq \\gamma \\beta$."
+   }
+  },
+  "FATE_M_87": {
+   "herald": {
+    "source": "herald",
+    "score": 0.571,
+    "shared_13gram": false,
+    "text": "Prove that $f(x)=1$ for all $x$ is a solution."
+   }
+  },
+  "FATE_M_90": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "*2.87 If $G$ is a group and $G / Z(G)$ is cyclic, where $Z(G)$ denotes the center of $G$, prove that $G$ is abelian; that is, $G=Z(G)$. Conclude that if $G$ is not abelian, then $G / Z(G)$ is never cyclic."
+   }
+  },
+  "FATE_M_91": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "(12) Let $R$ be a ring, and suppose there exists a positive even integer $n$ such that $x^{n}=x$ for all $x \\in R$. Prove that $-x=x$ for all $x \\in R$."
+   }
+  },
+  "FATE_M_94": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": true,
+    "text": "6. Show that $a \\in Z(G)$ if and only if $C(a)=G$."
+   }
+  },
+  "FATE_M_97": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 0.75,
+    "shared_13gram": true,
+    "match": "proofnet-original-4.28:Herstein_exercise_2_5_23"
+   }
+  },
+  "FATE_M_98": {
+   "proofnet": {
+    "source": "proofnet",
+    "score": 1.0,
+    "shared_13gram": true,
+    "match": "proofnet-original-4.28:Herstein_exercise_2_5_44"
+   }
+  },
+  "FATE_X_21": {
+   "herald": {
+    "source": "herald",
+    "score": 0.5,
+    "shared_13gram": false,
+    "text": "对于任何带有底元素的预序 $α$ 和 $α$ 上的任意滤子 $f$，证明 $f$ 被底元素下界，即对所有 $x \\in f$，底元素小于等于 $x$。"
+   }
+  },
+  "FATE_X_49": {
+   "herald": {
+    "source": "herald",
+    "score": 1.0,
+    "shared_13gram": false,
+    "text": "Let $A$ be a commutative ring."
+   }
+  },
+  "FATE_X_8": {
+   "herald": {
+    "source": "herald",
+    "score": 0.375,
+    "shared_13gram": false,
+    "text": "证明有理数区间 \\((a, b)\\) 在 \\(\\mathbb{R}\\) 中，其中 \\(a, b \\in \\mathbb{Q}\\) 且 \\(a < b\\)，构成一个 \\(\\pi\\)-系统。"
+   }
+  },
+  "FATE_X_98": {
+   "herald": {
+    "source": "herald",
+    "score": 0.5,
+    "shared_13gram": false,
+    "text": "Prove that for all $n \\in \\mathbb{N}$, $n! > 0$."
+   }
+  }
+ }
+}
