@@ -11,7 +11,10 @@ set -euo pipefail
 : "${RUNS:?set RUNS}" "${WORK:?set WORK}" "${DEST:?set DEST}"
 BENCH="${BENCH:-pnv}"
 WORKERS="${WORKERS:-3}"
-LEAN_MEM_MB="${LEAN_MEM_MB:-14000}"
+LEAN_MEM_MB="${LEAN_MEM_MB:-16000}"
+# The Lean REPL starts one thread per core of the node, not of the pod. 64 threads take 4.3 GB more address space
+# than 4 before doing any work, so on a big node the cap was hit at once ("failed to create thread").
+export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-4}"
 LEAN_STORE="${LEAN_STORE:-/work/lean}"
 export ELAN_HOME="$WORK/lean/elan"
 export PATH="$WORK/lean/toolchain/bin:$ELAN_HOME/bin:$PATH"   # toolchain/: from the bundle
