@@ -37,7 +37,7 @@ fi
 
 status=0
 for b in $BENCH; do
-  case "$b" in pnv) x="" ;; fate) x="_fate" ;; *) echo "unknown BENCH $b"; exit 1 ;; esac
+  case "$b" in pnv) x=""; opens="" ;; fate) x="_fate"; opens="--model-opens" ;; *) echo "unknown BENCH $b"; exit 1 ;; esac
   mkdir -p "$DEST/scored$x"
   for run in $RUNS; do
     for s in 0 1 2; do
@@ -45,7 +45,7 @@ for b in $BENCH; do
       [ -f "$DEST/generated$x/$f.meta.json" ] || { echo "$f ($b): not generated yet, skipped"; continue; }
       "$WORK/venv-score/bin/python" score.py --predictions "$DEST/generated$x/$f.jsonl" --out "$DEST/scored$x/$f.jsonl" \
           --workers "$WORKERS" --timeout 120 --warmup-timeout 3600 --max-attempts 2 --memory-limit-mb "$LEAN_MEM_MB" \
-          --reuse "$DEST/scored$x" --universe-retry --lean-project "$PROJECT" || status=$?
+          --reuse "$DEST/scored$x" --universe-retry $opens --lean-project "$PROJECT" || status=$?
     done
     if ls "$DEST/scored$x"/qwen3-8b-e5-"${run}"_s?.jsonl >/dev/null 2>&1; then
       "$WORK/venv-score/bin/python" -m experiments.e2.compact "$DEST/scored$x"/qwen3-8b-e5-"${run}"_s?.jsonl --out-dir "$DEST/compact$x"

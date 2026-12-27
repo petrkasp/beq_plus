@@ -24,12 +24,13 @@ D=results/e5/followup
 status=0
 for b in "" _fate; do
   mkdir -p "$D/scored$b" "$D/compact$b"
+  opens=""; [ -z "$b" ] || opens="--model-opens"   # FATE's headers open few namespaces: keep the model's own opens
   for s in 0 1 2; do
     f="qwen3-8b-e5-${RUN}_s$s"
     for t in "120 2" "600 3"; do
       set -- $t
       "$PY" score.py --predictions "$D/generated$b/$f.jsonl" --out "$D/scored$b/$f.jsonl" --workers 6 \
-          --timeout "$1" --warmup-timeout 3600 --max-attempts "$2" --reuse results/e5/scored --universe-retry \
+          --timeout "$1" --warmup-timeout 3600 --max-attempts "$2" --reuse results/e5/scored --universe-retry $opens \
           --lean-project "$LEAN_PROJECT" || status=$?
     done
   done
