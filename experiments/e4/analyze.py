@@ -39,13 +39,15 @@ def main() -> None:
     summary["folds"] = sorted({r.get("fold") for r in rows if r.get("fold") is not None})
     md = f"Problems: {len(ids)} (folds {summary['folds']})\n\n" + to_markdown(summary, a.ks)
     # Kimina was trained on ProofNet's original statements (see split_by_original), so also show both parts.
-    summary["by_original"] = {}
-    for name, keep in split_by_original().items():
-        keep &= ids
+    summary["parts"] = {}
+    parts = {f"Problems with a {name} ProofNet statement": keep & ids for name, keep in split_by_original().items()}
+    for f in summary["folds"]:   # each fold has its own playbook
+        parts[f"Fold {f}"] = {r["id"] for r in rows if r.get("fold") == f}
+    for name, keep in parts.items():
         if keep:
             part = summarize([r for r in rows + base if r["id"] in keep], a.ks, len(keep), None, a.flagged)
-            summary["by_original"][name] = part
-            md += f"\n## Problems with a {name} ProofNet statement ({len(keep)})\n\n" + to_markdown(part, a.ks)
+            summary["parts"][name] = part
+            md += f"\n## {name} ({len(keep)})\n\n" + to_markdown(part, a.ks)
     Path(a.out + ".json").write_text(json.dumps(summary, indent=2))
     Path(a.out + ".md").write_text(md)
     print(md)

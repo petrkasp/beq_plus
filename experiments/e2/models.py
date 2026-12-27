@@ -90,6 +90,19 @@ def goedel_v2_messages(p: Problem, with_context: bool) -> list[dict]:
     return [{"role": "user", "content": user}]
 
 
+# --- MathForm-8B --------------------------------------------------------------
+# Card (checked 2026-12-27): one user turn, temperature 0.6, top_p 0.95, max_new_tokens 16384; top_k 20 is in its
+# generation_config.json. Trained on FormalVerse, which contains ProofNet problems (data/fate/formalverse_overlap.json):
+# use it on FATE only.
+def mathform_messages(p: Problem, with_context: bool) -> list[dict]:
+    user = (
+        "Please convert the following informal math problem to a formal one in Lean 4 with a header. "
+        f"Use the following theorem names: {p.name}.\n\n" + p.informal_stmt.strip()
+    )
+    user += _context_suffix(p) if with_context else _helper_suffix(p)
+    return [{"role": "user", "content": user}]
+
+
 # --- Qwen3-8B (general model) -------------------------------------------------
 # No native formalization prompt, so we write one and always show the exact
 # Lean context (header + helper) the statement will be checked in.
@@ -151,6 +164,16 @@ CONFIGS: dict[str, FormalizerConfig] = {
         top_k=20,
         max_tokens=16384,
         notes="Qwen3-8B based; thinks before answering.",
+    ),
+    "mathform-8b": FormalizerConfig(
+        key="mathform-8b",
+        hf_id="openbmb/MathForm-8B",
+        build_messages=mathform_messages,
+        temperature=0.6,
+        top_p=0.95,
+        top_k=20,
+        max_tokens=16384,
+        notes="Qwen3-8B based, SFT + RL on FormalVerse; chat template of Qwen3 in thinking mode.",
     ),
     "qwen3-8b": FormalizerConfig(
         key="qwen3-8b",

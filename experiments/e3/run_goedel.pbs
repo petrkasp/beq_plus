@@ -1,0 +1,54 @@
+#!/bin/bash
+# E3's best setup on Goedel's drafts instead of Kimina's (which was trained on ProofNet), one seed per job:
+#   - Qwen3 answers the critique of the +resample statements     goedel-v2-8b+resample+sem-qwen3_s<SEED>
+#   - Qwen3 repairs the failed drafts (3 more turns)              qwen3-8b+repair-from-goedel_s<SEED>
+#   - Qwen3 judge and Qwen3 critique turn on the result           qwen3-8b+repair-from-goedel+sem_s<SEED>
+#   qsub -v REPO=$PWD,E3_DIR=$HOME/beq_plus_e3run,E2_DIR=$HOME/beq_plus_e2,SEED=0 experiments/e3/run_goedel.pbs
+# Resumable: answers are kept in results/e3/gen_cache, finished files are skipped. score_goedel.pbs scores the files.
+# jupyter_goedel.sh makes the same files in a notebook: don't run both.
+#PBS -N e3_goedel
+#PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:scratch_local=20gb:gpu_mem=40gb
+#PBS -l walltime=12:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${REPO:?}" "${E3_DIR:?}" "${E2_DIR:?}" "${SEED:?}"
+SUBMIT_HOME="${PBS_O_HOME:-$HOME}"
+PY="${PY:-$E2_DIR/.env-e2/bin/python}"
+export ELAN_HOME="${ELAN_HOME:-$SUBMIT_HOME/.elan}"
+export PATH="$ELAN_HOME/bin:$PATH"
+export HF_HOME="${HF_HOME:-$SUBMIT_HOME/.cache/huggingface}"
+export TMPDIR=$SCRATCHDIR
+trap 'clean_scratch' TERM EXIT
+cd "$REPO"
+s=$SEED; R="$E3_DIR/results/e3"; G="$R/generated"; J="$R/semantic/judge"; CACHE="$R/gen_cache"; OUT="$SCRATCHDIR/out"
+mkdir -p "$CACHE" "$OUT"
+LEAN=(--lean-project "${LEAN_PROJECT:-$SUBMIT_HOME/lean428}" --workers "${WORKERS:-4}" --timeout "${TIMEOUT:-120}")
+sem() { "$PY" -m experiments.e3.semantic "$@"; }
+put() { cp "$1" "$2.tmp"; mv "$2.tmp" "$2"; }   # complete files only
+publish() { put "$OUT/$1.jsonl" "$G/$1.jsonl"; put "$OUT/$1.meta.json" "$G/$1.meta.json"; echo "=== $(date -Is) $1 done"; }
+
+name=goedel-v2-8b+resample+sem-qwen3_s$s
+if [ ! -s "$G/$name.meta.json" ]; then
+  sem repair --model qwen3-8b --reviser qwen3 --source "$G/goedel-v2-8b+resample_s$s.jsonl" \
+      --judgments "$J/goedel-v2-8b+resample_s$s.jsonl" --out "$OUT/$name.jsonl" --gen-cache "$CACHE/$name.jsonl" "${LEAN[@]}"
+  publish "$name"
+fi
+name=qwen3-8b+repair-from-goedel_s$s
+if [ ! -s "$G/$name.meta.json" ]; then
+  "$PY" -m experiments.e3.loop --model qwen3-8b --strategy repair --seed "$s" --n 8 --max-turns 4 --out "$OUT/$name.jsonl" \
+      --init-from "$E2_DIR/results/e2/generated/goedel-v2-8b_s$s.jsonl" --init-model goedel-v2-8b \
+      --init-checks "$G/goedel-v2-8b+resample_s$s.jsonl" --gen-cache "$CACHE/$name.jsonl" ${LOOP_EXTRA:-} "${LEAN[@]}"
+  publish "$name"
+fi
+if [ ! -s "$J/$name.jsonl" ]; then
+  sem judge --inputs "$G/$name.jsonl" --out "$OUT/judge.jsonl" --gen-cache "$CACHE/judge_$name.jsonl"
+  put "$OUT/judge.jsonl" "$J/$name.jsonl"
+fi
+sem=qwen3-8b+repair-from-goedel+sem_s$s
+if [ ! -s "$G/$sem.meta.json" ]; then
+  sem repair --model qwen3-8b --source "$G/$name.jsonl" --judgments "$J/$name.jsonl" --out "$OUT/$sem.jsonl" \
+      --gen-cache "$CACHE/$sem.jsonl" "${LEAN[@]}"
+  publish "$sem"
+fi
+echo "=== $(date -Is) SEED $s DONE"

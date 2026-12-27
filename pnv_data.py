@@ -116,10 +116,13 @@ def load_fate(data_dir: str = FATE_DIR) -> dict[str, Problem]:
 
 
 def fate_clean(data_dir: str = FATE_DIR) -> set[str]:
-    """FATE problems whose text was not found in ProofNet, NuminaMath-LEAN or Herald: the set to report."""
+    """The 220 FATE problems to report: no text match with ProofNet, NuminaMath-LEAN, Herald or FormalVerse
+    (overlap.json), and a reference that says what the informal statement says (audit/audit.json)."""
     with open(os.path.join(data_dir, "overlap.json"), encoding="utf-8") as f:
         matched = json.load(f)["matched"]
-    return set(load_fate(data_dir)) - set(matched)
+    with open(os.path.join(data_dir, "audit", "audit.json"), encoding="utf-8") as f:
+        audit = json.load(f)
+    return set(load_fate(data_dir)) - set(matched) - set(audit["wrong"]) - set(audit["doubtful"])
 
 
 if __name__ == "__main__":
