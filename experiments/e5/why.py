@@ -27,6 +27,7 @@ from collections import Counter, defaultdict
 import numpy as np
 
 from experiments.e2.aggregate import is_flagged, load_rows, sign_flip_test
+from experiments.e5.type_star import generalize, key
 from pnv_data import load_problems
 
 BASE, E5A, GOEDEL, KIMINA = "qwen3-8b-nothink", "qwen3-8b-e5a", "goedel-v2-8b", "kimina-7b"
@@ -106,6 +107,7 @@ def main() -> None:
     ap.add_argument("scored", nargs="+")
     ap.add_argument("--constants", required=True)
     ap.add_argument("--train", required=True)
+    ap.add_argument("--type-star", default=None, help="scored output of type_star.py")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     env = Env(args.constants)
@@ -129,6 +131,25 @@ def main() -> None:
     lt, lb = (np.log(rate[E5A][i] / rate[BASE][i]) for i in (0, 1))
     L += ["", f"Base to E5a is a factor of {np.exp(lt + lb):.1f} = {np.exp(lt):.1f} (typechecks) x {np.exp(lb):.1f} (right when "
               f"typechecked); on a log scale {100 * lt / (lt + lb):.0f}% and {100 * lb / (lt + lb):.0f}%.", ""]
+    if args.type_star:
+        with open(args.type_star) as f:
+            again = {key(r["id"], r["prediction"]): r for r in map(json.loads, f)}
+        assert not any(is_flagged(r) for r in again.values())
+        L += ["### `Type` read as `Type*`", "",
+              "General models write `{X : Type}` where Mathlib and the references write `Type*`. Strict BEq+ rejects that "
+              "(the statement covers only the lowest universe), even when the rest is word for word the reference. The same "
+              "statements with `Type*` instead:", "",
+              "| model | typechecked statements with `Type` | BEq+ | BEq+ with `Type*` | BEq+ among typechecked, with `Type*` |", "|---|---|---|---|---|"]
+        for m in MODELS:
+            tc = [r for r in rows[m] if r["typecheck"]]
+            old = sum(r["beq_plus"] for r in tc)
+            changed = [r for r in tc if generalize(r["prediction"]) != r["prediction"]]
+            for r in changed:
+                if not r["beq_plus"]:
+                    r["beq_plus"] = bool(again[key(r["id"], generalize(r["prediction"]))]["beq_plus"])
+            new, n = sum(r["beq_plus"] for r in tc), len(rows[m])
+            L.append(f"| {m} | {100 * len(changed) / len(tc):.0f}% | {100 * old / n:.1f}% | {100 * new / n:.1f}% | {100 * new / len(tc):.1f}% |")
+        L += ["", "The numbers below this point count these as correct.", ""]
     cond = {m: defaultdict(list) for m in MODELS}
     for m in MODELS:
         for r in rows[m]:
