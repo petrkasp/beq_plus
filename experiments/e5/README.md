@@ -99,6 +99,46 @@ Notes on the measurement:
   files, which was recorded as ill-typed (15 rows). 588 rows were re-scored without the cap: 5 changed
   (1 now passes BEq+). `score.py` now flags this case. 1 E5a row is still flagged and left out.
 
+## Why the fine-tune helps (`why.py`, 2026-12-27)
+
+Full tables: `results/e5/why.md`. Existing outputs only, no new generation.
+
+- **Mostly Lean 4 and Mathlib, not mathematics.** Statements that typecheck went from 11.9% to 52.6%.
+  Syntax errors fell from 26% to 4% of samples; statements with a name that doesn't exist in Mathlib fell
+  from 52% to 16%. Only 8% of the base model's statements would be fixed by respelling Lean 3 names
+  (`metric_space`); the rest use names it made up (`IsAbelian`, `Compact`).
+- **Style accounts for a small part, and the metric hides it.** The base model writes `{X : Type}`, the
+  references `Type*`. Strict BEq+ rejects that even when nothing else differs. Read as `Type*`
+  (`type_star.py`), the base model scores 2.3% instead of 1.5%, thinking Qwen3 3.0% instead of 1.7%.
+  E5a and Goedel don't change. So the honest gain is 2.3 to 17.9, a factor of 8 and not 12.
+- **Meaning improves less.** Where both typecheck (81 problems), 28% of E5a's typechecked samples pass
+  against 16% for the matched baseline (+12 points, CI 4 to 20). Against the *thinking* base model there is
+  no clear difference (40% vs 34% on 108 problems, CI -1 to 14): it mostly understands the problems, but
+  can't write them in valid Lean.
+- **The gain follows the training data.** Split by how often the training set uses the rarest Mathlib name
+  the reference needs: over 20 uses, E5a scores 21-23%; 1 to 20 uses, 13%; never, 0.9% (28 problems, where
+  Goedel gets 11.5%). Difficulty explains part of it, since Goedel also drops, but less.
+- **What is left.** Names that don't exist are still in 16% of E5a's samples. Reading 60 typechecked samples
+  that fail BEq+ (30 per model, one per problem, labelled by Claude with the model hidden, though its style
+  often shows): the baseline's are 9 correct, 2 close, 19 wrong; E5a's 12 correct, 7 close, 11 wrong.
+  "Close" is one missing or extra side condition. BEq+ therefore understates both.
+
+## Follow-up runs (`followup.sh`)
+
+Same recipe, prompt and 533 held-out rows as E5a; each run then generates on ProofNet-Verified and FATE.
+
+| run | training data | question |
+|---|---|---|
+| `full` | all usable Herald + human NuminaMath-LEAN | does covering more of Mathlib help? |
+| `n3k`, `n13k` | nested subsets of E5a's data (3,300 and 13,200) | data-size curve |
+| `herald16k`, `numina16k` | 16,000 pairs from one source | which kind of data |
+| `leanonly` | E5a's Lean statements, informal text and theorem name hidden | does seeing Lean code alone give the gain? |
+
+In the full pool, the rarest name a reference needs occurs over 200 times for 150 problems (E5a: 82), and
+never for 19 (E5a: 28). Smaller sets also get fewer optimizer steps (2 epochs each).
+
+Run on Kubernetes (`k8s_followup.yaml`) or PBS (`run_followup.pbs`), score with `run_score_followup.pbs`.
+
 ## Data built (2026-12-20)
 
 `data/e5/train.jsonl.gz`: **53,370 pairs** = Herald 36,804 (of 50,000 sampled; 14,710 rows

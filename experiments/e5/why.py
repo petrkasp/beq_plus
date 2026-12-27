@@ -155,7 +155,7 @@ def main() -> None:
         for r in rows[m]:
             if r["typecheck"]:
                 cond[m][r["id"]].append(bool(r["beq_plus"]))
-    for a, b in ((E5A, BASE), (E5A, GOEDEL)):
+    for a, b in ((E5A, BASE), (E5A, "qwen3-8b"), (E5A, GOEDEL)):
         both = sorted(set(cond[a]) & set(cond[b]))
         d = np.array([np.mean(cond[a][k]) - np.mean(cond[b][k]) for k in both])
         L.append(f"- On the {len(both)} problems where both {a} and {b} typecheck at least once: "
