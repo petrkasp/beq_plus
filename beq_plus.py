@@ -294,14 +294,12 @@ def beq_plus(
         kw = dict(verbose=verbose, guard=guard, trace=trace, extra_tactics=extra_tactics)
         if beq_plus(formalization_1, formalization_2, src_header, server, timeout_per_proof, **kw):
             return True
-        n1, n2 = _normalize_universes(formalization_1), _normalize_universes(formalization_2)
-        if not (_UNIVERSE0_RE.search(formalization_1) or _UNIVERSE0_RE.search(formalization_2)) or (
-            (n1, n2) == (formalization_1, formalization_2)
-        ):
+        pair = universe_pair(formalization_1, formalization_2)
+        if pair is None:
             return False
         if trace is not None:
             trace.append("retry:universes")
-        return beq_plus(n1, n2, src_header, server, timeout_per_proof, **kw)
+        return beq_plus(*pair, src_header, server, timeout_per_proof, **kw)
     proof_all_apply = prove_all(solver_tactics_apply)
     proof_all_have = prove_all(solver_tactics_have)
 
@@ -460,6 +458,14 @@ def _normalize_universes(statement: str) -> str:
     prove the universe-polymorphic one from the `Type`-only one, so such pairs always fail one direction.
     Instantiating both at `Type` removes this purely technical mismatch."""
     return _UNIVERSE_RE.sub("Type", statement)
+
+
+def universe_pair(formalization_1: str, formalization_2: str) -> tuple[str, str] | None:
+    """Both statements at `Type`, if one of them is stated at universe 0 and that changes the pair; else None."""
+    if not (_UNIVERSE0_RE.search(formalization_1) or _UNIVERSE0_RE.search(formalization_2)):
+        return None
+    pair = (_normalize_universes(formalization_1), _normalize_universes(formalization_2))
+    return None if pair == (formalization_1, formalization_2) else pair
 
 
 def _necessity_steps(
