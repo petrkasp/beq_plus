@@ -32,6 +32,21 @@ cases Claude checked again (`data/gold/adjudication.jsonl`): 9 are errors in the
 proof in `disputed.lean`, and 6 depend on the convention (for example, whether a statement that fails only for n = 0
 counts as right). Claude is a party in this second look, so Peter and Milan should check these 15 first.
 
+## Can another BEq+ version find more?
+
+- **Dropping the strict guard hardly helps.** Original BEq+ accepts 2 of the 84 `F` statements that strict BEq+ rejects
+  (items 88 and 213, both Goedel) and none of the 9 `G` ones (`results/gold/original_guard_on_rejected.jsonl`; only 16 of the
+  rejected `U` statements were run as well, none accepted). So the misses come from Lean automation that can't find the proof,
+  not from the guard. The necessity guard of PR 36 was not run.
+- **`Type` against `Type*` always fails, in both directions.** Changing only the reference, or only the output, to `Type` made
+  strict BEq+ reject 15 of 15 accepted pairs each time. With both sides at `Type` (what PR 36's universe retry does after a
+  failed attempt) all 15 pass again.
+- **The retry finds 2 more right statements and accepts no wrong one.** Of the 12 labelled outputs written with `Type`, 3 are `F`
+  and 2 of them pass (items 269 and 310, both plain Qwen3-8B); none of the 9 `U` ones does, and neither does any of 20
+  other `U` statements rewritten to `Type`. With 0 of 29, up to 12% wrong acceptances among such statements can't be ruled out
+  (exact 95% interval). Script: `universes.py`; it runs the rewritten pair directly, not the option in PR 36.
+- The labels treat `Type` and `Type*` as the same, a convention fixed in the protocol.
+
 ## Limits
 
 - One labeller, and an AI. Peter and Milan still have to check a part of the labels.
