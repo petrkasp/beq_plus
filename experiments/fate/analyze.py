@@ -8,8 +8,8 @@ Writes <out>.md with
 - BEq+@1 by FATE level (M textbook exercises, H harder ones, X research level);
 - the copying check: how many samples equal the reference word for word (names, comments and spaces ignored). A model
   that saw FATE in training should stand out from the others, as Kimina does on ProofNet (22.8% against Goedel's 1.0%);
-- samples that do not compile although the model wrote its own `open` lines. The benchmark's fixed header has no
-  `open` for most problems and the protocol drops the model's own ones, so this is an upper bound on what that costs.
+- samples that don't compile, and samples that compile only with the `open` lines the model wrote itself. FATE's
+  headers mostly open nothing, so score.py runs with --model-opens here.
 """
 
 from __future__ import annotations
@@ -58,10 +58,9 @@ def copies_and_opens(rows: list[dict]) -> list[str]:
         n[m] += 1
         if r.get("prediction") and body(r["prediction"]) == ref[r["id"]]:
             copied[m].append(r["id"])
-        if not r.get("typecheck") and not is_flagged(r):
-            failed[m] += 1
-            opens[m] += bool(r.get("model_opens"))
-    lines = ["| model | samples equal to the reference | problems | samples that don't compile | of these with own `open` |",
+        failed[m] += not r.get("typecheck") and not is_flagged(r)
+        opens[m] += bool(r.get("used_model_opens"))
+    lines = ["| model | samples equal to the reference | problems | samples that don't compile | compile only with own `open` lines |",
              "|---|---|---|---|---|"]
     for m in sorted(n):
         lines.append(f"| {m} | {100 * len(copied[m]) / n[m]:.1f}% | {len(set(copied[m]))} | "

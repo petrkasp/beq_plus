@@ -39,7 +39,7 @@ def test_analyze_on_made_up_scores(tmp_path, monkeypatch, capsys):
         for i in ids + [dropped]:
             pred = probs[i].references["pnv"].replace("theorem ", "theorem my_", 1) if m == "copier" else "theorem x : True :="
             rows.append({"id": i, "model": m, "seed": 0, "sample_idx": 0, "prediction": pred, "typecheck": m == "copier",
-                         "beq_plus": False, "beq_plus_univ": m == "copier", "error": None, "model_opens": ["Nat"]})
+                         "beq_plus": False, "beq_plus_univ": m == "copier", "error": None, "used_model_opens": m == "copier"})
     f = tmp_path / "s.jsonl"
     f.write_text("\n".join(map(json.dumps, rows)))
     monkeypatch.setattr("sys.argv", ["x", str(f), "--out", str(tmp_path / "o"), "--ks", "1"])
@@ -47,5 +47,5 @@ def test_analyze_on_made_up_scores(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     head, plain = out.split("## Plain strict BEq+")
     assert "| copier | 1 | 100.0 ± 0.0 | 100.0 ± 0.0 |" in head and "| copier | 1 | 100.0 ± 0.0 | 0.0 ± 0.0 |" in plain
-    assert "| copier | 100.0% | 220 | 0.0% | 0.0% |" in out and "| other | 0.0% | 0 | 100.0% | 100.0% |" in out
+    assert "| copier | 100.0% | 220 | 0.0% | 100.0% |" in out and "| other | 0.0% | 0 | 100.0% | 0.0% |" in out
     assert "INCOMPLETE" not in out
