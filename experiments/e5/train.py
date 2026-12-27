@@ -15,6 +15,7 @@ dropout 0.05 on all attention and MLP projections; AdamW (paged, 8-bit), lr 2e-4
 
 Ablations (see README, "Follow-up runs"): `--n-train N` uses the first N training rows after the seeded
 shuffle, so smaller sets are nested in larger ones; `--source herald|numina_human` keeps one source;
+`--drop-augmented` leaves out Herald's machine-made competition statements;
 `--lean-only` hides the informal statement and the theorem name from the prompt, so the model sees the same
 Lean code but nothing to translate. `--val-ids` fixes the held-out rows (E5a's), so that eval losses are
 comparable between runs.
@@ -88,6 +89,8 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None, help="first N rows (smoke test)")
     ap.add_argument("--n-train", type=int, default=None, help="use the first N training rows after the shuffle")
     ap.add_argument("--source", default=None, help="train on rows of this source only")
+    ap.add_argument("--drop-augmented", action="store_true",
+                    help="leave out Herald's extract_aug_* rows (competition problems formalized by a model)")
     ap.add_argument("--lean-only", action="store_true", help="hide what is to be translated (control)")
     ap.add_argument("--val-ids", default=None, help="JSON list of row ids to hold out instead of --val-frac")
     ap.add_argument("--max-steps", type=int, default=-1)
@@ -116,6 +119,8 @@ def main() -> None:
         val_rows, train_rows = rows[:n_val], rows[n_val:]
     if args.source:
         train_rows = [r for r in train_rows if r["source"] == args.source]
+    if args.drop_augmented:
+        train_rows = [r for r in train_rows if not r["name"].startswith("extract_aug_")]
     train_rows = train_rows[: args.n_train]
     dropped = 0
 

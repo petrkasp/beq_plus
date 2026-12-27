@@ -8,7 +8,9 @@
 #   n3k, n13k      first 3,300 / 13,200 of E5a's training pairs (data-size curve, nested)
 #   herald16k, numina16k   16,000 pairs from one source (which kind of data helps)
 #   leanonly       E5a's Lean statements with the informal text and the theorem name hidden (control)
-#   full           all usable Herald + human NuminaMath-LEAN pairs (data/e5/train_full.jsonl.gz)
+#   full           all usable Herald + human NuminaMath-LEAN pairs, 170,945 (data/e5/train_full.jsonl.gz)
+#   noaug          full without Herald's machine-made competition statements (extract_aug_*), about 77,000:
+#                  the same Mathlib coverage, less noise
 # DEST/<RUN>/ keeps checkpoints and the adapter; DEST/generated/ (ProofNet-Verified) and DEST/generated_fate/
 # hold the outputs, qwen3-8b-e5-<RUN>_s<seed>.jsonl.
 # Safe to run again: training resumes from the last checkpoint, finished seeds are skipped.
@@ -29,6 +31,7 @@ case "$RUN" in
   numina16k) ARGS="--source numina_human --n-train 16000" ;;
   leanonly)  ARGS="--lean-only" ;;
   full)      ARGS=""; DATA=data/e5/train_full.jsonl.gz ;;
+  noaug)     ARGS="--drop-augmented"; DATA=data/e5/train_full.jsonl.gz ;;
   *) echo "unknown RUN=$RUN"; exit 1 ;;
 esac
 export TOKENIZERS_PARALLELISM=false

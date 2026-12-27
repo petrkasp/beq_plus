@@ -129,13 +129,21 @@ Same recipe, prompt and 533 held-out rows as E5a; each run then generates on Pro
 
 | run | training data | question |
 |---|---|---|
-| `full` | all usable Herald + human NuminaMath-LEAN | does covering more of Mathlib help? |
+| `full` | all usable Herald + human NuminaMath-LEAN: 170,945 pairs | does covering more of Mathlib help? |
+| `noaug` | `full` without Herald's `extract_aug_*` rows: about 77,000 pairs | is it Mathlib coverage or volume? |
 | `n3k`, `n13k` | nested subsets of E5a's data (3,300 and 13,200) | data-size curve |
 | `herald16k`, `numina16k` | 16,000 pairs from one source | which kind of data |
 | `leanonly` | E5a's Lean statements, informal text and theorem name hidden | does seeing Lean code alone give the gain? |
 
-In the full pool, the rarest name a reference needs occurs over 200 times for 150 problems (E5a: 82), and
-never for 19 (E5a: 28). Smaller sets also get fewer optimizer steps (2 epochs each).
+`train_full.jsonl.gz` (171K pairs: 60.5K Mathlib lemmas, 93.9K `extract_aug_*`, 16.6K human NuminaMath-LEAN) was
+built like E5a's set from the whole pool (`build --herald 1000000 --topic-share 0.5`, Lean filter,
+`finalize --also-exclude data/fate/fate-4.28.jsonl`), and is also filtered against FATE (36 rows removed, informal
+test only). No statement equals a ProofNet, ProofNet-Verified or FATE reference. `extract_aug_*` are competition
+problems formalized by a model and are noisier: 2.6% contain `^ (1 / 3)`-style integer division, against 0.01% of
+the Mathlib lemmas. They make up 40% of E5a's data and 55% of the full set.
+
+The rarest name a reference needs occurs over 200 times for 117 problems in `full` and 114 in `noaug`
+(E5a: 82), 1 to 20 times for 81 and 77 (E5a: 116), and never for 25 and 31 (E5a: 28). Smaller sets also get fewer optimizer steps (2 epochs each).
 
 Run on Kubernetes (`k8s_followup.yaml`) or PBS (`run_followup.pbs`), score with `run_score_followup.pbs`.
 
