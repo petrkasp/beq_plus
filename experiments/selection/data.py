@@ -27,3 +27,8 @@ def statement_key(prediction: str) -> str:
     # Keep anything before the theorem (`open ... in`, attributes): it can change the meaning.
     s = re.sub(r"\b(theorem|lemma|example)\s+[^\s:({\[⦃]+", "theorem ", s, count=1)
     return re.sub(r"\s+", " ", re.sub(r"\s*([()\[\]{}:,])\s*", r"\1", s)).strip()
+
+
+def opens_key(row: dict) -> str:
+    """The `open` lines the model wrote around its statement, as one string."""
+    return "\n".join(row.get("model_opens") or [])

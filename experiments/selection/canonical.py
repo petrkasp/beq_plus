@@ -15,7 +15,11 @@ Statements with the same hash are the same statement; equivalent statements can 
     python -m experiments.selection.canonical --scored ../e2/*.jsonl ../e5/*.jsonl \
         --out results/selection/canonical.jsonl --lean-project ~/lean428 --workers 3
 
-Output: one row per (problem, distinct statement): id, statement (normalized text), hash (null: Lean failed, see error).
+With --model-opens, a statement that doesn't elaborate in the benchmark's header is tried again with the `open` lines
+the model wrote itself (the field `model_opens`), as `score.py --model-opens` does (FATE needs this).
+
+Output: one row per (problem, distinct statement): id, statement (normalized text), opens (the model's `open` lines if they
+were needed or tried, else ""), hash (null: Lean failed, see error).
 Resumable: finished problems are skipped.
 """
 
@@ -32,7 +36,7 @@ from lean_interact.utils import clean_last_theorem_string
 
 import lean_fixes  # noqa: F401  (typed `let`s, as in score.py)
 from experiments.e2.aggregate import is_flagged
-from experiments.selection.data import read_rows, statement_key
+from experiments.selection.data import opens_key, read_rows, statement_key
 
 LEAN_HELPER = r"""
 namespace SelCanon
@@ -93,7 +97,8 @@ end SelCanon
 """
 
 
-RESTART_EVERY = 5   # problems per Lean process: the REPL keeps every environment it has made
+RESTART_EVERY = 5    # tasks per Lean process: the REPL keeps every environment it has made
+TASK_SIZE = 40       # statements per task
 _base: dict = {}     # this worker's current process: imports -> environment with the helper loaded, and a problem count
 
 
@@ -111,7 +116,8 @@ def problem_env(server, header: str) -> int:
     imports = "\n".join(l for l in header.splitlines() if l.startswith("import "))
     if imports not in _base:
         _base[imports] = run(imports + LEAN_HELPER)
-    return run("\n".join(l for l in header.splitlines() if not l.startswith("import ")), _base[imports])
+    rest = "\n".join(l for l in header.splitlines() if not l.startswith("import ")).strip()
+    return run(rest, _base[imports]) if rest else _base[imports]
 
 
 def restart(server) -> None:
@@ -119,46 +125,66 @@ def restart(server) -> None:
     _base.clear()
 
 
+def elaborate(server, theorem: str, env: int, timeout: int) -> tuple[str | None, str | None]:
+    """(hash, error) of one statement."""
+    try:
+        res = server.run(Command(cmd=theorem + "\n\nrun_cmd SelCanon.run `sel_candidate", env=env), timeout=timeout)
+    except TimeoutError:
+        return None, "timeout"
+    except ConnectionAbortedError:
+        return None, "crash"
+    if isinstance(res, LeanError):
+        # "Unknown environment": LeanInteract restarted the process (memory limit), which loses the header
+        return None, "crash" if "Unknown environment" in res.message else res.message[:400]
+    errors = [m.data for m in res.messages if m.severity == "error"]
+    found = [m.data.split()[1] for m in res.messages if m.data.startswith("SELHASH ")]
+    return (found[0], None) if found and not errors else (None, " | ".join(errors)[:400])
+
+
 def hash_problem(server, task: dict) -> dict:
-    """Hashes of all statements of one problem (runs in a Lean worker)."""
+    """Hashes of the task's statements, all of one problem (runs in a Lean worker).
+
+    `statements`: (key, statement, [model's `open` lines to try if it fails: (name in the output, Lean code)])."""
     _base["n"] = _base.get("n", 0) + 1
     if _base["n"] > RESTART_EVERY:
         restart(server)
-    try:
-        env = problem_env(server, task["header"])
-    except Exception:   # a process that died earlier: one more try with a fresh one
-        restart(server)
-        env = problem_env(server, task["header"])
+    envs: dict = {}   # Lean code of the extra `open` lines -> environment
+
+    def env_for(opens: str) -> int:
+        if "" not in envs:
+            envs[""] = problem_env(server, task["header"])
+        if opens not in envs:   # a name that doesn't exist is an error message, the other lines still count
+            envs[opens] = server.run(Command(cmd=opens, env=envs[""]), timeout=600).env
+        return envs[opens]
+
+    def attempt(theorem: str, opens: str) -> tuple[str | None, str | None]:
+        try:
+            env = env_for(opens)
+        except Exception:   # a process that died earlier: one more try with a fresh one
+            restart(server)
+            envs.clear()
+            env = env_for(opens)
+        result = elaborate(server, theorem, env, task["timeout"])
+        if result[1] in ("timeout", "crash"):
+            restart(server)
+            envs.clear()
+        return result
+
     out = []
-    for key, statement in task["statements"]:
-        row = {"id": task["id"], "statement": key, "hash": None, "error": None}
-        out.append(row)
+    for key, statement, alternatives in task["statements"]:
+        def add(opens: str, h: str | None, error: str | None) -> None:
+            out.append({"id": task["id"], "statement": key, "opens": opens, "hash": h, "error": error})
+
         try:
             theorem = clean_last_theorem_string(statement, "sel_candidate", add_sorry=True)
         except ValueError as e:
-            row["error"] = f"no theorem: {e}"
+            add("", None, f"no theorem: {e}")
             continue
-        try:
-            res = server.run(Command(cmd=theorem + "\n\nrun_cmd SelCanon.run `sel_candidate", env=env),
-                             timeout=task["timeout"])
-        except (TimeoutError, ConnectionAbortedError) as e:
-            row["error"] = "timeout" if isinstance(e, TimeoutError) else "crash"
-            restart(server)
-            env = problem_env(server, task["header"])
-            continue
-        if isinstance(res, LeanError) and "Unknown environment" in res.message:
-            # LeanInteract restarted the process (memory limit), which loses the header
-            row["error"] = "crash"
-            restart(server)
-            env = problem_env(server, task["header"])
-            continue
-        msgs = [] if isinstance(res, LeanError) else res.messages
-        found = [m.data.split()[1] for m in msgs if m.data.startswith("SELHASH ")]
-        if found and not any(m.severity == "error" for m in msgs):
-            row["hash"] = found[0]
-        else:
-            row["error"] = (res.message if isinstance(res, LeanError) else
-                            " | ".join(m.data for m in msgs if m.severity == "error"))[:400]
+        h, error = attempt(theorem, "")
+        add("", h, error)
+        if h is None and error not in ("timeout", "crash"):
+            for name, code in alternatives:
+                add(name, *attempt(theorem, code))
     return {"id": task["id"], "rows": out}
 
 
@@ -191,6 +217,8 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--timeout", type=int, default=120)
+    ap.add_argument("--model-opens", action="store_true", help="retry with the model's own `open` lines (see above)")
+    ap.add_argument("--ids", default=None, help="file with the problem ids to use, one per line (default: all)")
     ap.add_argument("--limit", type=int, default=None, help="only the first N problems (smoke test)")
     add_lean_args(ap)
     args = ap.parse_args()
@@ -198,22 +226,29 @@ def main() -> None:
     problems = pnv_data.load_problems()
     if hasattr(pnv_data, "load_fate"):   # second benchmark; its problem names don't clash
         problems |= pnv_data.load_fate()
-    todo: dict = defaultdict(dict)
+    ids = set(open(args.ids).read().split()) if args.ids else None
+    todo: dict = defaultdict(dict)   # problem -> statement key -> (statement, {opens key: Lean code})
     for r in read_rows(args.scored):
-        if r.get("typecheck", True) and r.get("prediction") and not is_flagged(r):
-            todo[r["id"]].setdefault(statement_key(r["prediction"]), normalize_prediction(r["prediction"]))
+        if r.get("typecheck", True) and r.get("prediction") and not is_flagged(r) and (ids is None or r["id"] in ids):
+            st = todo[r["id"]].setdefault(statement_key(r["prediction"]), (normalize_prediction(r["prediction"]), {}))
+            if args.model_opens and r.get("model_opens"):
+                from score import open_lines
+
+                st[1][opens_key(r)] = open_lines(r["model_opens"])
     raw = args.out + ".partial"
     flatten(raw, args.out)   # left by an interrupted run
     done = set()
     if os.path.exists(args.out):
-        done = {(r["id"], r["statement"]) for r in map(json.loads, open(args.out)) if r["error"] not in ("timeout", "crash")}
+        latest = {(r["id"], r["statement"], r.get("opens", "")): r["error"] for r in map(json.loads, open(args.out))}
+        done = {k[:2] for k in latest} - {k[:2] for k, e in latest.items() if e in ("timeout", "crash")}
     tasks = []
     for pid, st in sorted(todo.items()):
-        st = [(k, v) for k, v in st.items() if (pid, k) not in done]
-        if st:
-            tasks.append({"id": pid, "header": problems[pid].src_header, "statements": st, "timeout": args.timeout})
+        st = [(k, v, list(opens.items())) for k, (v, opens) in st.items() if (pid, k) not in done]
+        for i in range(0, len(st), TASK_SIZE):
+            tasks.append({"id": pid, "header": problems[pid].src_header, "statements": st[i:i + TASK_SIZE],
+                          "timeout": args.timeout})
     tasks = tasks[: args.limit]
-    print(f"{sum(len(t['statements']) for t in tasks)} statements in {len(tasks)} problems to hash")
+    print(f"{sum(len(t['statements']) for t in tasks)} statements to hash ({len(tasks)} tasks)")
     config = make_repl_config(args.lean_version, args.lean_project, args.memory_limit_mb)
     run_parallel(config, hash_problem, tasks, raw, args.workers, desc="hash")
     n, bad = flatten(raw, args.out)

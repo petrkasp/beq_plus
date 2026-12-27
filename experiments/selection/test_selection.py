@@ -42,7 +42,8 @@ def test_failed_samples_do_not_vote():
 def test_canonical_classes_and_judge():
     rows = [row(0, "theorem a : 1 < 2 :=", ok=True), row(1, "theorem b : 2 > 1 :=", ok=True), row(2, "theorem c : 3 = 3 :="),
             row(3, "theorem d : 3 = 3 :=")]
-    canon = {("p", statement_key(rows[0]["prediction"])): "#1", ("p", statement_key(rows[1]["prediction"])): "#1"}
+    canon = {("p", statement_key(rows[0]["prediction"]), ""): "#1", ("p", statement_key(rows[1]["prediction"]), "open X"): "#1"}
+    rows[1]["model_opens"] = ["open X"]   # needed its own `open` line to elaborate
     sub = np.array([[0, 1, 2]])
     assert Problem(rows, {}, {}).expected("most common text", sub) == pytest.approx(2 / 3)
     assert Problem(rows, canon, {}).expected("most common statement", sub) == 1.0
@@ -90,9 +91,19 @@ def test_lean_hash():
     }
     server = AutoLeanServer(config=make_repl_config(lean_project=os.environ["LEAN_PROJECT"]))
     out = hash_problem(server, {"id": "p", "header": "import Mathlib\n\nopen Real Set", "timeout": 120,
-                                "statements": [(k, v + " by sorry") for k, v in st.items()]})
+                                "statements": [(k, v + " by sorry", []) for k, v in st.items()]})
     h = {r["statement"]: r["hash"] for r in out["rows"]}
     assert all(h.values()), out
     assert h["base"] == h["renamed"] == h["reordered"]
     assert h["type0"] == h["type_star"] != h["base"]
     assert len({h[k] for k in ("base", "other_type", "swapped", "dropped", "le")}) == 5
+
+    out = hash_problem(server, {"id": "p", "header": "import Mathlib", "timeout": 120, "statements": [
+        ("plain", "theorem t : Nat.Prime 2 := by sorry", [("o", "open Nat")]),
+        ("short", "theorem t : Prime' 2 := by sorry", [("o", "open Nat")]),
+        ("needs_open", "theorem t : ∀ p, Nat.Prime p → p ≤ p ! := by sorry",
+         [("bad", "open Real"), ("good", "open NoSuchName\nopen Nat")])]})
+    got = {(r["statement"], r["opens"]): r["hash"] for r in out["rows"]}
+    assert got["plain", ""] and ("plain", "o") not in got
+    assert not got["short", ""] and not got["short", "o"]
+    assert not got["needs_open", ""] and not got["needs_open", "bad"] and got["needs_open", "good"]

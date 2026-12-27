@@ -74,5 +74,9 @@ python -m experiments.selection.evaluate --scored $G $F --canonical results/sele
 The default verdict needs `universe_retry.py` and its table from PR 41; `--verdict beq_plus` works without them.
 On unscored answers `canonical.py` already works (it then tries every statement), so the slow part can run before BEq+ scoring.
 
+FATE (needs `pnv_data.load_fate` from PR 41): `--ids FILE` with the names of `pnv_data.fate_clean()`, and `--model-opens`, because most FATE
+headers open no namespace and the scorer also retries with the model's own `open` lines (`score.py --model-opens`). The forms of
+Goedel's and E5a's answers are in `results/selection/canonical_fate.jsonl.gz`; the BEq+ scores are not there yet.
+
 Another benchmark needs only scored rows in the same format; `--ids FILE` restricts the problems (e.g. to `pnv_data.fate_clean()`).
 `results/selection/canonical.jsonl.gz` also holds the statements of Qwen3-8B (thinking and not).

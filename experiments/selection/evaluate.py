@@ -29,7 +29,7 @@ from collections import Counter, defaultdict
 import numpy as np
 
 from experiments.e2.aggregate import bootstrap_ci, holm, is_flagged, sign_flip_test
-from experiments.selection.data import read_rows, statement_key
+from experiments.selection.data import opens_key, read_rows, statement_key
 
 METHODS = {   # name -> what it needs besides the samples
     "first typechecked": (),
@@ -59,7 +59,8 @@ class Problem:
         keys = [statement_key(r["prediction"]) if t else None for r, t in zip(rows, self.tc)]
         self.text = self._ids(keys)
         # A statement Lean could not hash is its own class.
-        self.form = self._ids([None if k is None else canonical.get((r["id"], k)) or k for r, k in zip(rows, keys)])
+        self.form = self._ids([None if k is None else canonical.get((r["id"], k, "")) or
+                               canonical.get((r["id"], k, opens_key(r))) or k for r, k in zip(rows, keys)])
         v = [verdicts.get((r["id"], r["model"], r["seed"], r["sample_idx"])) for r in rows]
         self.approved = np.array([x is not None and x[0] == "FAITHFUL" for x in v])
         self.judged = np.array([x is not None for x in v])
@@ -130,7 +131,7 @@ def load_canonical(path: str | None) -> dict:
     if not path:
         return {}
     with (gzip.open(path, "rt") if path.endswith(".gz") else open(path)) as f:
-        return {(r["id"], r["statement"]): "#" + r["hash"] for r in map(json.loads, f) if r["hash"]}
+        return {(r["id"], r["statement"], r.get("opens", "")): "#" + r["hash"] for r in map(json.loads, f) if r["hash"]}
 
 
 def load_verdicts(paths: list[str], strip: str) -> dict:
