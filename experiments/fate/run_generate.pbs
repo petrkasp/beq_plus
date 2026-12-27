@@ -16,7 +16,7 @@ export HF_HOME="${HF_HOME:-$HOME_/.cache/huggingface}"
 if [ -n "${SCRATCHDIR:-}" ]; then export TMPDIR=$SCRATCHDIR; trap 'clean_scratch' TERM EXIT; fi
 OUT_DIR="${OUT_DIR:-results/fate/generated}"
 SEEDS="${SEEDS:-0+1+2}"
-if [ "$MODEL" = qwen3-8b-e5a ]; then LORA="${LORA:-$HOME_/beq_plus_e5/results/e5/train/e5a/adapter}"; fi
+if [ "$MODEL" = qwen3-8b-e5a ]; then LORA="${LORA:-$HOME_/beq_plus_e5/results/e5/train/e5a/adapter}"; else LORA=""; fi   # an exported LORA must not reach the other models
 cd "$REPO"
 mkdir -p "$OUT_DIR"
 for s in ${SEEDS//+/ }; do

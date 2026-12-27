@@ -2,8 +2,8 @@
 # FATE scoring on MetaCentrum (CPU): all seeds of one model. Submitted by submit.sh. Resumable.
 # Env: MODEL, REPO; optional SEEDS ("0+1+2"), IN_DIR, OUT_DIR, WORKERS (6), TIMEOUT (120), PY.
 #PBS -N fate_score
-#PBS -l select=1:ncpus=8:mem=72gb:scratch_local=16gb
-#PBS -l walltime=24:00:00
+#PBS -l select=1:ncpus=8:mem=120gb:scratch_local=16gb
+#PBS -l walltime=48:00:00
 #PBS -j oe
 set -euo pipefail
 : "${MODEL:?set MODEL}" "${REPO:?set REPO}"
@@ -21,6 +21,6 @@ for s in ${SEEDS//+/ }; do
   in="$IN_DIR/${MODEL}_s$s.jsonl"
   [ -s "$in" ] || { echo "missing $in" >&2; exit 1; }
   # --reuse without paths: identical statements in one file are scored once
-  "$PY" score.py --predictions "$in" --out "$OUT_DIR/${MODEL}_s$s.jsonl" --reuse \
+  "$PY" score.py --predictions "$in" --out "$OUT_DIR/${MODEL}_s$s.jsonl" --reuse --universe-retry \
       --workers "${WORKERS:-6}" --timeout "${TIMEOUT:-120}" --warmup-timeout 3600 --lean-project "$HOME_/lean428"
 done
