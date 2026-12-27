@@ -45,3 +45,9 @@ word, without names, comments and spaces; 3 seeds x 8 samples:
 
 Kimina does not stand out on FATE as it does on ProofNet. The check finds only literal copies: a model can have seen a
 problem without reproducing its reference.
+
+**For the error analysis: old Mathlib names.** Answers are scored on Lean 4.28 as written, also when they use a name that
+Mathlib has since renamed. On the clean 220 problems this mostly hits Goedel: 2.4% of its samples (127 of 5,280) fail to
+compile only because `FiniteDimensional.finrank` is now `Module.finrank`, against one sample of the fine-tuned Qwen3-8B
+(measured in PR 40). We don't translate names: picking the ones to fix after seeing the answers would favour the models
+whose errors we looked at. Report this as an upper bound on what the rename costs Goedel.
