@@ -1,0 +1,313 @@
+{"item": 1, "problem": "Axler_exercise_1_8", "label": "F", "borderline": false, "reason": ""}
+{"item": 2, "problem": "Dummit-Foote|exercise_3_2_8", "label": "U", "borderline": false, "reason": "Disjointness of H and K is assumed instead of coprime orders; conclusion is about a comap."}
+{"item": 3, "problem": "Dummit_Foote_exercise_3_2_8", "label": "F", "borderline": false, "reason": ""}
+{"item": 4, "problem": "Dummit_Foote_exercise_3_2_8", "label": "F", "borderline": false, "reason": ""}
+{"item": 5, "problem": "Rudin_exercise_2_27b", "label": "U", "borderline": false, "reason": "P asks only for some y in E near x, and y = x qualifies, so P = E; not condensation points."}
+{"item": 6, "problem": "Munkres_exercise_22_5", "label": "G", "borderline": true, "reason": "Codomain is Y instead of p(A); openness in Y implies openness in p(A)."}
+{"item": 7, "problem": "Munkres_exercise_22_5", "label": "G", "borderline": true, "reason": "Codomain is Y instead of p(A); openness in Y implies openness in p(A)."}
+{"item": 8, "problem": "Dummit_Foote_exercise_9_4_2a", "label": "F", "borderline": false, "reason": ""}
+{"item": 9, "problem": "Dummit_Foote_exercise_9_4_2a", "label": "F", "borderline": false, "reason": ""}
+{"item": 10, "problem": "Dummit_Foote_exercise_1_1_16", "label": "U", "borderline": false, "reason": "The order of x doesn't appear; \"x = 1 or x^2 = 1\" makes the claim trivial."}
+{"item": 11, "problem": "Dummit_Foote_exercise_1_1_16", "label": "F", "borderline": false, "reason": ""}
+{"item": 12, "problem": "Herstein_exercise_2_5_52", "label": "U", "borderline": false, "reason": "\"At least 3/4\" instead of \"more than 3/4\"; false (dihedral group of order 8)."}
+{"item": 13, "problem": "Herstein_exercise_2_11_6", "label": "F", "borderline": false, "reason": ""}
+{"item": 14, "problem": "Dummit_Foote_exercise_1_3_8", "label": "F", "borderline": false, "reason": ""}
+{"item": 15, "problem": "Herstein_exercise_2_2_5", "label": "F", "borderline": false, "reason": ""}
+{"item": 16, "problem": "Herstein_exercise_2_2_5", "label": "F", "borderline": false, "reason": ""}
+{"item": 17, "problem": "Herstein_exercise_5_6_14", "label": "U", "borderline": false, "reason": "Says that any two roots are equal."}
+{"item": 18, "problem": "Herstein_exercise_5_6_14", "label": "U", "borderline": true, "reason": "n = 0 is allowed, where the polynomial is 0 and the statement false; otherwise right."}
+{"item": 19, "problem": "Herstein_exercise_5_6_14", "label": "U", "borderline": false, "reason": "Says that x^m - x is injective, not that its roots are distinct; false."}
+{"item": 20, "problem": "Herstein|exercise_5_6_14", "label": "U", "borderline": false, "reason": "Different claim about roots; distinctness is missing."}
+{"item": 21, "problem": "Dummit_Foote_exercise_8_3_6a", "label": "U", "borderline": false, "reason": "Quotient by (i) instead of (1+i), and the ring is tied to the quotient only by an equality of types."}
+{"item": 22, "problem": "Shakarchi_exercise_3_4", "label": "U", "borderline": false, "reason": "The integrand isn't Lebesgue integrable, so the Lean integral is 0 and the statement false; an improper integral is needed."}
+{"item": 23, "problem": "Artin_exercise_2_4_19", "label": "F", "borderline": false, "reason": ""}
+{"item": 24, "problem": "Artin_exercise_2_4_19", "label": "F", "borderline": false, "reason": ""}
+{"item": 25, "problem": "Artin_exercise_3_2_7", "label": "F", "borderline": false, "reason": ""}
+{"item": 26, "problem": "Munkres_exercise_20_2", "label": "U", "borderline": false, "reason": "Uses the product topology, not the dictionary order topology."}
+{"item": 27, "problem": "Artin_exercise_10_4_7a", "label": "F", "borderline": false, "reason": ""}
+{"item": 28, "problem": "Dummit_Foote_exercise_2_1_13", "label": "U", "borderline": false, "reason": "\"x in H\" is missing in the hypothesis, so H contains every nonzero rational by assumption."}
+{"item": 29, "problem": "Dummit_Foote_exercise_2_1_13", "label": "F", "borderline": false, "reason": ""}
+{"item": 30, "problem": "Herstein_exercise_4_5_16", "label": "U", "borderline": false, "reason": "That the quotient is a field is assumed instead of proved."}
+{"item": 31, "problem": "Rudin_exercise_4_11a", "label": "F", "borderline": false, "reason": ""}
+{"item": 32, "problem": "Rudin_exercise_4_11a", "label": "F", "borderline": false, "reason": ""}
+{"item": 33, "problem": "Herstein_exercise_5_1_8", "label": "U", "borderline": false, "reason": "p != 0 is missing; false in characteristic 0."}
+{"item": 34, "problem": "Herstein|exercise_5_1_8", "label": "U", "borderline": false, "reason": "p != 0 is missing; false in characteristic 0."}
+{"item": 35, "problem": "Herstein_exercise_5_1_8", "label": "U", "borderline": false, "reason": "Restricted to fields with exactly p elements."}
+{"item": 36, "problem": "Herstein_exercise_5_1_8", "label": "U", "borderline": false, "reason": "m isn't tied to p^n; false."}
+{"item": 37, "problem": "Herstein|exercise_5_1_8", "label": "F", "borderline": false, "reason": ""}
+{"item": 38, "problem": "Dummit_Foote_exercise_1_6_23", "label": "F", "borderline": false, "reason": ""}
+{"item": 39, "problem": "Pugh_exercise_4_15a", "label": "U", "borderline": false, "reason": "The modulus is fixed in advance instead of existentially quantified; false."}
+{"item": 40, "problem": "Pugh_exercise_4_15a", "label": "F", "borderline": false, "reason": ""}
+{"item": 41, "problem": "Pugh|exercise_4_15a", "label": "U", "borderline": false, "reason": "The modulus isn't required to be continuous, strictly increasing or positive."}
+{"item": 42, "problem": "Dummit_Foote_exercise_4_5_14", "label": "U", "borderline": false, "reason": "p needn't be prime or divide 312, so the claim is trivial."}
+{"item": 43, "problem": "Munkres_exercise_13_5a", "label": "U", "borderline": false, "reason": "Intersects families of sets that contain A, not topologies; trivial."}
+{"item": 44, "problem": "Dummit_Foote_exercise_4_2_9a", "label": "F", "borderline": false, "reason": ""}
+{"item": 45, "problem": "Dummit_Foote_exercise_4_5_13", "label": "U", "borderline": false, "reason": "p needn't divide 56, so p = 3 with the trivial Sylow subgroup works."}
+{"item": 46, "problem": "Herstein_exercise_2_5_43", "label": "F", "borderline": false, "reason": ""}
+{"item": 47, "problem": "Rudin_exercise_1_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 48, "problem": "Rudin_exercise_1_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 49, "problem": "Rudin_exercise_1_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 50, "problem": "Dummit_Foote_exercise_8_2_4", "label": "U", "borderline": false, "reason": "d isn't required to divide a and b, so it isn't a greatest common divisor."}
+{"item": 51, "problem": "Ireland_Rosen_exercise_3_14", "label": "F", "borderline": false, "reason": ""}
+{"item": 52, "problem": "Ireland_Rosen_exercise_3_14", "label": "F", "borderline": false, "reason": ""}
+{"item": 53, "problem": "Ireland_Rosen_exercise_3_14", "label": "F", "borderline": false, "reason": ""}
+{"item": 54, "problem": "Rudin_exercise_5_5", "label": "F", "borderline": false, "reason": ""}
+{"item": 55, "problem": "Artin|exercise_11_4_6c", "label": "F", "borderline": false, "reason": ""}
+{"item": 56, "problem": "Artin_exercise_11_4_6c", "label": "F", "borderline": false, "reason": ""}
+{"item": 57, "problem": "Putnam_exercise_2010_a4", "label": "F", "borderline": false, "reason": ""}
+{"item": 58, "problem": "Putnam_exercise_2010_a4", "label": "F", "borderline": false, "reason": ""}
+{"item": 59, "problem": "Putnam_exercise_2010_a4", "label": "G", "borderline": false, "reason": "n = 0 is allowed too; still true there."}
+{"item": 60, "problem": "Ireland_Rosen_exercise_1_31", "label": "U", "borderline": false, "reason": "Remainder in the field of complex numbers, where it is always 0; not divisibility in Z[i]."}
+{"item": 61, "problem": "Ireland_Rosen_exercise_1_31", "label": "F", "borderline": false, "reason": ""}
+{"item": 62, "problem": "Ireland_Rosen_exercise_1_31", "label": "U", "borderline": false, "reason": "i is a free natural number and % is the remainder in N; nothing about Z[i]."}
+{"item": 63, "problem": "Ireland_Rosen_exercise_1_31", "label": "U", "borderline": false, "reason": "I is a free variable of type Z[i], not the imaginary unit; false."}
+{"item": 64, "problem": "Putnam_exercise_2018_b4", "label": "F", "borderline": false, "reason": ""}
+{"item": 65, "problem": "Putnam_exercise_2018_b4", "label": "U", "borderline": false, "reason": "The period may be 0, which makes the claim trivial."}
+{"item": 66, "problem": "Axler_exercise_4_4", "label": "F", "borderline": true, "reason": "Leaves out constant polynomials (m = 0), where the claim is trivial."}
+{"item": 67, "problem": "Rudin_exercise_2_28", "label": "U", "borderline": false, "reason": "Doesn't say that A is the union of P and S, or that P is perfect, and asks for a compact P."}
+{"item": 68, "problem": "Axler_exercise_1_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 69, "problem": "Herstein_exercise_2_5_44", "label": "F", "borderline": false, "reason": ""}
+{"item": 70, "problem": "Ireland_Rosen_exercise_5_37", "label": "F", "borderline": false, "reason": ""}
+{"item": 71, "problem": "Munkres_exercise_23_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 72, "problem": "Munkres|exercise_23_3", "label": "U", "borderline": false, "reason": "Added assumption that the whole space X is connected."}
+{"item": 73, "problem": "Munkres|exercise_23_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 74, "problem": "Munkres|exercise_23_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 75, "problem": "Shakarchi_exercise_3_9", "label": "F", "borderline": false, "reason": ""}
+{"item": 76, "problem": "Rudin_exercise_3_2a", "label": "F", "borderline": false, "reason": ""}
+{"item": 77, "problem": "Rudin_exercise_3_2a", "label": "F", "borderline": false, "reason": ""}
+{"item": 78, "problem": "Pugh|exercise_2_46", "label": "F", "borderline": false, "reason": ""}
+{"item": 79, "problem": "Pugh_exercise_2_46", "label": "F", "borderline": false, "reason": ""}
+{"item": 80, "problem": "Herstein_exercise_2_11_22", "label": "F", "borderline": false, "reason": ""}
+{"item": 81, "problem": "Dummit_Foote_exercise_1_6_17", "label": "U", "borderline": false, "reason": "Says that some homomorphism with a condition exists; the inverse map is missing."}
+{"item": 82, "problem": "Rudin_exercise_1_8", "label": "U", "borderline": false, "reason": "Only says that no linear order on C exists, which is false; compatibility with the field operations is missing."}
+{"item": 83, "problem": "Rudin_exercise_1_18b", "label": "F", "borderline": false, "reason": ""}
+{"item": 84, "problem": "Rudin_exercise_1_18b", "label": "U", "borderline": false, "reason": "Uses k = 2 instead of k = 1; false."}
+{"item": 85, "problem": "Rudin_exercise_1_18b", "label": "F", "borderline": false, "reason": ""}
+{"item": 86, "problem": "Rudin|exercise_1_18b", "label": "F", "borderline": false, "reason": ""}
+{"item": 87, "problem": "Pugh_exercise_2_32a", "label": "F", "borderline": false, "reason": ""}
+{"item": 88, "problem": "Pugh_exercise_2_32a", "label": "F", "borderline": false, "reason": ""}
+{"item": 89, "problem": "Dummit_Foote_exercise_1_1_22a", "label": "F", "borderline": false, "reason": ""}
+{"item": 90, "problem": "Dummit_Foote_exercise_4_5_21", "label": "F", "borderline": false, "reason": ""}
+{"item": 91, "problem": "Axler_exercise_6_2", "label": "U", "borderline": true, "reason": "Only complex spaces; the problem covers real and complex ones."}
+{"item": 92, "problem": "Pugh_exercise_2_57", "label": "U", "borderline": false, "reason": "Says that the interior is never connected, instead of not always; false."}
+{"item": 93, "problem": "Pugh_exercise_2_57", "label": "F", "borderline": false, "reason": ""}
+{"item": 94, "problem": "Ireland_Rosen_exercise_3_10", "label": "U", "borderline": true, "reason": "n = 0 is allowed, where the statement is false; otherwise right."}
+{"item": 95, "problem": "Artin_exercise_10_6_7", "label": "F", "borderline": false, "reason": ""}
+{"item": 96, "problem": "Munkres_exercise_28_4", "label": "F", "borderline": false, "reason": ""}
+{"item": 97, "problem": "Pugh_exercise_3_4", "label": "F", "borderline": false, "reason": ""}
+{"item": 98, "problem": "Pugh_exercise_3_4", "label": "F", "borderline": false, "reason": ""}
+{"item": 99, "problem": "Pugh_exercise_3_4", "label": "F", "borderline": false, "reason": ""}
+{"item": 100, "problem": "Dummit_Foote_exercise_7_1_11", "label": "F", "borderline": false, "reason": ""}
+{"item": 101, "problem": "Dummit_Foote_exercise_7_1_11", "label": "G", "borderline": false, "reason": "Doesn't need commutativity; still true."}
+{"item": 102, "problem": "Dummit_Foote_exercise_7_1_11", "label": "F", "borderline": false, "reason": ""}
+{"item": 103, "problem": "Rudin_exercise_5_15", "label": "U", "borderline": false, "reason": "Boundedness is missing: Lean's supremum of an unbounded set is 0, so f(x) = x is a counterexample."}
+{"item": 104, "problem": "Munkres|exercise_18_8a", "label": "U", "borderline": false, "reason": "Y is only preordered, where the claim is false; it has to be linearly ordered."}
+{"item": 105, "problem": "Munkres_exercise_18_8a", "label": "F", "borderline": false, "reason": ""}
+{"item": 106, "problem": "Dummit_Foote_exercise_3_2_21a", "label": "U", "borderline": false, "reason": "Index 0 means infinite index in Lean, so it claims the opposite; false."}
+{"item": 107, "problem": "Herstein_exercise_2_1_26", "label": "U", "borderline": false, "reason": "n = 0 is allowed, which makes the claim trivial."}
+{"item": 108, "problem": "Herstein_exercise_2_1_27", "label": "F", "borderline": false, "reason": ""}
+{"item": 109, "problem": "Munkres_exercise_13_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 110, "problem": "Munkres_exercise_13_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 111, "problem": "Dummit-Foote|exercise_2_4_16a", "label": "U", "borderline": false, "reason": "M isn't required to contain H, which is the point of the problem."}
+{"item": 112, "problem": "Dummit_Foote_exercise_2_4_16a", "label": "F", "borderline": false, "reason": ""}
+{"item": 113, "problem": "Dummit_Foote_exercise_4_5_20", "label": "F", "borderline": false, "reason": ""}
+{"item": 114, "problem": "Rudin|exercise_5_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 115, "problem": "Rudin_exercise_5_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 116, "problem": "Rudin_exercise_5_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 117, "problem": "Munkres_exercise_32_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 118, "problem": "Ireland_Rosen_exercise_3_5", "label": "F", "borderline": false, "reason": ""}
+{"item": 119, "problem": "Shakarchi_exercise_1_13c", "label": "F", "borderline": true, "reason": "The set should be connected for the claim to hold, but the problem doesn't say so either; literal formalization."}
+{"item": 120, "problem": "Shakarchi_exercise_2_2", "label": "U", "borderline": false, "reason": "sin(x)/x isn't Lebesgue integrable on (0, inf), so the Lean integral is 0 and the statement false."}
+{"item": 121, "problem": "Herstein_exercise_5_2_20", "label": "F", "borderline": false, "reason": ""}
+{"item": 122, "problem": "Dummit_Foote_exercise_1_1_3", "label": "U", "borderline": true, "reason": "Congruence of integer sums, which holds by associativity in Z; residue classes and their addition don't appear."}
+{"item": 123, "problem": "Dummit_Foote_exercise_1_1_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 124, "problem": "Artin_exercise_10_7_10", "label": "F", "borderline": true, "reason": "M should be proper for the claim to hold, but the problem doesn't say so either; literal formalization."}
+{"item": 125, "problem": "Artin_exercise_10_7_10", "label": "G", "borderline": false, "reason": "Doesn't need commutativity (left ideals); still true."}
+{"item": 126, "problem": "Rudin_exercise_4_8a", "label": "F", "borderline": false, "reason": ""}
+{"item": 127, "problem": "Dummit_Foote_exercise_4_5_19", "label": "F", "borderline": false, "reason": ""}
+{"item": 128, "problem": "Rudin_exercise_3_8", "label": "U", "borderline": false, "reason": "Summable means absolute convergence, a stronger assumption, and only increasing b is covered."}
+{"item": 129, "problem": "Rudin_exercise_5_2", "label": "U", "borderline": false, "reason": "g is assumed inverse on all of R and differentiable on (a, b) instead of on the image of f."}
+{"item": 130, "problem": "Rudin_exercise_5_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 131, "problem": "Artin_exercise_13_4_10", "label": "U", "borderline": true, "reason": "r = 0 is allowed, where p = 2 is a counterexample; otherwise right."}
+{"item": 132, "problem": "Artin_exercise_13_4_10", "label": "U", "borderline": true, "reason": "r = 0 is allowed, where p = 2 is a counterexample; otherwise right."}
+{"item": 133, "problem": "Artin_exercise_13_4_10", "label": "U", "borderline": false, "reason": "r is existentially quantified over an implication, so the claim is trivial."}
+{"item": 134, "problem": "Herstein_exercise_2_1_18", "label": "F", "borderline": false, "reason": ""}
+{"item": 135, "problem": "Herstein_exercise_2_1_18", "label": "F", "borderline": false, "reason": ""}
+{"item": 136, "problem": "Herstein_exercise_2_1_18", "label": "F", "borderline": false, "reason": ""}
+{"item": 137, "problem": "Munkres_exercise_28_5", "label": "F", "borderline": false, "reason": ""}
+{"item": 138, "problem": "Munkres_exercise_28_5", "label": "U", "borderline": false, "reason": "The sets increase instead of decreasing, and the intersection is claimed to be everything."}
+{"item": 139, "problem": "Ireland_Rosen_exercise_3_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 140, "problem": "Herstein|exercise_4_4_9", "label": "U", "borderline": true, "reason": "p = 2 is allowed, where the statement is false; otherwise right."}
+{"item": 141, "problem": "Herstein|exercise_4_4_9", "label": "U", "borderline": false, "reason": "The two sets have nothing to do with squares."}
+{"item": 142, "problem": "Rudin_exercise_4_3", "label": "G", "borderline": false, "reason": "Any topological space instead of a metric space; still true."}
+{"item": 143, "problem": "Rudin_exercise_4_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 144, "problem": "Rudin|exercise_4_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 145, "problem": "Dummit_Foote_exercise_1_1_17", "label": "F", "borderline": false, "reason": ""}
+{"item": 146, "problem": "Dummit_Foote_exercise_1_1_17", "label": "U", "borderline": false, "reason": "Assumes only x^n = 1 with n = 0 allowed, where the statement is false."}
+{"item": 147, "problem": "Munkres_exercise_13_4b1", "label": "G", "borderline": false, "reason": "The families needn't be topologies; still true."}
+{"item": 148, "problem": "Munkres_exercise_17_4", "label": "F", "borderline": false, "reason": ""}
+{"item": 149, "problem": "Dummit_Foote_exercise_4_5_17", "label": "F", "borderline": false, "reason": ""}
+{"item": 150, "problem": "Dummit_Foote_exercise_3_1_22a", "label": "F", "borderline": false, "reason": ""}
+{"item": 151, "problem": "Dummit-Foote|exercise_3_1_22a", "label": "F", "borderline": false, "reason": ""}
+{"item": 152, "problem": "Dummit_Foote_exercise_1_1_22b", "label": "U", "borderline": false, "reason": "Added assumption that G is finite."}
+{"item": 153, "problem": "Munkres_exercise_31_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 154, "problem": "Munkres_exercise_31_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 155, "problem": "Axler_exercise_6_7", "label": "U", "borderline": false, "reason": "Mathlib's inner product is conjugate-linear in the first argument, so the signs of the i terms are wrong; false."}
+{"item": 156, "problem": "Pugh_exercise_3_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 157, "problem": "Pugh|exercise_3_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 158, "problem": "Rudin_exercise_5_6", "label": "U", "borderline": false, "reason": "Assumes continuity and a monotone derivative on all of R instead of x >= 0 and x > 0."}
+{"item": 159, "problem": "Rudin_exercise_5_6", "label": "F", "borderline": false, "reason": ""}
+{"item": 160, "problem": "Ireland_Rosen_exercise_12_12", "label": "F", "borderline": false, "reason": ""}
+{"item": 161, "problem": "Munkres_exercise_13_4a1", "label": "F", "borderline": false, "reason": ""}
+{"item": 162, "problem": "Artin_exercise_13_6_10", "label": "F", "borderline": false, "reason": ""}
+{"item": 163, "problem": "Dummit_Foote_exercise_4_3_26", "label": "U", "borderline": false, "reason": "G is a single permutation, not a transitive group, and the witness needn't lie in it."}
+{"item": 164, "problem": "Herstein_exercise_4_3_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 165, "problem": "Herstein_exercise_4_6_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 166, "problem": "Dummit-Foote|exercise_4_4_8a", "label": "F", "borderline": false, "reason": ""}
+{"item": 167, "problem": "Herstein_exercise_2_5_31", "label": "F", "borderline": false, "reason": ""}
+{"item": 168, "problem": "Herstein_exercise_2_5_31", "label": "F", "borderline": false, "reason": ""}
+{"item": 169, "problem": "Ireland_Rosen_exercise_5_13", "label": "U", "borderline": false, "reason": "p equals the value instead of dividing it."}
+{"item": 170, "problem": "Ireland_Rosen_exercise_5_13", "label": "F", "borderline": false, "reason": ""}
+{"item": 171, "problem": "Munkres_exercise_21_6a", "label": "F", "borderline": false, "reason": ""}
+{"item": 172, "problem": "Munkres_exercise_21_6a", "label": "G", "borderline": false, "reason": "Also names the limit, so it is stronger than asked."}
+{"item": 173, "problem": "Herstein_exercise_2_5_23", "label": "U", "borderline": false, "reason": "The assumption that all subgroups are normal is missing; false."}
+{"item": 174, "problem": "Artin|exercise_6_4_12", "label": "U", "borderline": false, "reason": "The order is 65536 instead of 224."}
+{"item": 175, "problem": "Ireland_Rosen_exercise_4_8", "label": "U", "borderline": false, "reason": "IsPrimitiveRoot a p means order p; it should be p - 1."}
+{"item": 176, "problem": "Ireland_Rosen_exercise_4_8", "label": "U", "borderline": false, "reason": "IsPrimitiveRoot a p means order p; it should be p - 1."}
+{"item": 177, "problem": "Munkres_exercise_13_4b2", "label": "U", "borderline": false, "reason": "The families are indexed by sets of sets and aren't topologies, and \"largest\" is missing."}
+{"item": 178, "problem": "Munkres|exercise_13_4b2", "label": "U", "borderline": false, "reason": "The order on topologies is reversed in Mathlib, so this is the smallest topology that contains all of them."}
+{"item": 179, "problem": "Pugh_exercise_3_63b", "label": "F", "borderline": false, "reason": ""}
+{"item": 180, "problem": "Dummit_Foote_exercise_8_3_4", "label": "U", "borderline": false, "reason": "The rational numbers are existentially quantified over an implication, so the claim is trivial."}
+{"item": 181, "problem": "Rudin_exercise_2_29", "label": "U", "borderline": false, "reason": "Doesn't say that the sets are open intervals, and disjointness is also required of a set with itself."}
+{"item": 182, "problem": "Ireland_Rosen_exercise_1_27", "label": "F", "borderline": false, "reason": ""}
+{"item": 183, "problem": "Ireland_Rosen_exercise_1_27", "label": "F", "borderline": false, "reason": ""}
+{"item": 184, "problem": "Ireland_Rosen_exercise_1_27", "label": "F", "borderline": false, "reason": ""}
+{"item": 185, "problem": "Herstein_exercise_3_2_21", "label": "U", "borderline": false, "reason": "Says that no point is fixed by both, instead of moved by both."}
+{"item": 186, "problem": "Herstein|exercise_3_2_21", "label": "U", "borderline": true, "reason": "Added assumption that the set is finite."}
+{"item": 187, "problem": "Shakarchi_exercise_1_13b", "label": "F", "borderline": true, "reason": "The set should be connected for the claim to hold, but the problem doesn't say so either; literal formalization."}
+{"item": 188, "problem": "Shakarchi_exercise_1_13b", "label": "F", "borderline": true, "reason": "The set should be connected for the claim to hold, but the problem doesn't say so either; literal formalization."}
+{"item": 189, "problem": "Pugh_exercise_2_12a", "label": "U", "borderline": true, "reason": "Only real sequences; the problem doesn't restrict the space."}
+{"item": 190, "problem": "Ireland-Rosen|exercise_3_4", "label": "F", "borderline": false, "reason": ""}
+{"item": 191, "problem": "Ireland-Rosen|exercise_3_4", "label": "F", "borderline": false, "reason": ""}
+{"item": 192, "problem": "Ireland_Rosen_exercise_3_4", "label": "F", "borderline": false, "reason": ""}
+{"item": 193, "problem": "Ireland_Rosen_exercise_3_4", "label": "F", "borderline": false, "reason": ""}
+{"item": 194, "problem": "Herstein_exercise_2_6_15", "label": "F", "borderline": false, "reason": ""}
+{"item": 195, "problem": "Herstein_exercise_2_3_16", "label": "U", "borderline": false, "reason": "Assumes a simple group and states the order of 1 instead of the order of G; false."}
+{"item": 196, "problem": "Herstein_exercise_2_3_16", "label": "F", "borderline": false, "reason": ""}
+{"item": 197, "problem": "Putnam_exercise_2018_a5", "label": "U", "borderline": false, "reason": "f is only once differentiable, and then the statement is false because Lean sets missing derivatives to 0."}
+{"item": 198, "problem": "Artin_exercise_11_2_13", "label": "U", "borderline": false, "reason": "Divisibility is assumed in Z instead of the Gaussian integers, so the claim is trivial."}
+{"item": 199, "problem": "Ireland-Rosen|exercise_4_6", "label": "U", "borderline": false, "reason": "Says that 3 has order p in the natural numbers, instead of order p - 1 modulo p."}
+{"item": 200, "problem": "Rudin_exercise_4_15", "label": "U", "borderline": false, "reason": "The assumption that f is open is missing; false."}
+{"item": 201, "problem": "Herstein_exercise_4_6_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 202, "problem": "Herstein|exercise_2_2_6c", "label": "G", "borderline": false, "reason": "Doesn't need n > 1; still true."}
+{"item": 203, "problem": "Herstein_exercise_2_2_6c", "label": "U", "borderline": false, "reason": "The power identity is assumed only for the given a and b, not for all elements."}
+{"item": 204, "problem": "Munkres_exercise_13_6", "label": "F", "borderline": false, "reason": ""}
+{"item": 205, "problem": "Munkres_exercise_26_11", "label": "U", "borderline": false, "reason": "The ordering assumption holds for any family of sets, so the family needn't be a chain; false."}
+{"item": 206, "problem": "Dummit_Foote_exercise_4_4_7", "label": "U", "borderline": false, "reason": "Concludes that H is normal instead of characteristic."}
+{"item": 207, "problem": "Herstein|exercise_2_10_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 208, "problem": "Axler_exercise_5_13", "label": "U", "borderline": false, "reason": "Assumes T(U) = U instead of T(U) contained in U, which is stronger."}
+{"item": 209, "problem": "Shakarchi_exercise_1_13a", "label": "U", "borderline": false, "reason": "f is entire and the assumption and conclusion are about values f(f(w)), not f(z) on the open set."}
+{"item": 210, "problem": "Munkres_exercise_31_1", "label": "U", "borderline": false, "reason": "The two points may be equal, where the statement is false; X also needn't be T1."}
+{"item": 211, "problem": "Rudin_exercise_4_21a", "label": "F", "borderline": false, "reason": ""}
+{"item": 212, "problem": "Rudin_exercise_4_21a", "label": "F", "borderline": false, "reason": ""}
+{"item": 213, "problem": "Rudin_exercise_1_5", "label": "F", "borderline": false, "reason": ""}
+{"item": 214, "problem": "Rudin_exercise_1_5", "label": "F", "borderline": false, "reason": ""}
+{"item": 215, "problem": "Dummit-Foote|exercise_8_3_5a", "label": "U", "borderline": false, "reason": "Unrelated statement about ZMod."}
+{"item": 216, "problem": "Dummit_Foote_exercise_8_3_5a", "label": "U", "borderline": false, "reason": "Int.sqrt(-n) is the integer 0, not the square root of -n in the ring; false."}
+{"item": 217, "problem": "Dummit-Foote|exercise_8_3_5a", "label": "F", "borderline": false, "reason": ""}
+{"item": 218, "problem": "Rudin|exercise_2_25", "label": "F", "borderline": false, "reason": ""}
+{"item": 219, "problem": "Rudin_exercise_1_16a", "label": "U", "borderline": false, "reason": "Uses the maximum norm of Fin k -> R instead of the Euclidean norm."}
+{"item": 220, "problem": "Dummit_Foote_exercise_1_1_34", "label": "F", "borderline": false, "reason": ""}
+{"item": 221, "problem": "Dummit_Foote_exercise_9_1_10", "label": "U", "borderline": false, "reason": "The minimality condition holds for every ideal, so the statement is about all prime ideals."}
+{"item": 222, "problem": "Dummit_Foote_exercise_4_4_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 223, "problem": "Dummit_Foote_exercise_4_4_6a", "label": "F", "borderline": false, "reason": ""}
+{"item": 224, "problem": "Artin_exercise_3_7_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 225, "problem": "Artin_exercise_6_8_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 226, "problem": "Artin_exercise_6_8_1", "label": "U", "borderline": false, "reason": "Compares two other subgroups."}
+{"item": 227, "problem": "Artin_exercise_6_8_1", "label": "U", "borderline": false, "reason": "Compares two pairs of cyclic subgroups instead of the generated subgroups; false."}
+{"item": 228, "problem": "Dummit_Foote_exercise_3_2_11", "label": "F", "borderline": false, "reason": ""}
+{"item": 229, "problem": "Rudin_exercise_4_1a", "label": "F", "borderline": false, "reason": ""}
+{"item": 230, "problem": "Axler_exercise_6_3", "label": "U", "borderline": false, "reason": "The index starts at 0, so the weights are 0 to n - 1; false."}
+{"item": 231, "problem": "Axler_exercise_6_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 232, "problem": "Rudin_exercise_1_1b", "label": "F", "borderline": false, "reason": ""}
+{"item": 233, "problem": "Rudin|exercise_1_1b", "label": "U", "borderline": false, "reason": "r is real instead of rational; false."}
+{"item": 234, "problem": "Dummit_Foote_exercise_3_4_1", "label": "U", "borderline": false, "reason": "The trivial group is allowed, and the isomorphism uses the multiplication of ZMod p; false."}
+{"item": 235, "problem": "Rudin_exercise_4_5a", "label": "F", "borderline": false, "reason": ""}
+{"item": 236, "problem": "Rudin_exercise_4_5a", "label": "F", "borderline": false, "reason": ""}
+{"item": 237, "problem": "Rudin_exercise_4_5a", "label": "U", "borderline": true, "reason": "The statement itself contains sorry, although only for a proof that x is in E."}
+{"item": 238, "problem": "Rudin_exercise_4_24", "label": "F", "borderline": false, "reason": ""}
+{"item": 239, "problem": "Rudin_exercise_4_24", "label": "U", "borderline": false, "reason": "t isn't restricted to [0, 1]; false."}
+{"item": 240, "problem": "Rudin_exercise_4_24", "label": "F", "borderline": false, "reason": ""}
+{"item": 241, "problem": "Dummit_Foote_exercise_1_1_20", "label": "F", "borderline": false, "reason": ""}
+{"item": 242, "problem": "Dummit-Foote|exercise_1_1_20", "label": "F", "borderline": false, "reason": ""}
+{"item": 243, "problem": "Dummit_Foote_exercise_1_1_20", "label": "F", "borderline": false, "reason": ""}
+{"item": 244, "problem": "Artin_exercise_11_4_1b", "label": "F", "borderline": false, "reason": ""}
+{"item": 245, "problem": "Artin_exercise_11_4_1b", "label": "F", "borderline": false, "reason": ""}
+{"item": 246, "problem": "Herstein_exercise_5_3_10", "label": "F", "borderline": false, "reason": ""}
+{"item": 247, "problem": "Herstein_exercise_5_3_10", "label": "F", "borderline": false, "reason": ""}
+{"item": 248, "problem": "Munkres_exercise_43_2", "label": "U", "borderline": false, "reason": "Uniqueness of the extension is missing."}
+{"item": 249, "problem": "Herstein_exercise_4_1_19", "label": "F", "borderline": false, "reason": ""}
+{"item": 250, "problem": "Rudin_exercise_3_3", "label": "U", "borderline": false, "reason": "s is an arbitrary sequence (a free variable), not the recursive one; false."}
+{"item": 251, "problem": "Rudin_exercise_3_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 252, "problem": "Artin_exercise_11_4_6a", "label": "F", "borderline": false, "reason": ""}
+{"item": 253, "problem": "Ireland_Rosen_exercise_2_4", "label": "U", "borderline": true, "reason": "Odd and even are swapped, following the loose wording of the problem; false."}
+{"item": 254, "problem": "Pugh_exercise_2_126", "label": "U", "borderline": false, "reason": "Only says that some p in E lies in the closure of E, which is trivial; a condensation point needs uncountably many points nearby."}
+{"item": 255, "problem": "Axler|exercise_1_7", "label": "U", "borderline": false, "reason": "Requires cx != x instead of saying that U isn't a subspace; false."}
+{"item": 256, "problem": "Herstein_exercise_4_2_6", "label": "U", "borderline": false, "reason": "Has x + xa instead of ax + xa."}
+{"item": 257, "problem": "Herstein_exercise_4_2_6", "label": "F", "borderline": false, "reason": ""}
+{"item": 258, "problem": "Dummit_Foote_exercise_7_3_16", "label": "F", "borderline": false, "reason": ""}
+{"item": 259, "problem": "Rudin_exercise_4_4a", "label": "F", "borderline": false, "reason": ""}
+{"item": 260, "problem": "Artin_exercise_2_11_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 261, "problem": "Shakarchi_exercise_1_19b", "label": "F", "borderline": false, "reason": ""}
+{"item": 262, "problem": "Shakarchi_exercise_3_3", "label": "F", "borderline": false, "reason": ""}
+{"item": 263, "problem": "Munkres_exercise_32_1", "label": "U", "borderline": false, "reason": "Says the converse: X is normal if a closed subspace is."}
+{"item": 264, "problem": "Putnam_exercise_2000_a2", "label": "F", "borderline": false, "reason": ""}
+{"item": 265, "problem": "Munkres_exercise_23_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 266, "problem": "Rudin_exercise_3_22", "label": "F", "borderline": false, "reason": ""}
+{"item": 267, "problem": "Rudin_exercise_1_12", "label": "F", "borderline": false, "reason": ""}
+{"item": 268, "problem": "Munkres_exercise_23_9", "label": "F", "borderline": false, "reason": ""}
+{"item": 269, "problem": "Artin_exercise_10_1_13", "label": "F", "borderline": false, "reason": ""}
+{"item": 270, "problem": "Artin_exercise_10_1_13", "label": "F", "borderline": false, "reason": ""}
+{"item": 271, "problem": "Dummit_Foote_exercise_4_2_8", "label": "U", "borderline": false, "reason": "Infinite index is 0 in Lean, so for infinite G the trivial subgroup satisfies the bound."}
+{"item": 272, "problem": "Dummit_Foote_exercise_1_6_4", "label": "U", "borderline": false, "reason": "Says that the unit group of C isn't simple; the comparison with R is missing."}
+{"item": 273, "problem": "Dummit_Foote_exercise_3_1_22b", "label": "U", "borderline": false, "reason": "Says that some normal subgroup lies in every member, which is trivial; it needn't be the intersection."}
+{"item": 274, "problem": "Munkres_exercise_24_2", "label": "U", "borderline": false, "reason": "The sphere in R has two points; the circle S^1 is needed."}
+{"item": 275, "problem": "Rudin_exercise_1_11a", "label": "F", "borderline": false, "reason": ""}
+{"item": 276, "problem": "Rudin_exercise_5_17", "label": "F", "borderline": false, "reason": ""}
+{"item": 277, "problem": "Dummit_Foote_exercise_7_1_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 278, "problem": "Dummit_Foote_exercise_7_1_2", "label": "U", "borderline": true, "reason": "Added assumption that the ring is commutative."}
+{"item": 279, "problem": "Putnam|exercise_1999_b4", "label": "U", "borderline": false, "reason": "Positivity of f'' and existence of f''' are missing; false, because Lean sets missing derivatives to 0."}
+{"item": 280, "problem": "Shakarchi_exercise_3_22", "label": "F", "borderline": false, "reason": ""}
+{"item": 281, "problem": "Axler_exercise_1_9", "label": "U", "borderline": false, "reason": "The quantifier covers the whole equivalence and nothing speaks about the union."}
+{"item": 282, "problem": "Axler|exercise_1_9", "label": "U", "borderline": false, "reason": "The left side doesn't say that the union is a subspace; real vector spaces only."}
+{"item": 283, "problem": "Dummit_Foote_exercise_7_4_27", "label": "F", "borderline": false, "reason": ""}
+{"item": 284, "problem": "Dummit_Foote_exercise_7_4_27", "label": "G", "borderline": false, "reason": "Doesn't need 1 != 0; still true."}
+{"item": 285, "problem": "Dummit-Foote|exercise_7_4_27", "label": "F", "borderline": false, "reason": ""}
+{"item": 286, "problem": "Pugh_exercise_2_26", "label": "F", "borderline": false, "reason": ""}
+{"item": 287, "problem": "Dummit_Foote_exercise_7_1_12", "label": "F", "borderline": false, "reason": ""}
+{"item": 288, "problem": "Herstein_exercise_5_5_2", "label": "F", "borderline": false, "reason": ""}
+{"item": 289, "problem": "Ireland_Rosen_exercise_4_5", "label": "F", "borderline": false, "reason": ""}
+{"item": 290, "problem": "Ireland_Rosen_exercise_4_5", "label": "U", "borderline": false, "reason": "IsPrimitiveRoot a p means order p in the integers, not a primitive root modulo p."}
+{"item": 291, "problem": "Herstein_exercise_2_11_7", "label": "F", "borderline": false, "reason": ""}
+{"item": 292, "problem": "Munkres_exercise_30_13", "label": "F", "borderline": false, "reason": ""}
+{"item": 293, "problem": "Munkres_exercise_30_13", "label": "U", "borderline": false, "reason": "The sets needn't be open, and the claim is about points of the union instead of the number of sets."}
+{"item": 294, "problem": "Putnam_exercise_2017_b3", "label": "F", "borderline": false, "reason": ""}
+{"item": 295, "problem": "Axler_exercise_5_1", "label": "U", "borderline": true, "reason": "Because of a coercion, T is applied to the union of the U_i, not to their sum; the intended claim follows by linearity but is not what is stated."}
+{"item": 296, "problem": "Shakarchi_exercise_3_14", "label": "F", "borderline": false, "reason": ""}
+{"item": 297, "problem": "Shakarchi_exercise_3_14", "label": "F", "borderline": false, "reason": ""}
+{"item": 298, "problem": "Munkres_exercise_13_8a", "label": "F", "borderline": false, "reason": ""}
+{"item": 299, "problem": "Artin_exercise_2_3_2", "label": "U", "borderline": false, "reason": "Says that a is conjugate to bab^-1, which is trivial."}
+{"item": 300, "problem": "Artin|exercise_2_3_2", "label": "U", "borderline": false, "reason": "Says that every group is abelian; false."}
+{"item": 301, "problem": "Munkres|exercise_16_6", "label": "U", "borderline": false, "reason": "Says that a product of second countable spaces has some countable basis; the specific collection is missing."}
+{"item": 302, "problem": "Munkres_exercise_16_6", "label": "U", "borderline": false, "reason": "States a false property of the collection instead of being a basis."}
+{"item": 303, "problem": "Rudin|exercise_1_4", "label": "G", "borderline": false, "reason": "Only needs a preorder; still true."}
+{"item": 304, "problem": "Putnam_exercise_1998_b6", "label": "F", "borderline": false, "reason": ""}
+{"item": 305, "problem": "Putnam_exercise_1998_b6", "label": "F", "borderline": false, "reason": ""}
+{"item": 306, "problem": "Putnam_exercise_1998_b6", "label": "F", "borderline": false, "reason": ""}
+{"item": 307, "problem": "Ireland_Rosen_exercise_2_27a", "label": "U", "borderline": false, "reason": "Sums over all n instead of the squarefree ones."}
+{"item": 308, "problem": "Axler_exercise_3_1", "label": "F", "borderline": false, "reason": ""}
+{"item": 309, "problem": "Rudin_exercise_4_12", "label": "F", "borderline": false, "reason": ""}
+{"item": 310, "problem": "Rudin_exercise_4_12", "label": "F", "borderline": false, "reason": ""}
+{"item": 311, "problem": "Dummit_Foote_exercise_4_5_22", "label": "F", "borderline": false, "reason": ""}
+{"item": 312, "problem": "Dummit_Foote_exercise_4_5_22", "label": "F", "borderline": false, "reason": ""}
+{"item": 313, "problem": "Axler_exercise_1_3", "label": "G", "borderline": false, "reason": "Doesn't use scalars, only the additive group; still true."}
