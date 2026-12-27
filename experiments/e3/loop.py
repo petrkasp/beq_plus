@@ -44,6 +44,7 @@ from pathlib import Path
 from lean_env import add_lean_args, make_repl_config
 from parallel import STALL_S, imap_restarting, make_pool
 from pnv_data import _join_header
+from score import open_lines
 
 from ..e2.generate import load_problems as load_e2_problems
 from ..e2.generate import postprocess
@@ -253,7 +254,8 @@ def run(args, pool_factory=None, formalizer=None) -> None:
             for attempt in range(2):
                 tasks = [
                     {"key": (s["id"], s["sample_idx"]), "name": s["id"], "header": _join_header(by_name[s["id"]].header, by_name[s["id"]].helper),
-                     "prediction": s["turns"][-1]["prediction"], "timeout": timeout}
+                     "prediction": s["turns"][-1]["prediction"], "timeout": timeout,
+                     "opens": open_lines(s["turns"][-1].get("model_opens")) if getattr(args, "model_opens", False) else ""}
                     for s in todo
                 ]
                 res = pool.check(tasks)
@@ -304,7 +306,7 @@ def run(args, pool_factory=None, formalizer=None) -> None:
             last = s["turns"][-1] if s["turns"] else {}
             f.write(json.dumps({
                 "id": s["id"], "model": model_tag, "seed": args.seed, "sample_idx": s["sample_idx"],
-                "prediction": last.get("prediction"),
+                "prediction": last.get("prediction"), "model_opens": last.get("model_opens"),
                 "stop_turn": s["stop_turn"], "n_turns": len(s["turns"]), "loop_error": s["loop_error"],
                 "max_turns": args.max_turns, "strategy": args.strategy,
                 "completion_tokens": sum(t.get("completion_tokens") or 0 for t in s["turns"]),
@@ -357,6 +359,8 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=4, help="Lean REPL processes (~4 GB RAM each)")
     ap.add_argument("--timeout", type=int, default=120, help="seconds per typecheck (doubled on the retry)")
     ap.add_argument("--warmup-timeout", type=int, default=3600)
+    ap.add_argument("--model-opens", action="store_true", help="a statement that fails in the header is checked again with "
+                                                               "the model's own `open` lines (FATE; as in score.py)")
     add_lean_args(ap)
     args = ap.parse_args()
     if args.backend == "openai" and not args.base_url:

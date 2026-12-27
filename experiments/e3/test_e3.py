@@ -326,3 +326,17 @@ def test_turn0_checks_are_reused(tmp_path):
         loop.run(a, pool_factory=Counting(ok_from=1), formalizer=FakeFormalizer())
         outs.append(Path(a.out).read_text())
     assert outs[0] == outs[1] and checked[1] == checked[0] - len(done)
+
+
+def test_model_opens_rescue_a_statement(monkeypatch):
+    from experiments.e3 import feedback
+
+    def check(server, header, prediction, name, timeout):
+        ok = "open Polynomial" in header
+        return feedback.Check(ok, None if ok else "ill_typed", prediction)
+
+    monkeypatch.setattr(feedback, "check_statement", check)
+    task = {"key": 1, "name": "x", "header": "import Mathlib", "prediction": "theorem x : True :=", "timeout": 1}
+    assert not feedback.check_task(None, task)["check"]["ok"]
+    assert feedback.check_task(None, {**task, "opens": "open Polynomial"})["check"]["ok"]
+    assert feedback.check_task(None, {**task, "opens": "open Real"})["check"]["reason"] == "ill_typed"

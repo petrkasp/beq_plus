@@ -19,8 +19,9 @@ BENCH="${BENCH:-pnv}"
 OUT_DIR="${OUT_DIR:-results/strong}/$BENCH"
 PYTHON="${PYTHON:-python}"
 case "$BENCH" in
-  pnv) data=(--dataset data/proofnet_verified/proofnet-verified-4.28.jsonl) ;;
-  fate) data=(--dataset data/fate/fate-4.28.jsonl) ;;
+  # --model-opens: most FATE headers open nothing, so the model's own `open` lines count (experiments/fate/README.md)
+  pnv) opens=(); data=(--dataset data/proofnet_verified/proofnet-verified-4.28.jsonl) ;;
+  fate) opens=(--model-opens); data=(--dataset data/fate/fate-4.28.jsonl) ;;
   *) echo "BENCH is pnv or fate"; exit 1 ;;
 esac
 mkdir -p "$OUT_DIR/generated" "$OUT_DIR/scored"
@@ -29,13 +30,13 @@ name="$MODEL+${STRATEGY}_s$SEED"
 if [ "${GENERATE:-1}" != 0 ]; then
 "$PYTHON" -m experiments.e3.loop --backend openai --model "$MODEL" --served-model-name "${SERVED_MODEL:-$MODEL}" \
   --base-url "$BASE_URL" --concurrency "$CONCURRENCY" --stream --api-retries 8 \
-  "${data[@]}" --strategy "$STRATEGY" --seed "$SEED" --n "$N" --max-turns "${MAX_TURNS:-4}" ${LIMIT:+--limit "$LIMIT"} \
+  "${data[@]}" "${opens[@]}" --strategy "$STRATEGY" --seed "$SEED" --n "$N" --max-turns "${MAX_TURNS:-4}" ${LIMIT:+--limit "$LIMIT"} \
   --gen-cache "$OUT_DIR/generated/${MODEL}_s$SEED.cache.jsonl" --out "$OUT_DIR/generated/$name.jsonl" \
   --workers "$WORKERS" --lean-project "$LEAN_PROJECT"
 fi
 
 if [ "${SCORE:-1}" != 0 ]; then
-  "$PYTHON" score.py --universe-retry --predictions "$OUT_DIR/generated/$name.jsonl" --out "$OUT_DIR/scored/$name.jsonl" \
+  "$PYTHON" score.py --universe-retry "${opens[@]}" --predictions "$OUT_DIR/generated/$name.jsonl" --out "$OUT_DIR/scored/$name.jsonl" \
     --workers "$WORKERS" --lean-project "$LEAN_PROJECT" \
     --reuse "$OUT_DIR/scored"   # a statement that was already scored keeps its verdict
 fi

@@ -77,7 +77,12 @@ def check_statement(server, header: str, prediction: str | None, name: str, time
 
 def check_task(server, task: dict) -> dict:
     """Worker entry point for `parallel` pools (module-level so it pickles)."""
-    c = check_statement(server, task["header"], task["prediction"], task["name"], task["timeout"])
+    check = lambda header: check_statement(server, header, task["prediction"], task["name"], task["timeout"])  # noqa: E731
+    c = check(task["header"])
+    if c.reason == "ill_typed" and task.get("opens"):  # as score.py --model-opens
+        again = check(task["header"].rstrip() + "\n" + task["opens"])
+        if again.ok or again.infra:  # otherwise report the errors in the header that the model was shown
+            c = again
     return {"key": task["key"], "check": c.to_dict()}
 
 
