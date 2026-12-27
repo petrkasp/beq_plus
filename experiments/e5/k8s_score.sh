@@ -1,0 +1,56 @@
+#!/bin/bash
+# Scores follow-up runs inside a Kubernetes CPU job (k8s_score.yaml), when PBS starts no jobs.
+#   RUNS="n3k noaug" BENCH="pnv fate" WORK=/scratch DEST=/work/followup bash experiments/e5/k8s_score.sh
+# The first job downloads Lean 4.28 + Mathlib and keeps an archive in LEAN_STORE for the later ones.
+# Resumable: finished rows are skipped. Runs whose generated files are missing are skipped with a message.
+# Each Lean process is capped (LEAN_MEM_MB of address space, about 6 GB of it the mapped Mathlib files), so that
+# one heavy problem can't take the whole container down. Rows that hit the cap are flagged, never counted as
+# wrong; re-score them later on PBS with run_score_followup.pbs (120 GB, no cap).
+set -euo pipefail
+: "${RUNS:?set RUNS}" "${WORK:?set WORK}" "${DEST:?set DEST}"
+BENCH="${BENCH:-pnv}"
+WORKERS="${WORKERS:-3}"
+LEAN_MEM_MB="${LEAN_MEM_MB:-14000}"
+LEAN_STORE="${LEAN_STORE:-/work/lean}"
+export ELAN_HOME="$WORK/lean/elan"
+export PATH="$ELAN_HOME/bin:$PATH"
+PROJECT="$WORK/lean/lean428"
+
+if [ ! -f "$WORK/lean/.ready" ]; then
+  mkdir -p "$WORK/lean" "$LEAN_STORE"
+  if [ -f "$LEAN_STORE/lean428.tar" ]; then
+    tar xf "$LEAN_STORE/lean428.tar" -C "$WORK/lean"
+  else
+    curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+      | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.28.0
+    ./setup_lean_project.sh "$PROJECT"
+    tar cf "$LEAN_STORE/lean428.tar.$$" -C "$WORK/lean" elan lean428
+    mv "$LEAN_STORE/lean428.tar.$$" "$LEAN_STORE/lean428.tar"
+  fi
+  touch "$WORK/lean/.ready"
+fi
+if [ ! -f "$WORK/venv-score/.ready" ]; then
+  uv venv -q --clear --python 3.12 "$WORK/venv-score"
+  uv pip install -q --python "$WORK/venv-score/bin/python" -r requirements.txt
+  touch "$WORK/venv-score/.ready"
+fi
+
+status=0
+for b in $BENCH; do
+  case "$b" in pnv) x="" ;; fate) x="_fate" ;; *) echo "unknown BENCH $b"; exit 1 ;; esac
+  mkdir -p "$DEST/scored$x"
+  for run in $RUNS; do
+    for s in 0 1 2; do
+      f="qwen3-8b-e5-${run}_s$s"
+      [ -f "$DEST/generated$x/$f.meta.json" ] || { echo "$f ($b): not generated yet, skipped"; continue; }
+      "$WORK/venv-score/bin/python" score.py --predictions "$DEST/generated$x/$f.jsonl" --out "$DEST/scored$x/$f.jsonl" \
+          --workers "$WORKERS" --timeout 120 --warmup-timeout 3600 --max-attempts 2 --memory-limit-mb "$LEAN_MEM_MB" \
+          --reuse "$DEST/scored$x" --universe-retry --lean-project "$PROJECT" || status=$?
+    done
+    if ls "$DEST/scored$x"/qwen3-8b-e5-"${run}"_s?.jsonl >/dev/null 2>&1; then
+      "$WORK/venv-score/bin/python" -m experiments.e2.compact "$DEST/scored$x"/qwen3-8b-e5-"${run}"_s?.jsonl --out-dir "$DEST/compact$x"
+    fi
+  done
+done
+echo "SCORING DONE (status $status)"
+exit $status
