@@ -3,7 +3,7 @@
 #   STRATEGY=resample SEED=0 experiments/strong/run_loop.sh        # also gives the one-sample result (budget 1)
 #   STRATEGY=repair   SEED=0 experiments/strong/run_loop.sh        # same first samples, from the stored answers
 # Run resample first. Interrupted? Run the same command again: answers, checks and scores are kept.
-# BENCH=fate runs the 220 reported FATE problems instead of ProofNet-Verified.
+# BENCH=fate runs all 309 FATE problems (220 of them are reported: pnv_data.fate_clean) instead of ProofNet-Verified.
 # GENERATE=0 to only score. LIMIT=20 for a smoke test (in its own OUT_DIR); SCORE=0 to only generate.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -20,7 +20,7 @@ OUT_DIR="${OUT_DIR:-results/strong}/$BENCH"
 PYTHON="${PYTHON:-python}"
 case "$BENCH" in
   pnv) data=(--dataset data/proofnet_verified/proofnet-verified-4.28.jsonl) ;;
-  fate) data=(--dataset data/fate/fate-4.28.jsonl --ids "$("$PYTHON" -c 'from pnv_data import fate_clean; print(",".join(sorted(fate_clean())))')") ;;
+  fate) data=(--dataset data/fate/fate-4.28.jsonl) ;;
   *) echo "BENCH is pnv or fate"; exit 1 ;;
 esac
 mkdir -p "$OUT_DIR/generated" "$OUT_DIR/scored"
@@ -35,7 +35,7 @@ if [ "${GENERATE:-1}" != 0 ]; then
 fi
 
 if [ "${SCORE:-1}" != 0 ]; then
-  "$PYTHON" score.py --predictions "$OUT_DIR/generated/$name.jsonl" --out "$OUT_DIR/scored/$name.jsonl" \
+  "$PYTHON" score.py --universe-retry --predictions "$OUT_DIR/generated/$name.jsonl" --out "$OUT_DIR/scored/$name.jsonl" \
     --workers "$WORKERS" --lean-project "$LEAN_PROJECT" \
     --reuse "$OUT_DIR/scored"   # a statement that was already scored keeps its verdict
 fi

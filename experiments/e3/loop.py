@@ -178,6 +178,8 @@ def run(args, pool_factory=None, formalizer=None) -> None:
     state_path = Path(str(out) + ".state.jsonl")
     if state_path.exists():
         state = [json.loads(l) for l in state_path.read_text().splitlines() if l.strip()]
+        if {s["id"] for s in state} != set(by_name):
+            raise SystemExit(f"{state_path} was made for other problems: use another --out or delete it")
         for s in state:  # re-check trajectories frozen by a Lean infrastructure failure
             if s["loop_error"]:
                 s.update(done=False, loop_error=None, needs_check=True)

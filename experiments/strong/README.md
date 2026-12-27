@@ -9,7 +9,8 @@ that model more than drawing another sample (they did not help the trained 8B fo
 | Prompt | the general-model prompt of E2 (the one Qwen3-8B gets): informal statement, Lean header and helper definitions |
 | Sampling | temperature 1.0, top_p 1.0 (OpenAI's recommendation), reasoning effort medium, at most 32,768 tokens |
 | Arms | one sample (budget 1), repair from Lean errors and resampling, up to 4 generations each. Protocol of E3 (`experiments/e3/README.md`); both arms start from the same first samples |
-| Score | BEq+ with the strict guard, as everywhere |
+| Score | strict BEq+ with the universe retry (`beq_plus_univ`, the headline), plain strict BEq+ next to it (`beq_plus`) |
+| Benchmarks | ProofNet-Verified (367) and FATE (309 generated, the 220 of `fate_clean()` reported) |
 | Outages | a request that keeps failing stops the run; it is never counted as a wrong answer |
 
 The API serves whatever version is deployed on the day, so results record the date and served name and cannot
