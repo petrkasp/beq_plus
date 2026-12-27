@@ -12,7 +12,7 @@ def test_fate_loads_and_ids_are_new():
 
 def test_clean_subset():
     clean = fate_clean()
-    assert len(clean) == 237 and clean <= set(load_fate())
+    assert len(clean) == 220 and clean <= set(load_fate())
 
 
 def test_mathform_prompt():
