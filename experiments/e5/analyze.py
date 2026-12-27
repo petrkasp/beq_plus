@@ -23,7 +23,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from experiments.e2.aggregate import is_flagged, load_rows, sign_flip_test
+from experiments.e2.aggregate import is_flagged, load_rows, sign_flip_test, use_verdict
 from pnv_data import load_problems
 
 E5A = "qwen3-8b-e5a"
@@ -41,10 +41,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("scored", nargs="+")
     ap.add_argument("--out", required=True, help="output prefix")
+    ap.add_argument("--verdict", choices=["beq_plus", "beq_plus_univ"], default="beq_plus_univ", help="as in aggregate.py")
     ap.add_argument("--train", default=None, help="training file, to check for exact reference statements")
     args = ap.parse_args()
 
-    subprocess.run([sys.executable, "-m", "experiments.e2.aggregate", *args.scored, "--ks", "1", "8", "--out", args.out],
+    subprocess.run([sys.executable, "-m", "experiments.e2.aggregate", *args.scored, "--ks", "1", "8", "--verdict", args.verdict, "--out", args.out],
                    check=True, stdout=subprocess.DEVNULL)
     problems = load_problems()
     orig = {k: body(p.references["proofnet"]) for k, p in problems.items()}
@@ -54,7 +55,7 @@ def main() -> None:
 
     verdicts: dict = defaultdict(lambda: defaultdict(list))
     n, copies, solved = defaultdict(int), defaultdict(list), defaultdict(set)
-    for r in load_rows(args.scored):
+    for r in use_verdict(load_rows(args.scored), args.verdict):
         n[r["model"]] += 1
         if body(r["prediction"]) == orig[r["id"]]:
             copies[r["model"]].append(r["id"])

@@ -63,23 +63,24 @@ python -m experiments.e5.analyze --out results/e5/summary --train data/e5/train.
 
 Flagged rows (Lean timeouts, crashes) are re-scored and never counted as 0 (`aggregate.py --flagged exclude`).
 
-## Results (2026-12-22)
+## Results (2026-12-22, with the universe retry since 2026-12-27)
 
-Full tables: `results/e5/summary.md`. Per-sample data, generations and training logs: branch `e5-results`.
+BEq+ here is strict BEq+ with the universe retry (`Type` against `Type*`, `universe_retry.py`). Without it the
+baselines lose up to 1.3 points at @1 and E5a none. Full tables: `results/e5/summary.md`. Per-sample data, generations and training logs: branch `e5-results`.
 
 | model | TC@1 | BEq+@1 | BEq+@8 | BEq+@1, faithful / flawed originals |
 |---|---|---|---|---|
-| Qwen3-8B, non-thinking (matched baseline) | 11.9 | 1.5 | 2.5 | 2.5 / 0.6 |
-| Qwen3-8B, thinking (E2) | 9.6 | 1.7 | 6.7 | 2.4 / 1.2 |
+| Qwen3-8B, non-thinking (matched baseline) | 11.9 | 2.3 | 4.2 | 4.2 / 0.8 |
+| Qwen3-8B, thinking (E2) | 9.6 | 3.0 | 10.4 | 4.1 / 2.2 |
 | **Qwen3-8B + E5a** | **52.6** | **17.9** | **29.1** | **24.7 / 12.6** |
-| Goedel-Formalizer-V2-8B (E2) | 63.3 | 23.5 | 37.5 | 30.1 / 18.3 |
-| Kimina-Autoformalizer-7B (E2), **trained on ProofNet** | 71.2 | 31.1 | 43.8 | 59.1 / 9.0 |
+| Goedel-Formalizer-V2-8B (E2) | 63.3 | 23.8 | 37.8 | 30.7 / 18.3 |
+| Kimina-Autoformalizer-7B (E2), **trained on ProofNet** | 71.2 | 32.0 | 44.1 | 60.6 / 9.4 |
 
 Mean over 3 seeds; per-seed sd of E5a is at most 0.4 points.
 
-- The fine-tune adds 16.5 points BEq+@1 over the matched baseline (95% CI 13.3 to 19.8). Training
+- The fine-tune adds 15.7 points BEq+@1 over the matched baseline (95% CI 12.6 to 18.9). Training
   took 6.4 h on one GPU; held-out loss 0.128.
-- Goedel stays ahead by 5.6 points at @1 (CI 2.2 to 8.9, Holm p = 0.003) and 8.4 at @8. This is the
+- Goedel stays ahead by 5.8 points at @1 (CI 2.4 to 9.3, Holm p = 0.002) and 8.7 at @8. This is the
   main comparison. Goedel shows no sign of copying references, but its authors don't disclose where
   their informal problems come from, so overlap with ProofNet can't be ruled out.
 - Kimina is not a fair comparison. Its training data includes the original ProofNet pairs (arXiv
@@ -107,10 +108,10 @@ Full tables: `results/e5/why.md`. Existing outputs only, no new generation.
   Syntax errors fell from 26% to 4% of samples; statements with a name that doesn't exist in Mathlib fell
   from 52% to 16%. Only 8% of the base model's statements would be fixed by respelling Lean 3 names
   (`metric_space`); the rest use names it made up (`IsAbelian`, `Compact`).
-- **Style accounts for a small part, and the metric hides it.** The base model writes `{X : Type}`, the
-  references `Type*`. Strict BEq+ rejects that even when nothing else differs. Read as `Type*`
-  (`type_star.py`), the base model scores 2.3% instead of 1.5%, thinking Qwen3 3.0% instead of 1.7%.
-  E5a and Goedel don't change. So the honest gain is 2.3 to 17.9, a factor of 8 and not 12.
+- **Style accounts for a small part, and plain BEq+ counts it as skill.** The base model writes `{X : Type}`,
+  the references `Type*`, and strict BEq+ rejects that even when nothing else differs. With the universe retry
+  the base model scores 2.3% instead of 1.5% and thinking Qwen3 3.0% instead of 1.7%, while E5a stays at 17.9%.
+  So the fine-tune is worth a factor of 8, not 12.
 - **Meaning improves less.** Where both typecheck (81 problems), 28% of E5a's typechecked samples pass
   against 16% for the matched baseline (+12 points, CI 4 to 20). Against the *thinking* base model there is
   no clear difference (40% vs 34% on 108 problems, CI -1 to 14): it mostly understands the problems, but
