@@ -1,0 +1,30 @@
+{
+ "n_rows": 53370,
+ "dropped_too_long": 0,
+ "n_train": 52837,
+ "n_val": 533,
+ "train_tokens": 10818993,
+ "args": {
+  "data": "data/e5/train.jsonl.gz",
+  "out": "/work/followup/leanonly",
+  "base": "Qwen/Qwen3-8B",
+  "epochs": 2.0,
+  "lr": 0.0002,
+  "rank": 64,
+  "alpha": 128,
+  "dropout": 0.05,
+  "batch": 4,
+  "grad_accum": 16,
+  "max_len": 2048,
+  "val_frac": 0.01,
+  "limit": null,
+  "n_train": null,
+  "source": null,
+  "drop_augmented": false,
+  "lean_only": true,
+  "val_ids": "data/e5/val_ids.json",
+  "max_steps": -1,
+  "seed": 0,
+  "no_4bit": false
+ }
+}
